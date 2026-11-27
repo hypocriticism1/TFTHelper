@@ -1,0 +1,103 @@
+import { champion } from "../data/catalog.ts";
+import type { UnitInstance, Zone } from "../data/types.ts";
+import { Portrait } from "./Portrait.tsx";
+
+const COLS = 7;
+const ROWS = 4;
+
+export function HexBoard({
+  board,
+  bench,
+  onSlot,
+  onRemove,
+}: {
+  board: readonly (UnitInstance | null)[];
+  bench: readonly (UnitInstance | null)[];
+  onSlot: (zone: Zone, index: number) => void;
+  onRemove: (zone: Zone, index: number) => void;
+}) {
+  return (
+    <div className="arena">
+      <div className="hex-board" role="group" aria-label="육각 보드">
+        {Array.from({ length: ROWS }, (_, row) => (
+          <div className="hex-row" key={row}>
+            {Array.from({ length: COLS }, (_, col) => {
+              const index = row * COLS + col;
+              return (
+                <Slot
+                  key={index}
+                  shape="hex"
+                  unit={board[index] ?? null}
+                  label={`보드 ${row + 1}행 ${col + 1}칸`}
+                  onClick={() => onSlot("board", index)}
+                  onRemove={() => onRemove("board", index)}
+                />
+              );
+            })}
+          </div>
+        ))}
+      </div>
+      <div className="bench" role="group" aria-label="대기석">
+        {bench.map((unit, index) => (
+          <Slot
+            key={index}
+            shape="bench"
+            unit={unit}
+            label={`대기석 ${index + 1}`}
+            onClick={() => onSlot("bench", index)}
+            onRemove={() => onRemove("bench", index)}
+          />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function Slot({
+  shape,
+  unit,
+  label,
+  onClick,
+  onRemove,
+}: {
+  shape: "hex" | "bench";
+  unit: UnitInstance | null;
+  label: string;
+  onClick: () => void;
+  onRemove: () => void;
+}) {
+  const champ = unit ? champion(unit.championId) : null;
+  const text = champ ? `${label}, ${champ.name} ${unit?.stars}성` : `${label}, 비어 있음`;
+  return (
+    <div className={`slot slot--${shape}${champ ? ` cost-${champ.cost}` : ""}`}>
+      <button type="button" className="slot-face" style={champ ? { ["--cost" as string]: costColor(champ.cost) } : undefined} onClick={onClick} aria-label={text}>
+        {champ ? (
+          <>
+            <span className="slot-art">
+              <Portrait src={champ.icon} alt={champ.name} />
+            </span>
+            <span className="slot-stars" aria-hidden="true">
+              {"★".repeat(unit?.stars ?? 1)}
+            </span>
+            <span className="slot-name">{champ.name}</span>
+          </>
+        ) : (
+          <span className="slot-empty" />
+        )}
+      </button>
+      {unit && (
+        <button type="button" className="slot-remove" onClick={onRemove} aria-label={`${champ?.name ?? "기물"} 빼기`}>
+          ×
+        </button>
+      )}
+    </div>
+  );
+}
+
+function costColor(cost: number): string {
+  if (cost === 1) return "#8b95a1";
+  if (cost === 2) return "#1fa85a";
+  if (cost === 3) return "#3d8bfd";
+  if (cost === 4) return "#c15cff";
+  return "#f0b429";
+}

@@ -1,53 +1,45 @@
-export type TraitId =
-  | "blossom"
-  | "elderwood"
-  | "spellweaver"
-  | "rapidfire"
-  | "brawler"
-  | "defender"
-  | "executioner"
-  | "inferno";
-
 export type Star = 1 | 2 | 3;
 
+export type Pattern = "reroll" | "item-holder";
+
 export type TraitDef = {
-  id: TraitId;
+  id: string;
   name: string;
   breakpoints: number[];
-  summary: string;
 };
 
 export type Champion = {
   id: string;
   name: string;
   cost: 1 | 2 | 3 | 4 | 5;
-  traits: TraitId[];
-  /** Real Set 18 traits this subset does not score. */
-  extra: string[];
+  traits: string[];
+  icon: string;
 };
 
-export type ItemKind = "component" | "completed" | "emblem";
+export type ItemKind = "component" | "completed";
 
 export type ItemDef = {
   id: string;
   name: string;
-  short: string;
   kind: ItemKind;
+  icon: string;
   recipe?: readonly [string, string];
 };
 
 export type Comp = {
   id: string;
   name: string;
-  blurb: string;
-  carryId: string;
-  carryStars: 2 | 3;
+  pattern: Pattern;
   targetLevel: number;
-  bis: readonly [string, string, string];
-  focusTraits: readonly TraitId[];
-  /** Board priority, carry first. */
-  priority: readonly string[];
-  reroll: boolean;
+  spikeLevel: number;
+  avgPlace: number;
+  games: number;
+  units: readonly string[];
+  carryId: string;
+  threeStar: readonly string[];
+  carryItems: readonly string[];
+  tankId: string;
+  tankItems: readonly string[];
 };
 
 export type UnitInstance = {

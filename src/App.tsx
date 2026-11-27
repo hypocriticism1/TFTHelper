@@ -1,101 +1,99 @@
-import { useRef, useState } from "react";
-import { ItemBag } from "./components/ItemBag.tsx";
-import { PathResult } from "./components/PathResult.tsx";
-import { RulesPanel, WeightTable } from "./components/RulesPanel.tsx";
-import { UnitEditor } from "./components/UnitEditor.tsx";
-import type { UnitInstance } from "./data/types.ts";
-import { boardSize, interestOf, parseStage } from "./data/rules.ts";
-import { search, type SearchResult } from "./search/pathfinder.ts";
+import { useMemo, useState } from "react";
+import { BuildPlan } from "./components/BuildPlan.tsx";
+import { ChampionTray } from "./components/ChampionTray.tsx";
+import { HexBoard } from "./components/HexBoard.tsx";
+import { ItemGrid } from "./components/ItemGrid.tsx";
+import { itemOf } from "./data/catalog.ts";
+import { COMPS, META_SOURCE } from "./data/comps.ts";
+import type { Star, UnitInstance, Zone } from "./data/types.ts";
+import { patternLabel } from "./search/plan.ts";
+import { rankComps, type Roster } from "./search/recommend.ts";
+
+const BOARD_SLOTS = 28;
+const BENCH_SLOTS = 9;
 
 type Draft = {
-  level: number;
-  stage: string;
-  gold: number;
-  board: UnitInstance[];
-  bench: UnitInstance[];
+  board: (UnitInstance | null)[];
+  bench: (UnitInstance | null)[];
   items: Record<string, number>;
+  focusLevel: number;
 };
 
 const INITIAL: Draft = {
-  level: 6,
-  stage: "3-2",
-  gold: 20,
-  board: [],
-  bench: [],
+  board: blank(BOARD_SLOTS),
+  bench: blank(BENCH_SLOTS),
   items: {},
+  focusLevel: 6,
 };
 
 export function App() {
   const [draft, setDraft] = useState<Draft>(INITIAL);
-  const [result, setResult] = useState<SearchResult | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const seq = useRef(0);
-  const resultRef = useRef<HTMLDivElement>(null);
-  const stage = parseStage(draft.stage);
-  const interest = interestOf(draft.gold);
+  const [armed, setArmed] = useState<string | null>(null);
+  const [pinned, setPinned] = useState<string | null>(null);
+  const [seq, setSeq] = useState(0);
 
-  function nextUid() {
-    seq.current += 1;
-    return `u${seq.current}`;
+  const roster = useMemo<Roster>(() => ({ units: held(draft), items: draft.items }), [draft]);
+  const ranked = useMemo(() => rankComps(roster), [roster]);
+  const selected = ranked.find((row) => row.comp.id === pinned)?.comp ?? ranked[0]?.comp ?? COMPS[0];
+  const placed = useMemo(() => new Set(held(draft).map((unit) => unit.championId)), [draft]);
+
+  function touch(next: Draft) {
+    setDraft(next);
+    setPinned(null);
   }
 
-  function update(patch: Partial<Draft>) {
-    setDraft((current) => ({ ...current, ...patch }));
-    setResult(null);
-    setError(null);
+  function arm(id: string) {
+    setArmed((current) => (current === id ? null : id));
   }
 
-  function run(forceCompId?: string) {
-    const parsed = parseStage(draft.stage);
-    if (!parsed) {
-      setError("스테이지는 3-2처럼, 1에서 7 사이 숫자로 입력합니다.");
-      setResult(null);
-      return;
-    }
-    const found = search(
-      {
-        level: draft.level,
-        gold: draft.gold,
-        stage: parsed,
-        board: draft.board,
-        bench: draft.bench,
-        items: draft.items,
-      },
-      forceCompId,
-    );
-    setResult(found);
-    setError(null);
-    window.setTimeout(() => {
-      const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-      resultRef.current?.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
-    }, 30);
+  function clickSlot(zone: Zone, index: number) {
+    const next = placeOrCycle(draft, zone, index, armed, () => {
+      setSeq((value) => value + 1);
+      return `u${seq + 1}`;
+    });
+    if (next === draft) return;
+    if (armed) setArmed(null);
+    touch(next);
+  }
+
+  function removeSlot(zone: Zone, index: number) {
+    const slots = zone === "board" ? draft.board : draft.bench;
+    const nextSlots = slots.map((unit, slot) => (slot === index ? null : unit));
+    touch(zone === "board" ? { ...draft, board: nextSlots } : { ...draft, bench: nextSlots });
+  }
+
+  function cycleItem(id: string) {
+    const count = ((draft.items[id] ?? 0) + 1) % 4;
+    const items = { ...draft.items };
+    if (count === 0) delete items[id];
+    else items[id] = count;
+    touch({ ...draft, items });
   }
 
   function loadExample() {
-    seq.current = 100;
-    const make = (championId: string, stars: 1 | 2 | 3): UnitInstance => {
-      seq.current += 1;
-      return { uid: `e${seq.current}`, championId, stars };
-    };
-    update({
-      level: 6,
-      stage: "3-2",
-      gold: 46,
-      board: [
-        make("karma", 2),
-        make("yorick", 1),
-        make("yunara", 1),
-        make("veigar", 1),
-        make("leblanc", 1),
-        make("ornn", 1),
-      ],
-      bench: [make("masteryi", 1)],
-      items: { rod: 3, tear: 1, glove: 1 },
+    const comp = COMPS.find((entry) => entry.pattern === "reroll") ?? COMPS[0];
+    if (!comp) return;
+    const ids = [comp.carryId, ...comp.threeStar.filter((id) => id !== comp.carryId)].slice(0, 4);
+    const board = blank(BOARD_SLOTS);
+    ids.forEach((id, index) => {
+      board[index] = { uid: `ex${index + 1}`, championId: id, stars: 2 };
     });
+    const items: Record<string, number> = {};
+    const recipe = itemOf(comp.carryItems[0] ?? "").recipe;
+    if (recipe) {
+      items[recipe[0]] = 1;
+      items[recipe[1]] = (items[recipe[1]] ?? 0) + 1;
+    }
+    setSeq(ids.length);
+    setArmed(null);
+    setPinned(comp.id);
+    setDraft({ board, bench: blank(BENCH_SLOTS), items, focusLevel: comp.spikeLevel });
   }
 
-  function clearUnits() {
-    update({ board: [], bench: [], items: {} });
+  function clearAll() {
+    setArmed(null);
+    setPinned(null);
+    setDraft(INITIAL);
   }
 
   return (
@@ -108,130 +106,138 @@ export function App() {
             <h1>롤체 빌드업</h1>
           </div>
         </div>
-        <p className="set-chip">세트 18 신비의 숲 · 기물 24 · 특성 8</p>
+        <p className="set-chip">
+          {META_SOURCE.setLabel} · 패치 {META_SOURCE.patch}
+        </p>
       </header>
 
       <aside className="notice" aria-label="안내">
         <p>
-          <strong>근사 결과입니다.</strong> 아래 가중치로 계산한 점수이며, 승률이나 전투력, 모든 경우를 뒤진 최적을 뜻하지
-          않습니다.
+          <strong>메타 스냅샷입니다.</strong> 이 로비의 승률이 아니고, 진행 중인 게임을 읽지 않습니다. 칸에 직접 올린 기물과
+          아이템만 봅니다.
         </p>
         <p>
-          경기 중 현재 보드와 아이템을 보고 추천하는 기능은{" "}
-          <a href="https://developer.riotgames.com/docs/tft" target="_blank" rel="noreferrer">
-            Riot Games TFT 개발자 정책
+          조합 {COMPS.length}개는{" "}
+          <a href={META_SOURCE.url} target="_blank" rel="noreferrer">
+            {META_SOURCE.name} 팀 구성
           </a>
-          과 충돌할 수 있습니다. 이 앱은 라이브 게임을 읽지 않습니다. 칸에 직접 넣은 값만 사용합니다.
+          을 {META_SOURCE.readOn} ({META_SOURCE.zone})에 읽은 것입니다. 평균 등수는 그 페이지의 집계이며, 이 판의 결과가 아닙니다.
         </p>
       </aside>
 
-      <section className="panel meta">
-        <div className="meta-grid">
-          <div>
-            <span className="field-label" id="level-label">
-              레벨
-            </span>
-            <div className="stepper" role="group" aria-labelledby="level-label">
-              <button type="button" onClick={() => update({ level: Math.max(1, draft.level - 1) })} aria-label="레벨 낮추기">
-                −
-              </button>
-              <strong>{draft.level}</strong>
-              <button type="button" onClick={() => update({ level: Math.min(10, draft.level + 1) })} aria-label="레벨 높이기">
-                +
-              </button>
-            </div>
-            <p className="muted">보드 {boardSize(draft.level)}칸</p>
-          </div>
-          <label>
-            <span className="field-label">스테이지</span>
-            <input
-              value={draft.stage}
-              onChange={(event) => update({ stage: event.target.value })}
-              inputMode="text"
-              placeholder="3-2"
-              aria-invalid={draft.stage.trim() !== "" && !stage}
-              autoComplete="off"
-            />
-          </label>
-          <div>
-            <label htmlFor="gold">
-              <span className="field-label">골드</span>
-            </label>
-            <div className="gold-line">
-              <button type="button" onClick={() => update({ gold: Math.max(0, draft.gold - 1) })} aria-label="골드 1 감소">
-                −
-              </button>
-              <input
-                id="gold"
-                inputMode="numeric"
-                value={draft.gold}
-                onChange={(event) => {
-                  const parsed = Number(event.target.value.replace(/[^\d]/g, ""));
-                  update({ gold: Number.isFinite(parsed) ? Math.min(999, parsed) : 0 });
-                }}
-              />
-              <button type="button" onClick={() => update({ gold: Math.min(999, draft.gold + 1) })} aria-label="골드 1 증가">
-                +
-              </button>
-              <button type="button" onClick={() => update({ gold: Math.min(999, draft.gold + 10) })}>
-                +10
-              </button>
-            </div>
-            <p className="muted">이자 안내 {interest}골드. 경로 골드에는 이자를 더하지 않습니다.</p>
-          </div>
-        </div>
-        <div className="row-actions">
-          <button type="button" onClick={loadExample}>
-            예시 채우기
-          </button>
-          <button type="button" onClick={clearUnits}>
-            기물·아이템 비우기
-          </button>
-        </div>
-      </section>
-
-      <div className="work">
-        <section className="panel">
+      <div className="stage">
+        <section className="panel board-panel">
           <div className="panel-head">
             <h2>보드와 대기석</h2>
-            <p className="muted">같은 챔피언의 1성, 2성, 3성을 각각 넣을 수 있습니다.</p>
+            <p className="muted">같은 챔피언은 한 칸만 둡니다. 성급으로 몇 성인지 표시합니다.</p>
           </div>
-          <UnitEditor
-            draft={draft}
-            nextUid={nextUid}
-            onChange={(zones) => update(zones)}
-          />
+          <HexBoard board={draft.board} bench={draft.bench} onSlot={clickSlot} onRemove={removeSlot} />
+          <div className="row-actions">
+            <button type="button" onClick={loadExample}>
+              예시 채우기
+            </button>
+            <button type="button" onClick={clearAll}>
+              비우기
+            </button>
+          </div>
         </section>
-        <ItemBag items={draft.items} onChange={(items) => update({ items })} />
+        <section className="panel tray-panel">
+          <ChampionTray armedId={armed} placed={placed} onArm={arm} />
+        </section>
       </div>
 
-      <section className="panel weights-preview">
-        <h2>점수 가중치</h2>
-        <WeightTable />
-        <p className="muted">합 100. 이 숫자로 나눈 근사 점수이며 승률이 아닙니다.</p>
+      <ItemGrid counts={draft.items} onCycle={cycleItem} />
+
+      <section className="panel">
+        <div className="panel-head">
+          <h2>추천 조합</h2>
+          <p className="muted">
+            겹치는 기물과 캐리 아이템만 점수로 둡니다. 골드, 경험치, 상점 확률, 골드 효율은 보지 않습니다.
+            {roster.units.length === 0 ? " 보드가 비어 있으면 스냅샷 평균 등수 순입니다." : ""}
+          </p>
+        </div>
+        <div className="comp-list">
+          {ranked.map((row, index) => (
+            <button
+              key={row.comp.id}
+              type="button"
+              className={row.comp.id === selected?.id ? "comp-card is-on" : "comp-card"}
+              onClick={() => setPinned(row.comp.id)}
+            >
+              <span className="comp-rank">{index + 1}</span>
+              <span>
+                <strong>{row.comp.name}</strong>
+                <span className="comp-pattern">{patternLabel(row.comp.pattern)}</span>
+              </span>
+              <span className="comp-place">
+                {row.comp.avgPlace.toFixed(2)}
+                <small>평균 등수</small>
+              </span>
+            </button>
+          ))}
+        </div>
       </section>
 
-      <RulesPanel />
-
-      <div className="find-bar">
-        <button type="button" className="button button--gold button--find" onClick={() => run()}>
-          빌드업 경로 찾기
-        </button>
-        {error && (
-          <p className="warn" role="alert">
-            {error}
-          </p>
-        )}
-      </div>
-
-      <div ref={resultRef}>{result && <PathResult result={result} onFollow={(compId) => run(compId)} />}</div>
+      {selected && (
+        <section className="panel">
+          <div className="panel-head">
+            <h2>레벨별 빌드업</h2>
+            <div className="level-picks" role="group" aria-label="강조할 레벨">
+              {[4, 5, 6, 7, 8].map((level) => (
+                <button
+                  key={level}
+                  type="button"
+                  className={draft.focusLevel === level ? "is-on" : ""}
+                  aria-pressed={draft.focusLevel === level}
+                  onClick={() => setDraft((current) => ({ ...current, focusLevel: level }))}
+                >
+                  {level}
+                </button>
+              ))}
+            </div>
+          </div>
+          <BuildPlan comp={selected} focusLevel={draft.focusLevel} />
+        </section>
+      )}
 
       <footer className="foot">
         <p>
-          챔피언·아이템 부분집합과 가중치는 이 로컬 실험용으로 적어 둔 것이며, 외부에서 수집하거나 확인한 날짜는 없습니다.
-          기물 24명과 특성 8개뿐이고, 세트 전체 데이터베이스가 아닙니다. 계정이 없습니다.
+          출처{" "}
+          <a href={META_SOURCE.url} target="_blank" rel="noreferrer">
+            {META_SOURCE.url}
+          </a>
+          . 읽은 날 {META_SOURCE.readOn} ({META_SOURCE.zone}). 메타 스냅샷이며 이 로비의 승률이 아니고, 라이브 게임을 읽지 않습니다.
         </p>
       </footer>
     </div>
   );
+}
+
+function blank(count: number): (UnitInstance | null)[] {
+  return Array.from({ length: count }, () => null);
+}
+
+function held(draft: Draft): { championId: string; stars: Star }[] {
+  return [...draft.board, ...draft.bench].flatMap((unit) => (unit ? [{ championId: unit.championId, stars: unit.stars }] : []));
+}
+
+function placeOrCycle(draft: Draft, zone: Zone, index: number, armed: string | null, nextUid: () => string): Draft {
+  const slots = (zone === "board" ? draft.board : draft.bench).slice();
+  const current = slots[index];
+  if (armed) {
+    const board = draft.board.map((unit) => (unit?.championId === armed ? null : unit));
+    const bench = draft.bench.map((unit) => (unit?.championId === armed ? null : unit));
+    const target = (zone === "board" ? board : bench).slice();
+    const previous = [...draft.board, ...draft.bench].find((unit) => unit?.championId === armed);
+    target[index] = {
+      uid: previous?.uid ?? nextUid(),
+      championId: armed,
+      stars: current?.championId === armed ? current.stars : (previous?.stars ?? 1),
+    };
+    return zone === "board" ? { ...draft, board: target, bench } : { ...draft, board, bench: target };
+  }
+  if (!current) return draft;
+  const stars: Star = current.stars === 3 ? 1 : ((current.stars + 1) as Star);
+  slots[index] = { ...current, stars };
+  return zone === "board" ? { ...draft, board: slots } : { ...draft, bench: slots };
 }
