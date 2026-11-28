@@ -1,8 +1,7 @@
 import { useMemo, useState } from "react";
 import { ChampionTray } from "./components/ChampionTray.tsx";
 import { DeckView } from "./components/DeckView.tsx";
-import { HexBoard } from "./components/HexBoard.tsx";
-import { ItemGrid } from "./components/ItemGrid.tsx";
+import { HexBoard, ItemTray } from "./components/HexBoard.tsx";
 import { itemOf } from "./data/catalog.ts";
 import { COMPS, META_SOURCE } from "./data/comps.ts";
 import type { StageId, Star, UnitInstance, Zone } from "./data/types.ts";
@@ -10,20 +9,21 @@ import { rankComps, type RankedComp } from "./search/recommend.ts";
 
 const BOARD_SLOTS = 28;
 const BENCH_SLOTS = 9;
+const ITEM_SLOTS = 20;
 
 const STAGES: readonly StageId[] = ["2-1", "3-2", "4-1", "4-2", "5-1"];
 
 type Draft = {
   board: (UnitInstance | null)[];
   bench: (UnitInstance | null)[];
-  items: Record<string, number>;
+  itemSlots: (string | null)[];
   stage: StageId;
 };
 
 const INITIAL: Draft = {
   board: blank(BOARD_SLOTS),
   bench: blank(BENCH_SLOTS),
-  items: {},
+  itemSlots: blankItems(),
   stage: "2-1",
 };
 
@@ -68,12 +68,18 @@ export function App() {
     touch(zone === "board" ? { ...draft, board: nextSlots } : { ...draft, bench: nextSlots });
   }
 
-  function cycleItem(id: string) {
-    const count = ((draft.items[id] ?? 0) + 1) % 4;
-    const items = { ...draft.items };
-    if (count === 0) delete items[id];
-    else items[id] = count;
-    touch({ ...draft, items });
+  function addItem(id: string) {
+    const index = draft.itemSlots.indexOf(null);
+    if (index < 0) return;
+    const itemSlots = draft.itemSlots.slice();
+    itemSlots[index] = id;
+    touch({ ...draft, itemSlots });
+  }
+
+  function removeItem(index: number) {
+    const itemSlots = draft.itemSlots.slice();
+    itemSlots[index] = null;
+    touch({ ...draft, itemSlots });
   }
 
   function loadExample() {
@@ -84,15 +90,15 @@ export function App() {
     ids.forEach((id, index) => {
       board[index] = { uid: `ex${index + 1}`, championId: id, stars: 2 };
     });
-    const items: Record<string, number> = {};
+    const itemSlots = blankItems();
     const recipe = itemOf(comp.carryItems[0] ?? "").recipe;
     if (recipe) {
-      items[recipe[0]] = 1;
-      items[recipe[1]] = (items[recipe[1]] ?? 0) + 1;
+      itemSlots[0] = recipe[0];
+      itemSlots[1] = recipe[1];
     }
     setSeq(ids.length);
     setArmed(null);
-    setDraft({ board, bench: blank(BENCH_SLOTS), items, stage: draft.stage });
+    setDraft({ board, bench: blank(BENCH_SLOTS), itemSlots, stage: draft.stage });
   }
 
   function clearAll() {
@@ -104,9 +110,10 @@ export function App() {
   function build() {
     const ownedUnits = held(draft);
     const boardCount = draft.board.filter((unit) => unit !== null).length;
-    const ranked = rankComps({ units: ownedUnits, items: draft.items, stage: draft.stage, boardCount }).slice(0, 10);
+    const items = itemCounts(draft.itemSlots);
+    const ranked = rankComps({ units: ownedUnits, items, stage: draft.stage, boardCount }).slice(0, 10);
     setPicked(ranked[0]?.comp.id ?? null);
-    setBuilt({ ranked, ownedUnits, ownedIds: ownedUnits.map((unit) => unit.championId), boardCount, items: { ...draft.items } });
+    setBuilt({ ranked, ownedUnits, ownedIds: ownedUnits.map((unit) => unit.championId), boardCount, items });
   }
 
   const selected = built?.ranked.find((row) => row.comp.id === picked) ?? built?.ranked[0] ?? null;
@@ -158,8 +165,9 @@ export function App() {
               ))}
             </div>
           </div>
-          <p className="muted">같은 챔피언은 한 칸만 둡니다. 추천은 빌드업 만들기를 누를 때만 계산합니다.</p>
+          <p className="muted">같은 챔피언을 다시 두면 한 장이 더 올라갑니다. 추천은 빌드업 만들기를 누를 때만 계산합니다.</p>
           <HexBoard board={draft.board} bench={draft.bench} onSlot={clickSlot} onRemove={removeSlot} />
+          <ItemTray slots={draft.itemSlots} onRemove={removeItem} />
           <div className="row-actions">
             <button type="button" onClick={loadExample}>
               예시 채우기
@@ -170,11 +178,9 @@ export function App() {
           </div>
         </section>
         <section className="panel tray-panel">
-          <ChampionTray armedId={armed} placed={placed} onArm={arm} />
+          <ChampionTray armedId={armed} placed={placed} onArm={arm} onAddItem={addItem} />
         </section>
       </div>
-
-      <ItemGrid counts={draft.items} onCycle={cycleItem} />
 
       <div className="row-actions build-action">
         <button type="button" onClick={build}>
@@ -230,6 +236,19 @@ function blank(count: number): (UnitInstance | null)[] {
   return Array.from({ length: count }, () => null);
 }
 
+function blankItems(): (string | null)[] {
+  return Array.from({ length: ITEM_SLOTS }, () => null);
+}
+
+function itemCounts(slots: readonly (string | null)[]): Record<string, number> {
+  const counts: Record<string, number> = {};
+  for (const id of slots) {
+    if (!id) continue;
+    counts[id] = (counts[id] ?? 0) + 1;
+  }
+  return counts;
+}
+
 function held(draft: Draft): { championId: string; stars: Star }[] {
   return [...draft.board, ...draft.bench].flatMap((unit) => (unit ? [{ championId: unit.championId, stars: unit.stars }] : []));
 }
@@ -238,16 +257,9 @@ function placeOrCycle(draft: Draft, zone: Zone, index: number, armed: string | n
   const slots = (zone === "board" ? draft.board : draft.bench).slice();
   const current = slots[index];
   if (armed) {
-    const board = draft.board.map((unit) => (unit?.championId === armed ? null : unit));
-    const bench = draft.bench.map((unit) => (unit?.championId === armed ? null : unit));
-    const target = (zone === "board" ? board : bench).slice();
-    const previous = [...draft.board, ...draft.bench].find((unit) => unit?.championId === armed);
-    target[index] = {
-      uid: previous?.uid ?? nextUid(),
-      championId: armed,
-      stars: current?.championId === armed ? current.stars : (previous?.stars ?? 1),
-    };
-    return zone === "board" ? { ...draft, board: target, bench } : { ...draft, board, bench: target };
+    if (current) return draft;
+    slots[index] = { uid: nextUid(), championId: armed, stars: 1 };
+    return zone === "board" ? { ...draft, board: slots } : { ...draft, bench: slots };
   }
   if (!current) return draft;
   const stars: Star = current.stars === 3 ? 1 : ((current.stars + 1) as Star);

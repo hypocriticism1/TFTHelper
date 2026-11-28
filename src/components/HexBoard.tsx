@@ -1,4 +1,6 @@
-import { champion, traitOf } from "../data/catalog.ts";
+import { champion, itemOf, traitOf } from "../data/catalog.ts";
+import { EMBLEMS } from "../data/emblems.ts";
+import { COMP_ARTIFACTS } from "../data/snapshot.ts";
 import type { UnitInstance, Zone } from "../data/types.ts";
 import { Pips } from "./Pips.tsx";
 import { Portrait } from "./Portrait.tsx";
@@ -75,7 +77,7 @@ function Slot({
         {champ && unit ? (
           <>
             <span className="slot-art">
-              <Portrait src={champ.icon} alt={champ.name} />
+              <Portrait src={champ.icon} alt={champ.name} size={48} />
             </span>
             <Pips stars={unit.stars} />
           </>
@@ -99,6 +101,44 @@ function Slot({
       )}
     </div>
   );
+}
+
+export function ItemTray({ slots, onRemove }: { slots: readonly (string | null)[]; onRemove: (index: number) => void }) {
+  return (
+    <div className="item-slots" role="group" aria-label="가진 아이템">
+      {slots.map((id, index) => {
+        const face = id ? itemFace(id) : null;
+        return (
+          <div key={index} className={`item-slot${face ? " is-on" : ""}`}>
+            {face ? (
+              <>
+                <Portrait src={face.icon} alt={face.name} size={32} />
+                <button type="button" className="slot-remove" onClick={() => onRemove(index)} aria-label={`${face.name} 빼기`}>
+                  ×
+                </button>
+              </>
+            ) : (
+              <span className="item-slot-empty" />
+            )}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+function itemFace(id: string): { name: string; icon: string } {
+  try {
+    const item = itemOf(id);
+    return { name: item.name, icon: item.icon };
+  } catch {
+    const emblem = EMBLEMS.find((entry) => entry.id === id);
+    if (emblem) return { name: emblem.name, icon: emblem.icon };
+    const artifact = Object.values(COMP_ARTIFACTS)
+      .flat()
+      .find((entry) => entry.itemId === id);
+    return { name: artifact?.name ?? id, icon: artifact?.icon ?? "" };
+  }
 }
 
 function costColor(cost: number): string {

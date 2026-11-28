@@ -50,7 +50,8 @@ for (const comp of COMPS) {
     assert(last && last.units.length === comp.units.length, `${comp.name} final count ${last?.units.length}`);
     for (const step of route) {
       const temps = step.units.filter((unit) => unit.temporary);
-      assert(temps.length <= 3, `${comp.name} temps at ${step.stage}`);
+      const tempCap = step.stage === "2-1" ? 4 : step.stage === "3-2" ? 6 : 3;
+      assert(temps.length <= tempCap, `${comp.name} temps at ${step.stage}`);
       assert(step.units.some((unit) => isTankUnit(unit.championId)), `${comp.name} no front at ${step.stage}`);
       assert(new Set(step.units.map((unit) => unit.championId)).size === step.units.length, `${comp.name} duplicate`);
       if (comp.pattern === "reroll") {
@@ -72,10 +73,16 @@ for (const comp of COMPS) {
   for (const stageName of ["2-1", "3-2"] as const) {
     const step = route.find((row) => row.stage === stageName);
     if (!step) throw new Error(`${comp.id} ${stageName} missing`);
-    assert(step.units.length >= 3, `${comp.id} ${stageName} has ${step.units.length}`);
+    const want = stageName === "2-1" ? 4 : 6;
+    assert(step.units.length >= want, `${comp.id} ${stageName} has ${step.units.length}`);
     assert(step.units.some((unit) => isTankUnit(unit.championId)), `${comp.id} ${stageName} tank`);
-    assert(step.units.filter((unit) => unit.temporary).length <= 3, `${comp.id} ${stageName} temps`);
+    assert(step.units.filter((unit) => unit.temporary).length <= want, `${comp.id} ${stageName} temps`);
     assert(new Set(step.units.map((unit) => unit.championId)).size === step.units.length, `${comp.id} ${stageName} duplicate`);
+    const traits = new Set(comp.units.flatMap((id) => champion(id).traits));
+    for (const unit of step.units) {
+      if (comp.units.includes(unit.championId)) continue;
+      assert(champion(unit.championId).traits.some((trait) => traits.has(trait)), `${comp.id} ${stageName} ${unit.championId} shares no trait`);
+    }
   }
   const opening = route[0];
   const damage = opening?.units.find((unit) => unit.role === "holder");
@@ -179,7 +186,7 @@ if (draven) {
   const ranked = rankComps({ units: [{ championId: draven.carryId, stars: 1 }], items: {}, stage: "2-1", boardCount: 1 });
   assert(ranked[0]?.comp.units.includes(draven.carryId), `early draven landed on ${ranked[0]?.comp.name}`);
   const opening = buildRoute(draven, [])[0];
-  assert(opening && opening.units.length >= 3, `draven 2-1 ${opening?.units.length}`);
+  assert(opening && opening.units.length >= 4, `draven 2-1 ${opening?.units.length}`);
   assert(opening.units.some((unit) => unit.role === "holder" && champion(unit.championId).cost <= 2), "draven 2-1 holder can be played");
   assert(opening.units.some((unit) => isTankUnit(unit.championId) && unit.role !== "holder"), "draven 2-1 tank");
   const varusRoster = { units: [{ championId: "DA_18_Varus", stars: 1 as const }], items: {}, stage: "2-1" as const, boardCount: 1 };

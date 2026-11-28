@@ -64,8 +64,12 @@ function emblemGated(comp: Comp, roster: Roster): boolean {
 }
 
 function copiesOf(championId: string, roster: Roster): number {
-  const held = roster.units.find((unit) => unit.championId === championId);
-  return copiesAtStar(held?.stars);
+  let total = 0;
+  for (const unit of roster.units) {
+    if (unit.championId !== championId) continue;
+    total += copiesAtStar(unit.stars);
+  }
+  return total;
 }
 
 function otherCopies(championId: string, cost: number, roster: Roster): number {

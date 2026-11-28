@@ -163,8 +163,10 @@ export function deckRoll(comp: Comp, championId: string, boardCount: number, own
   const core = comp.pattern === "reroll" && comp.threeStar.includes(championId);
   const high = cost === 4 || cost === 5;
   if (!core && !high) return null;
-  const mine = owned.find((unit) => unit.championId === championId);
-  const copies = copiesAtStar(mine?.stars);
+  let copies = 0;
+  for (const unit of owned) {
+    if (unit.championId === championId) copies += copiesAtStar(unit.stars);
+  }
   const others = sameCostCopies(championId, cost, owned);
   const level = levelFromBoard(boardCount);
   if (core && !high) {

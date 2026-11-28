@@ -123,9 +123,12 @@ function starsFor(comp: Comp, id: string, level: number, temporary: boolean): St
   return 1;
 }
 
-/** 2-1 stays near three units. 3-2 should not be a pair of bodies. */
-const EARLY_TARGET: Readonly<Record<string, number>> = { "2-1": 3, "3-2": 4 };
-const MAX_TEMPS = 3;
+/** 2-1 is about a level-4 board. 3-2 is about a level-6 board. */
+const EARLY_TARGET: Readonly<Record<string, number>> = { "2-1": 4, "3-2": 6 };
+
+function tempCap(stage: string): number {
+  return EARLY_TARGET[stage] ?? 3;
+}
 
 /**
  * Item holders already stored for this comp, or the same rule applied to the unit item table:
@@ -213,9 +216,10 @@ export function buildRoute(comp: Comp, ownedIds: readonly string[]): StageStep[]
     for (const id of pool) {
       if (!ids.includes(id)) ids.push(id);
     }
+    const cap = tempCap(column.stage);
     const offBoard = () => ids.filter((id) => !comp.units.includes(id)).length;
     const separateTank = () => ids.some((id) => id !== holderId && isTankUnit(id));
-    if (frontId && !separateTank() && canPlay(frontId, column.level, owned) && offBoard() < MAX_TEMPS && !ids.includes(frontId)) {
+    if (frontId && !separateTank() && canPlay(frontId, column.level, owned) && offBoard() < cap && !ids.includes(frontId)) {
       ids.push(frontId);
     }
     const target = EARLY_TARGET[column.stage] ?? 0;
@@ -225,17 +229,28 @@ export function buildRoute(comp: Comp, ownedIds: readonly string[]): StageStep[]
         .slice()
         .sort((a, b) => Number(owned.has(b.championId)) - Number(owned.has(a.championId)) || holderSort(a, b));
       for (const extra of extras) {
-        if (ids.length >= target || offBoard() >= MAX_TEMPS) break;
+        if (ids.length >= target || offBoard() >= cap) break;
         if (!ids.includes(extra.championId)) ids.push(extra.championId);
       }
     }
-    if ((column.stage === "2-1" || column.stage === "3-2") && ids.length < 3) {
+    if (target > ids.length) {
       const fillers = partialFillers(comp, holders)
         .filter((row) => canPlay(row.championId, column.level, owned) && !ids.includes(row.championId))
         .sort((a, b) => Number(owned.has(b.championId)) - Number(owned.has(a.championId)) || b.hits - a.hits || b.traitShare - a.traitShare || champion(a.championId).cost - champion(b.championId).cost || a.championId.localeCompare(b.championId));
       for (const filler of fillers) {
-        if (ids.length >= 3 || offBoard() >= MAX_TEMPS) break;
+        if (ids.length >= target || offBoard() >= cap) break;
         ids.push(filler.championId);
+      }
+    }
+    if (target > ids.length) {
+      const bodies = CHAMPIONS.filter((unit) => !ids.includes(unit.id) && !comp.units.includes(unit.id) && canPlay(unit.id, column.level, owned) && sharedTraits(comp, unit.id) > 0).sort((a, b) => {
+        const own = Number(owned.has(b.id)) - Number(owned.has(a.id));
+        const documented = Number(Boolean(UNIT_ITEMS[b.id])) - Number(Boolean(UNIT_ITEMS[a.id]));
+        return own || documented || sharedTraits(comp, b.id) - sharedTraits(comp, a.id) || a.cost - b.cost || a.id.localeCompare(b.id);
+      });
+      for (const unit of bodies) {
+        if (ids.length >= target || offBoard() >= cap) break;
+        ids.push(unit.id);
       }
     }
     while (ids.length > column.slots) {
