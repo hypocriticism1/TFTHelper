@@ -35,10 +35,15 @@ export function App() {
   const [pinned, setPinned] = useState<string | null>(null);
   const [seq, setSeq] = useState(0);
 
-  const roster = useMemo<Roster>(() => ({ units: held(draft), items: draft.items, stage: draft.stage }), [draft]);
+  const ownedUnits = useMemo(() => held(draft), [draft]);
+  const boardCount = draft.board.filter((unit) => unit !== null).length;
+  const roster = useMemo<Roster>(
+    () => ({ units: ownedUnits, items: draft.items, stage: draft.stage, boardCount }),
+    [ownedUnits, draft.items, draft.stage, boardCount],
+  );
   const ranked = useMemo(() => rankComps(roster), [roster]);
   const selected = ranked.find((row) => row.comp.id === pinned)?.comp ?? ranked[0]?.comp ?? COMPS[0];
-  const placed = useMemo(() => new Set(held(draft).map((unit) => unit.championId)), [draft]);
+  const placed = useMemo(() => new Set(ownedUnits.map((unit) => unit.championId)), [ownedUnits]);
 
   function touch(next: Draft) {
     setDraft(next);
@@ -170,7 +175,7 @@ export function App() {
             <h2>최종 덱</h2>
             <p className="muted">위에서 넣은 보드와 아이템으로 고른 최종 보드입니다. 그 아래는 아이템과 스테이지 경로입니다.</p>
           </div>
-          <DeckView comp={selected} ownedIds={[...placed]} itemCounts={draft.items} onCycleItem={cycleItem} />
+          <DeckView comp={selected} ownedIds={[...placed]} ownedUnits={ownedUnits} boardCount={boardCount} itemCounts={draft.items} onCycleItem={cycleItem} />
         </section>
       )}
 
@@ -178,7 +183,7 @@ export function App() {
         <div className="panel-head">
           <h2>추천 조합</h2>
           <p className="muted">
-            리롤은 가진 기물을, 아이템 홀더는 완성 아이템을 따릅니다. 상징이 있으면 그 상징이 열린 보드를 올립니다.
+            리롤은 캐리를 이미 가지고 있고, 보드 칸 수만큼의 레벨에서 리롤 10번에 3성이 될 확률이 반을 넘을 때만 올립니다. 상징만으로 없는 리롤을 고르지 않습니다. 아이템 홀더는 완성 아이템과 상징을 따릅니다.
             {roster.units.length === 0 && Object.keys(draft.items).length === 0 ? " 비어 있으면 200게임 이상 보드의 평균 등수 순입니다." : ""}
           </p>
         </div>

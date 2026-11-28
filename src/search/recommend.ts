@@ -1,5 +1,6 @@
 import { champion } from "../data/catalog.ts";
 import { COMPS } from "../data/comps.ts";
+import { SHOW_AT, THREE_STAR, copiesAtStar, finishTarget, levelFromBoard } from "../data/shop.ts";
 import type { Comp, StageId, Star } from "../data/types.ts";
 
 export type HeldUnit = {
@@ -11,6 +12,8 @@ export type Roster = {
   units: readonly HeldUnit[];
   items: Readonly<Record<string, number>>;
   stage: StageId;
+  /** Units on the board. This is the shop-odds level, capped at 10. */
+  boardCount: number;
 };
 
 export type Breakdown = {
@@ -55,9 +58,41 @@ function emblemGated(comp: Comp, roster: Roster): boolean {
   return !comp.emblems.some((line) => owns(roster.items, line.itemId));
 }
 
+function copiesOf(championId: string, roster: Roster): number {
+  const held = roster.units.find((unit) => unit.championId === championId);
+  return copiesAtStar(held?.stars);
+}
+
+function otherCopies(championId: string, cost: number, roster: Roster): number {
+  let total = 0;
+  for (const unit of roster.units) {
+    if (unit.championId === championId) continue;
+    if (champion(unit.championId).cost !== cost) continue;
+    total += copiesAtStar(unit.stars);
+  }
+  return total;
+}
+
+/**
+ * A reroll stays closed unless the player already holds its carry and, at the
+ * level equal to the board size, 10 rerolls are more likely than not to finish that 3-star.
+ * Zero copies never open it, so an emblem cannot select the core by itself.
+ * From 4-1 on, a 1-cost reroll with zero copies is the same closed case.
+ */
+export function rerollClosed(comp: Comp, roster: Roster): boolean {
+  if (comp.pattern !== "reroll") return false;
+  const copies = copiesOf(comp.carryId, roster);
+  if (copies === 0) return true;
+  const cost = champion(comp.carryId).cost;
+  const chance = finishTarget(cost, copies, otherCopies(comp.carryId, cost, roster), levelFromBoard(roster.boardCount), THREE_STAR);
+  return chance < SHOW_AT;
+}
+
 /** Reroll comps follow units you own. Value comps follow completed items. */
 export function rankComps(roster: Roster): RankedComp[] {
   return COMPS.map((comp) => ({ comp, breakdown: scoreComp(comp, roster) })).sort((a, b) => {
+    const byClosed = Number(rerollClosed(a.comp, roster)) - Number(rerollClosed(b.comp, roster));
+    if (byClosed !== 0) return byClosed;
     const byScore = b.breakdown.total - a.breakdown.total;
     if (byScore !== 0) return byScore;
     const byGate = Number(emblemGated(a.comp, roster)) - Number(emblemGated(b.comp, roster));
@@ -68,7 +103,7 @@ export function rankComps(roster: Roster): RankedComp[] {
 
 export function scoreComp(comp: Comp, roster: Roster): Breakdown {
   const held = new Map(roster.units.map((unit) => [unit.championId, unit]));
-  const emblem = comp.emblems?.some((line) => owns(roster.items, line.itemId)) ? EMBLEM : 0;
+  const emblem = !rerollClosed(comp, roster) && comp.emblems?.some((line) => owns(roster.items, line.itemId)) ? EMBLEM : 0;
   const early = earlyBonus(comp, held, roster.stage);
   if (comp.pattern === "reroll") {
     const cores = comp.threeStar.length > 0 ? comp.threeStar : [comp.carryId];

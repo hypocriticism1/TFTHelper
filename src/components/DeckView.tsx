@@ -2,8 +2,9 @@ import type { ReactNode } from "react";
 import { champion, itemOf, traitOf } from "../data/catalog.ts";
 import { META_SOURCE } from "../data/comps.ts";
 import { EMBLEMS } from "../data/emblems.ts";
+import { ROLL_HOVER, deckHitPercent } from "../data/shop.ts";
 import { COMP_ARTIFACTS, STAT_PAGES, type ArtifactStat } from "../data/snapshot.ts";
-import type { Comp } from "../data/types.ts";
+import type { Comp, Star } from "../data/types.ts";
 import { balanceReport, itemLabel } from "../search/balance.ts";
 import { adviceLabel, fallbackItems, itemAdvice, knownItemName, placeExtraItem, roleLabel } from "../search/gear.ts";
 import { buildRoute, isTankUnit, patternLabel, pickHolder, whyHere, type PlannedUnit } from "../search/plan.ts";
@@ -13,11 +14,15 @@ import { Portrait } from "./Portrait.tsx";
 export function DeckView({
   comp,
   ownedIds,
+  ownedUnits,
+  boardCount,
   itemCounts,
   onCycleItem,
 }: {
   comp: Comp;
   ownedIds: readonly string[];
+  ownedUnits: readonly { championId: string; stars: Star }[];
+  boardCount: number;
   itemCounts: Readonly<Record<string, number>>;
   onCycleItem: (id: string) => void;
 }) {
@@ -61,8 +66,8 @@ export function DeckView({
       </div>
 
       <div className="deck-board" aria-label="최종 덱">
-        <UnitRow ids={orderedBack} comp={comp} />
-        <UnitRow ids={front} comp={comp} />
+        <UnitRow ids={orderedBack} comp={comp} boardCount={boardCount} owned={ownedUnits} />
+        <UnitRow ids={front} comp={comp} boardCount={boardCount} owned={ownedUnits} />
       </div>
       <p className="muted deck-caption">
         초상 아래 세 칸은 {carry.name}의 코어 아이템만 둡니다. 이름과 성급 글자는 보드에 쓰지 않고, 칸에 올리면 보입니다.
@@ -261,17 +266,37 @@ function BalanceBlock({ comp }: { comp: Comp }) {
   );
 }
 
-function UnitRow({ ids, comp }: { ids: readonly string[]; comp: Comp }) {
+function UnitRow({
+  ids,
+  comp,
+  boardCount,
+  owned,
+}: {
+  ids: readonly string[];
+  comp: Comp;
+  boardCount: number;
+  owned: readonly { championId: string; stars: Star }[];
+}) {
   return (
     <div className="hex-row deck-row">
       {ids.map((id) => (
-        <DeckUnit key={id} comp={comp} id={id} />
+        <DeckUnit key={id} comp={comp} id={id} boardCount={boardCount} owned={owned} />
       ))}
     </div>
   );
 }
 
-function DeckUnit({ comp, id }: { comp: Comp; id: string }) {
+function DeckUnit({
+  comp,
+  id,
+  boardCount,
+  owned,
+}: {
+  comp: Comp;
+  id: string;
+  boardCount: number;
+  owned: readonly { championId: string; stars: Star }[];
+}) {
   const unit = champion(id);
   const stars = comp.threeStar.includes(id) ? 3 : 2;
   const planned: PlannedUnit = {
@@ -281,6 +306,7 @@ function DeckUnit({ comp, id }: { comp: Comp; id: string }) {
     role: id === comp.carryId ? "carry" : id === comp.tankId ? "tank" : comp.threeStar.includes(id) ? "core" : isTankUnit(id) ? "tank" : "unit",
   };
   const gear = id === comp.carryId ? comp.carryItems : [];
+  const hit = deckHitPercent(comp, id, boardCount, owned);
   return (
     <div className="deck-unit">
       <TipButton comp={comp} unit={{ ...planned, role: planned.role }} label={`${unit.name}, ${unit.cost}코스트, ${stars}성`}>
@@ -294,6 +320,11 @@ function DeckUnit({ comp, id }: { comp: Comp; id: string }) {
           {gear.map((itemId) => (
             <Portrait key={itemId} src={itemOf(itemId).icon} alt={itemOf(itemId).name} />
           ))}
+        </span>
+      )}
+      {hit && (
+        <span className="hit-odds" title={ROLL_HOVER}>
+          {hit}
         </span>
       )}
     </div>

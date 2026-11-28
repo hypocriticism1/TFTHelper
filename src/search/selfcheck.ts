@@ -2,10 +2,11 @@ import { champion } from "../data/catalog.ts";
 import { COMPS, META_SOURCE } from "../data/comps.ts";
 import { EMBLEMS } from "../data/emblems.ts";
 import { HOLDERS, UNIT_ITEMS } from "../data/snapshot.ts";
+import { ROLL_HOVER, SHOP_ODDS, catalogAgreesWithPool, deckHitPercent, finishTarget, levelFromBoard } from "../data/shop.ts";
 import { balanceReport, scoreBoard } from "./balance.ts";
 import { fallbackItems, itemAdvice, placeExtraItem } from "./gear.ts";
 import { buildRoute, isTankUnit, pickHolder } from "./plan.ts";
-import { rankComps, scoreComp } from "./recommend.ts";
+import { rankComps, rerollClosed, scoreComp } from "./recommend.ts";
 
 function assert(condition: unknown, message: string): void {
   if (!condition) throw new Error(message);
@@ -100,7 +101,7 @@ if (alune) {
 
 const listed = COMPS.filter((comp) => comp.games >= 200);
 const bestPlace = Math.min(...listed.map((comp) => comp.avgPlace));
-const empty = rankComps({ units: [], items: {}, stage: "2-1" });
+const empty = rankComps({ units: [], items: {}, stage: "2-1", boardCount: 0 });
 assert(empty[0]?.comp.avgPlace === bestPlace && empty[0].comp.games >= 200, "empty roster follows the best sampled place");
 assert(empty.every((row) => row.breakdown.total === 0), "empty roster is not a fake score");
 
@@ -109,14 +110,22 @@ assert(yi, "yi comp");
 if (yi) {
   const ranked = rankComps({
     units: [
-      { championId: yi.carryId, stars: 2 },
+      { championId: yi.carryId, stars: 3 },
       { championId: "DA_Vi18", stars: 2 },
       { championId: "DA_18_Rengar", stars: 1 },
     ],
     items: {},
     stage: "4-2",
+    boardCount: 3,
   });
-  assert(ranked[0]?.comp.id === yi.id, `expected yi, got ${ranked[0]?.comp.name}`);
+  assert(ranked[0]?.comp.carryId === yi.carryId && ranked[0].comp.pattern === "reroll", `expected a yi reroll, got ${ranked[0]?.comp.name}`);
+  const unfinished = rankComps({
+    units: [{ championId: yi.carryId, stars: 2 }],
+    items: {},
+    stage: "4-2",
+    boardCount: 8,
+  });
+  assert(unfinished[0]?.comp.id !== yi.id, `2-star yi still opened ${unfinished[0]?.comp.name}`);
   const route = buildRoute(yi, [yi.carryId, "DA_Vi18", "DA_18_Rengar"]);
   assert(route[0]?.units.some((unit) => unit.championId === yi.carryId), "owned reroll carry is on 2-1");
 }
@@ -128,6 +137,7 @@ if (aluneItems) {
     units: [],
     items: Object.fromEntries(aluneItems.carryItems.map((id) => [id, 1])),
     stage: "4-2",
+    boardCount: 0,
   });
   assert(ranked[0]?.comp.pattern === "item-holder", `items should follow a value comp, got ${ranked[0]?.comp.name}`);
   assert(aluneItems.carryItems.every((id) => ranked[0]?.comp.carryItems.includes(id)), "top value comp misses the completed items");
@@ -136,22 +146,84 @@ if (aluneItems) {
 const draven = COMPS.find((comp) => comp.id === "da-draven18");
 assert(draven, "draven");
 if (draven) {
-  const early = scoreComp(draven, { units: [{ championId: draven.carryId, stars: 1 }], items: {}, stage: "2-1" });
-  const late = scoreComp(draven, { units: [{ championId: draven.carryId, stars: 1 }], items: {}, stage: "5-1" });
-  const oneItem = scoreComp(draven, { units: [], items: { [draven.carryItems[0] ?? ""]: 1 }, stage: "5-1" });
+  const early = scoreComp(draven, { units: [{ championId: draven.carryId, stars: 1 }], items: {}, stage: "2-1", boardCount: 1 });
+  const late = scoreComp(draven, { units: [{ championId: draven.carryId, stars: 1 }], items: {}, stage: "5-1", boardCount: 1 });
+  const oneItem = scoreComp(draven, { units: [], items: { [draven.carryItems[0] ?? ""]: 1 }, stage: "5-1", boardCount: 0 });
   assert(early.unit >= oneItem.item && early.unit > late.unit, `early 5-cost ${early.unit} vs item ${oneItem.item} vs late ${late.unit}`);
-  const ranked = rankComps({ units: [{ championId: draven.carryId, stars: 1 }], items: {}, stage: "2-1" });
+  const ranked = rankComps({ units: [{ championId: draven.carryId, stars: 1 }], items: {}, stage: "2-1", boardCount: 1 });
   assert(ranked[0]?.comp.units.includes(draven.carryId), `early draven landed on ${ranked[0]?.comp.name}`);
 }
+
+const faeBoard = COMPS.find((comp) => comp.id === "da-18-xayah-78bc7b49");
+assert(faeBoard?.pattern === "reroll" && faeBoard.carryId === "DA_18_Xayah", "fae spat board is the xayah reroll");
+const faeOnly = rankComps({ units: [], items: { DA_18_EmblemFae: 1 }, stage: "4-1", boardCount: 0 });
+assert(faeOnly[0]?.comp.pattern === "item-holder", `fae emblem alone picked ${faeOnly[0]?.comp.name}`);
+assert(faeOnly[0]?.comp.carryId !== "DA_18_Xayah", "fae emblem selected a xayah reroll");
+assert(
+  rerollClosed(faeBoard!, { units: [{ championId: "DA_18_Leona", stars: 2 }], items: { DA_18_EmblemFae: 1 }, stage: "4-1", boardCount: 1 }),
+  "1-cost reroll stays closed without the carry",
+);
+const faeOneStar = rankComps({
+  units: [{ championId: "DA_18_Xayah", stars: 1 }],
+  items: { DA_18_EmblemFae: 1 },
+  stage: "4-1",
+  boardCount: 1,
+});
+assert(faeOneStar[0]?.comp.pattern !== "reroll", `one xayah still opened ${faeOneStar[0]?.comp.name}`);
+const faeWithCarry = rankComps({
+  units: [{ championId: "DA_18_Xayah", stars: 3 }],
+  items: { DA_18_EmblemFae: 1 },
+  stage: "4-1",
+  boardCount: 1,
+});
+assert(faeWithCarry[0]?.comp.id === "da-18-xayah-78bc7b49", `finished xayah plus emblem picked ${faeWithCarry[0]?.comp.name}`);
 
 const lunar = EMBLEMS.find((emblem) => emblem.id === "DA_18_EmblemLunar");
 assert(lunar, "lunar emblem");
 if (lunar) {
-  const ranked = rankComps({ units: [], items: { [lunar.id]: 1 }, stage: "4-2" });
+  const ranked = rankComps({ units: [], items: { [lunar.id]: 1 }, stage: "4-2", boardCount: 0 });
   assert(ranked[0]?.comp.id === lunar.compId, `emblem opened ${ranked[0]?.comp.name}, expected ${lunar.compId}`);
 }
 
 assert(HOLDERS["da-18-alune"]?.some((holder) => holder.championId === "DA_Karma18"), "karma evidence stored");
+assert(catalogAgreesWithPool(), "pool champion counts");
+assert(SHOP_ODDS[4]?.join("/") === "55/30/15/0/0", "level 4 odds");
+assert(SHOP_ODDS[7]?.join("/") === "19/30/40/10/1", "level 7 odds");
+assert(SHOP_ODDS[8]?.join("/") === "15/20/32/30/3", "level 8 odds");
+assert(SHOP_ODDS[9]?.join("/") === "10/17/25/33/15", "level 9 odds");
+assert(SHOP_ODDS[10]?.join("/") === "5/10/20/40/25", "level 10 odds");
+assert(Object.values(SHOP_ODDS).every((row) => row.reduce((sum, n) => sum + n, 0) === 100), "odds rows sum to 100");
+assert(levelFromBoard(8) === 8 && levelFromBoard(10) === 10 && levelFromBoard(12) === 10 && levelFromBoard(0) === 0, "board size is the level");
+assert(ROLL_HOVER === "리롤 10회 안에 완성될 확률", "hover text");
+const fourCost = finishTarget(4, 0, 0, 8, 3);
+assert(fourCost > 0 && fourCost < 1, `4-cost 2-star at 8 units ${fourCost}`);
+assert(finishTarget(4, 3, 0, 8, 3) === 1, "already 2-star");
+assert(finishTarget(1, 0, 0, 7, 9) < 0.0001, "xayah from zero at 7 units");
+assert(finishTarget(3, 9, 0, 7, 9) === 1, "already 3-star");
+assert(finishTarget(5, 0, 0, 4, 3) === 0, "5-cost cannot appear at 4 units");
+const yiBoard = COMPS.find((comp) => comp.id === "da-18-masteryi-ad");
+assert(yiBoard, "yi board");
+if (yiBoard) {
+  const three = deckHitPercent(yiBoard, "DA_18_MasterYi_AD", 7, []);
+  assert(three !== null && three.endsWith("%") && three !== "100%", `3-cost core percent ${three}`);
+  assert(deckHitPercent(yiBoard, "DA_18_MasterYi_AD", 7, [{ championId: "DA_18_MasterYi_AD", stars: 3 }]) === "100%", "finished 3-star shows 100");
+}
+const value = COMPS.find((comp) => comp.pattern === "item-holder");
+assert(value, "value board");
+if (value) {
+  const four = value.units.find((id) => champion(id).cost === 4);
+  const five = value.units.find((id) => champion(id).cost === 5);
+  const cheap = value.units.find((id) => champion(id).cost <= 2);
+  if (four) {
+    const shown = deckHitPercent(value, four, 8, []);
+    assert(shown !== null && shown.endsWith("%"), `4-cost percent ${shown}`);
+    assert(deckHitPercent(value, four, 8, [{ championId: four, stars: 2 }]) === "100%", "owned 2-star shows 100");
+  }
+  if (five) assert(deckHitPercent(value, five, 4, []) === "0%", "5-cost at 4 units is 0");
+  if (cheap) assert(deckHitPercent(value, cheap, 8, []) === null, "1-cost and 2-cost stay unlabeled");
+  const threeOnValue = value.units.find((id) => champion(id).cost === 3);
+  if (threeOnValue) assert(deckHitPercent(value, threeOnValue, 8, []) === null, "a 3-cost on a value board is not a reroll core");
+}
 
 const aluneAdvice = COMPS.find((comp) => comp.id === "da-18-alune");
 assert(aluneAdvice, "alune advice");
