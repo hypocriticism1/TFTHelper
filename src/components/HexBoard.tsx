@@ -1,5 +1,6 @@
-import { champion } from "../data/catalog.ts";
+import { champion, traitOf } from "../data/catalog.ts";
 import type { UnitInstance, Zone } from "../data/types.ts";
+import { Pips } from "./Pips.tsx";
 import { Portrait } from "./Portrait.tsx";
 
 const COLS = 7;
@@ -71,20 +72,26 @@ function Slot({
   return (
     <div className={`slot slot--${shape}${champ ? ` cost-${champ.cost}` : ""}`}>
       <button type="button" className="slot-face" style={champ ? { ["--cost" as string]: costColor(champ.cost) } : undefined} onClick={onClick} aria-label={text}>
-        {champ ? (
+        {champ && unit ? (
           <>
             <span className="slot-art">
               <Portrait src={champ.icon} alt={champ.name} />
             </span>
-            <span className="slot-stars" aria-hidden="true">
-              {"★".repeat(unit?.stars ?? 1)}
-            </span>
-            <span className="slot-name">{champ.name}</span>
+            <Pips stars={unit.stars} />
           </>
         ) : (
           <span className="slot-empty" />
         )}
       </button>
+      {champ && unit && (
+        <span className="tip" role="tooltip">
+          <strong>{champ.name}</strong>
+          <span>
+            {champ.cost}코스트 · {unit.stars}성
+          </span>
+          <span>{champ.traits.map((id) => traitOf(id).name).join(" · ")}</span>
+        </span>
+      )}
       {unit && (
         <button type="button" className="slot-remove" onClick={onRemove} aria-label={`${champ?.name ?? "기물"} 빼기`}>
           ×

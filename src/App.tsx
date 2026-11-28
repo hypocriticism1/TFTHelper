@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
-import { BuildPlan } from "./components/BuildPlan.tsx";
 import { ChampionTray } from "./components/ChampionTray.tsx";
+import { DeckView } from "./components/DeckView.tsx";
 import { HexBoard } from "./components/HexBoard.tsx";
 import { ItemGrid } from "./components/ItemGrid.tsx";
 import { itemOf } from "./data/catalog.ts";
@@ -16,14 +16,12 @@ type Draft = {
   board: (UnitInstance | null)[];
   bench: (UnitInstance | null)[];
   items: Record<string, number>;
-  focusLevel: number;
 };
 
 const INITIAL: Draft = {
   board: blank(BOARD_SLOTS),
   bench: blank(BENCH_SLOTS),
   items: {},
-  focusLevel: 6,
 };
 
 export function App() {
@@ -87,7 +85,7 @@ export function App() {
     setSeq(ids.length);
     setArmed(null);
     setPinned(comp.id);
-    setDraft({ board, bench: blank(BENCH_SLOTS), items, focusLevel: comp.spikeLevel });
+    setDraft({ board, bench: blank(BENCH_SLOTS), items });
   }
 
   function clearAll() {
@@ -124,6 +122,16 @@ export function App() {
           을 {META_SOURCE.readOn} ({META_SOURCE.zone})에 읽은 것입니다. 평균 등수는 그 페이지의 집계이며, 이 판의 결과가 아닙니다.
         </p>
       </aside>
+
+      {selected && (
+        <section className="panel deck-panel">
+          <div className="panel-head">
+            <h2>최종 덱</h2>
+            <p className="muted">위에 최종 보드, 그 아래 아이템과 스테이지 경로입니다. 아래 보드를 바꾸면 홀더와 경로가 가진 기물 쪽으로 붙습니다.</p>
+          </div>
+          <DeckView comp={selected} ownedIds={[...placed]} itemCounts={draft.items} onCycleItem={cycleItem} />
+        </section>
+      )}
 
       <div className="stage">
         <section className="panel board-panel">
@@ -177,28 +185,6 @@ export function App() {
           ))}
         </div>
       </section>
-
-      {selected && (
-        <section className="panel">
-          <div className="panel-head">
-            <h2>레벨별 빌드업</h2>
-            <div className="level-picks" role="group" aria-label="강조할 레벨">
-              {[4, 5, 6, 7, 8].map((level) => (
-                <button
-                  key={level}
-                  type="button"
-                  className={draft.focusLevel === level ? "is-on" : ""}
-                  aria-pressed={draft.focusLevel === level}
-                  onClick={() => setDraft((current) => ({ ...current, focusLevel: level }))}
-                >
-                  {level}
-                </button>
-              ))}
-            </div>
-          </div>
-          <BuildPlan comp={selected} focusLevel={draft.focusLevel} />
-        </section>
-      )}
 
       <footer className="foot">
         <p>
