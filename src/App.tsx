@@ -5,10 +5,8 @@ import { HexBoard } from "./components/HexBoard.tsx";
 import { ItemGrid } from "./components/ItemGrid.tsx";
 import { itemOf } from "./data/catalog.ts";
 import { COMPS, META_SOURCE } from "./data/comps.ts";
-import { EMBLEMS } from "./data/emblems.ts";
 import type { StageId, Star, UnitInstance, Zone } from "./data/types.ts";
-import { patternLabel } from "./search/plan.ts";
-import { rankComps, type Roster } from "./search/recommend.ts";
+import { rankComps, type RankedComp } from "./search/recommend.ts";
 
 const BOARD_SLOTS = 28;
 const BENCH_SLOTS = 9;
@@ -29,25 +27,24 @@ const INITIAL: Draft = {
   stage: "2-1",
 };
 
+type Built = {
+  ranked: RankedComp[];
+  ownedUnits: { championId: string; stars: Star }[];
+  ownedIds: string[];
+  boardCount: number;
+  items: Record<string, number>;
+};
+
 export function App() {
   const [draft, setDraft] = useState<Draft>(INITIAL);
   const [armed, setArmed] = useState<string | null>(null);
-  const [pinned, setPinned] = useState<string | null>(null);
   const [seq, setSeq] = useState(0);
+  const [built, setBuilt] = useState<Built | null>(null);
 
-  const ownedUnits = useMemo(() => held(draft), [draft]);
-  const boardCount = draft.board.filter((unit) => unit !== null).length;
-  const roster = useMemo<Roster>(
-    () => ({ units: ownedUnits, items: draft.items, stage: draft.stage, boardCount }),
-    [ownedUnits, draft.items, draft.stage, boardCount],
-  );
-  const ranked = useMemo(() => rankComps(roster), [roster]);
-  const selected = ranked.find((row) => row.comp.id === pinned)?.comp ?? ranked[0]?.comp ?? COMPS[0];
-  const placed = useMemo(() => new Set(ownedUnits.map((unit) => unit.championId)), [ownedUnits]);
+  const placed = useMemo(() => new Set(held(draft).map((unit) => unit.championId)), [draft]);
 
   function touch(next: Draft) {
     setDraft(next);
-    setPinned(null);
   }
 
   function arm(id: string) {
@@ -94,14 +91,20 @@ export function App() {
     }
     setSeq(ids.length);
     setArmed(null);
-    setPinned(comp.id);
     setDraft({ board, bench: blank(BENCH_SLOTS), items, stage: draft.stage });
   }
 
   function clearAll() {
     setArmed(null);
-    setPinned(null);
+    setBuilt(null);
     setDraft(INITIAL);
+  }
+
+  function build() {
+    const ownedUnits = held(draft);
+    const boardCount = draft.board.filter((unit) => unit !== null).length;
+    const ranked = rankComps({ units: ownedUnits, items: draft.items, stage: draft.stage, boardCount }).slice(0, 10);
+    setBuilt({ ranked, ownedUnits, ownedIds: ownedUnits.map((unit) => unit.championId), boardCount, items: { ...draft.items } });
   }
 
   return (
@@ -151,7 +154,7 @@ export function App() {
               ))}
             </div>
           </div>
-          <p className="muted">같은 챔피언은 한 칸만 둡니다. 2-1과 3-2에 이미 가진 4코스트, 4-1 이전의 5코스트는 완성 아이템만큼 칩니다.</p>
+          <p className="muted">같은 챔피언은 한 칸만 둡니다. 추천은 빌드업 만들기를 누를 때만 계산합니다.</p>
           <HexBoard board={draft.board} bench={draft.bench} onSlot={clickSlot} onRemove={removeSlot} />
           <div className="row-actions">
             <button type="button" onClick={loadExample}>
@@ -169,48 +172,28 @@ export function App() {
 
       <ItemGrid counts={draft.items} onCycle={cycleItem} />
 
-      {selected && (
-        <section className="panel deck-panel">
-          <div className="panel-head">
-            <h2>최종 덱</h2>
-            <p className="muted">위에서 넣은 보드와 아이템으로 고른 최종 보드입니다. 그 아래는 아이템과 스테이지 경로입니다.</p>
-          </div>
-          <DeckView comp={selected} ownedIds={[...placed]} ownedUnits={ownedUnits} boardCount={boardCount} itemCounts={draft.items} onCycleItem={cycleItem} />
+      <div className="row-actions build-action">
+        <button type="button" onClick={build}>
+          빌드업 만들기
+        </button>
+      </div>
+
+      {built && (
+        <section className="results" aria-label="추천 조합">
+          <h2>추천 조합</h2>
+          {built.ranked.map((row) => (
+            <section key={row.comp.id} className="panel deck-panel">
+              <DeckView
+                comp={row.comp}
+                ownedIds={built.ownedIds}
+                ownedUnits={built.ownedUnits}
+                boardCount={built.boardCount}
+                itemCounts={built.items}
+              />
+            </section>
+          ))}
         </section>
       )}
-
-      <section className="panel">
-        <div className="panel-head">
-          <h2>추천 조합</h2>
-          <p className="muted">
-            리롤은 캐리를 가진 상태에서, 보드 칸 수만큼의 레벨로 3성이 50%가 되는 리롤이 20 이하일 때만 올립니다. 4·5코스트 캐리의 2성도 다른 사람이 0장 가진 풀에서 같은 20리롤을 넘으면 올리지 않습니다. 상징만으로 없는 리롤을 고르지 않습니다.
-            {roster.units.length === 0 && Object.keys(draft.items).length === 0 ? " 비어 있으면 200게임 이상 보드의 평균 등수 순입니다." : ""}
-          </p>
-        </div>
-        <div className="comp-list">
-          {ranked.map((row, index) => (
-            <button
-              key={row.comp.id}
-              type="button"
-              className={row.comp.id === selected?.id ? "comp-card is-on" : "comp-card"}
-              onClick={() => setPinned(row.comp.id)}
-            >
-              <span className="comp-rank">{index + 1}</span>
-              <span>
-                <strong>{row.comp.name}</strong>
-                <span className="comp-pattern">
-                  {patternLabel(row.comp.pattern)}
-                  {row.comp.emblems?.length ? ` · ${EMBLEMS.find((emblem) => emblem.id === row.comp.emblems?.[0]?.itemId)?.name ?? "상징"}` : ""}
-                </span>
-              </span>
-              <span className="comp-place">
-                {row.comp.avgPlace.toFixed(2)}
-                <small>평균 등수</small>
-              </span>
-            </button>
-          ))}
-        </div>
-      </section>
 
       <footer className="foot">
         <p>

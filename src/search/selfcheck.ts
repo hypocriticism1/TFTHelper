@@ -147,7 +147,14 @@ if (draven) {
   const early = scoreComp(draven, { units: [{ championId: draven.carryId, stars: 1 }], items: {}, stage: "2-1", boardCount: 1 });
   const late = scoreComp(draven, { units: [{ championId: draven.carryId, stars: 1 }], items: {}, stage: "5-1", boardCount: 1 });
   const oneItem = scoreComp(draven, { units: [], items: { [draven.carryItems[0] ?? ""]: 1 }, stage: "5-1", boardCount: 0 });
-  assert(early.unit >= oneItem.item && early.unit > late.unit, `early 5-cost ${early.unit} vs item ${oneItem.item} vs late ${late.unit}`);
+  assert(oneItem.item === 36 && oneItem.item > early.unit && early.unit > late.unit, `item ${oneItem.item} should beat early 5-cost ${early.unit} and late ${late.unit}`);
+  const mixed = rankComps({
+    units: [{ championId: draven.carryId, stars: 1 }],
+    items: { DA_JeweledGauntlet: 1 },
+    stage: "2-1",
+    boardCount: 1,
+  });
+  assert(mixed[0]?.comp.carryItems.includes("DA_JeweledGauntlet"), `completed item lost to ${mixed[0]?.comp.name}`);
   const ranked = rankComps({ units: [{ championId: draven.carryId, stars: 1 }], items: {}, stage: "2-1", boardCount: 1 });
   assert(ranked[0]?.comp.units.includes(draven.carryId), `early draven landed on ${ranked[0]?.comp.name}`);
 }

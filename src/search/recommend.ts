@@ -28,8 +28,10 @@ export type RankedComp = {
   breakdown: Breakdown;
 };
 
-/** One completed carry item on a value comp. Units can be sold, so they score less. */
-const COMPLETED_ITEM = 28;
+/** One completed carry item on a value comp. Heavier than one early high-cost unit. */
+const COMPLETED_ITEM = 36;
+/** An early 4-cost or 5-cost already on the board. */
+const EARLY_UNIT = 28;
 /** One owned reroll core at 3 stars. Scaled by the star level you actually entered. */
 const REROLL_CORE = 24;
 /** A board unit on a value comp. Small, because it can be sold. */
@@ -153,7 +155,7 @@ function earlyBonus(comp: Comp, held: ReadonlyMap<string, HeldUnit>, stage: Stag
   let bonus = 0;
   for (const id of comp.units) {
     if (!held.has(id)) continue;
-    if (earlyHighCost(stage, champion(id).cost)) bonus += COMPLETED_ITEM;
+    if (earlyHighCost(stage, champion(id).cost)) bonus += EARLY_UNIT;
   }
   return bonus;
 }

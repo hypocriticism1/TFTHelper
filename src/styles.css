@@ -225,6 +225,10 @@ a { color: var(--gold); }
 .item-grid--components .item-btn { width: 92px; }
 
 .row-actions { justify-content: flex-start; margin-top: 12px; }
+.build-action { margin: 8px 0 18px; }
+.build-action button { font-weight: 700; }
+.results { display: flex; flex-direction: column; gap: 16px; }
+.results > h2 { margin: 0; }
 .row-actions button, .level-picks button { padding: 6px 10px; }
 .level-picks button.is-on, .comp-card.is-on { border-color: var(--gold); background: #2a2418; }
 
