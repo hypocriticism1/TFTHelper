@@ -1,9 +1,11 @@
 import type { ReactNode } from "react";
 import { champion, itemOf, traitOf } from "../data/catalog.ts";
+import { META_SOURCE } from "../data/comps.ts";
+import { EMBLEMS } from "../data/emblems.ts";
 import { COMP_ARTIFACTS, STAT_PAGES, type ArtifactStat } from "../data/snapshot.ts";
 import type { Comp } from "../data/types.ts";
 import { balanceReport, itemLabel } from "../search/balance.ts";
-import { fallbackItems, knownItemName, placeExtraItem, roleLabel } from "../search/gear.ts";
+import { adviceLabel, fallbackItems, itemAdvice, knownItemName, placeExtraItem, roleLabel } from "../search/gear.ts";
 import { buildRoute, isTankUnit, patternLabel, pickHolder, whyHere, type PlannedUnit } from "../search/plan.ts";
 import { Pips } from "./Pips.tsx";
 import { Portrait } from "./Portrait.tsx";
@@ -28,6 +30,8 @@ export function DeckView({
   const orderedBack = orderCarry(back, comp.carryId);
   const artifacts = (COMP_ARTIFACTS[comp.id] ?? []).filter((row) => row.unitId === comp.carryId).slice(0, 4);
   const anvils = uniqueAnvils(comp.id).slice(0, 6);
+  const advice = itemAdvice(comp, itemCounts, holder?.championId ?? null);
+  const heldSomething = Object.values(itemCounts).some((count) => count > 0);
   const extras = Object.entries(itemCounts).flatMap(([id, count]) => {
     if (count <= 0 || comp.carryItems.includes(id)) return [];
     const completed = isCompleted(id) || id.includes("Artifact") || id.includes("Radiant");
@@ -43,6 +47,17 @@ export function DeckView({
         <p className="muted">
           평균 등수 {comp.avgPlace.toFixed(2)} · {comp.games.toLocaleString("ko-KR")}게임. 이 숫자는 스냅샷의 평균 등수입니다. 이 로비의 승률이 아닙니다.
         </p>
+        {comp.emblems?.map((line) => {
+          const emblem = EMBLEMS.find((entry) => entry.id === line.itemId);
+          return (
+            <p key={line.itemId} className="muted">
+              {emblem?.name ?? "상징"}이 올라간 판 {line.games.toLocaleString("ko-KR")}게임, 평균 등수 {line.avgPlace.toFixed(2)}.{" "}
+              <a href={META_SOURCE.url} target="_blank" rel="noreferrer">
+                {META_SOURCE.url}
+              </a>
+            </p>
+          );
+        })}
       </div>
 
       <div className="deck-board" aria-label="최종 덱">
@@ -52,6 +67,50 @@ export function DeckView({
       <p className="muted deck-caption">
         초상 아래 세 칸은 {carry.name}의 코어 아이템만 둡니다. 이름과 성급 글자는 보드에 쓰지 않고, 칸에 올리면 보입니다.
       </p>
+
+      <div className="gear-block">
+        <h4>다음에 맞출 재료</h4>
+        <p className="muted">
+          가진 재료로 맞출 수 있는 완성 아이템만 적습니다. 순서는 이 보드의 캐리·탱커 아이템, 그다음 유닛 표에 저장된 순위입니다.
+        </p>
+        {!heldSomething ? (
+          <p className="muted">재료나 완성 아이템을 올리면 여기에 나옵니다.</p>
+        ) : advice.crafts.length === 0 ? (
+          <p className="muted">지금 가진 재료로는 그 목록의 완성 아이템을 맞출 수 없습니다.</p>
+        ) : (
+          <ul className="assign-list">
+            {advice.crafts.map((step) => (
+              <li key={step.itemId}>
+                <strong>{knownItemName(step.itemId)}</strong>
+                <span>
+                  {knownItemName(step.components[0])} + {knownItemName(step.components[1])}
+                </span>
+                <span>{adviceLabel(step)}</span>
+              </li>
+            ))}
+          </ul>
+        )}
+        <h4>이 조합에 안 중요한 보유 아이템</h4>
+        <p className="muted">같은 목록에 없는 완성 아이템과, 그 목록의 조합법에 쓰이지 않는 재료입니다.</p>
+        {!heldSomething ? null : advice.spareComponents.length === 0 && advice.spareCompleted.length === 0 ? (
+          <p className="muted">올린 재료와 완성 아이템은 모두 이 목록에 있습니다.</p>
+        ) : (
+          <ul className="assign-list">
+            {advice.spareComponents.map((id) => (
+              <li key={id}>
+                <strong>{knownItemName(id)}</strong>
+                <span>재료 · 이 목록의 조합법에 없음</span>
+              </li>
+            ))}
+            {advice.spareCompleted.map((id) => (
+              <li key={id}>
+                <strong>{knownItemName(id)}</strong>
+                <span>완성 아이템 · 이 보드와 유닛 표에 없음</span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
 
       <div className="gear-block">
         <h4>필요 아이템</h4>

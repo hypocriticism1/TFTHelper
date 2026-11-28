@@ -66,6 +66,121 @@ export function roleLabel(role: GearRole): string {
   return "홀더";
 }
 
+export type AdviceList = "carry" | "tank" | "carry-table" | "tank-table" | "holder-table";
+
+export type CraftStep = {
+  itemId: string;
+  components: readonly [string, string];
+  list: AdviceList;
+  rank: number | null;
+  count: number | null;
+  place: number | null;
+};
+
+export type ItemAdvice = {
+  crafts: CraftStep[];
+  spareComponents: string[];
+  spareCompleted: string[];
+};
+
+/**
+ * Next crafts use only completed items already listed for this comp, in the
+ * order those lists are already stored. A craft is shown when the user holds
+ * both components and does not already hold the completed item.
+ * Spare items are held components and completed items that those same lists do not use.
+ */
+export function itemAdvice(comp: Comp, held: Readonly<Record<string, number>>, holderId: string | null): ItemAdvice {
+  const wanted = new Set<string>();
+  const ordered: CraftStep[] = [];
+
+  const push = (itemId: string, list: AdviceList, unitId: string) => {
+    wanted.add(itemId);
+    if (ordered.some((row) => row.itemId === itemId)) return;
+    let recipe: readonly [string, string] | undefined;
+    try {
+      recipe = itemOf(itemId).recipe;
+    } catch {
+      recipe = undefined;
+    }
+    if (!recipe) return;
+    const stat = (UNIT_ITEMS[unitId] ?? []).find((row) => row.itemId === itemId);
+    ordered.push({
+      itemId,
+      components: recipe,
+      list,
+      rank: stat?.rank ?? null,
+      count: stat?.count ?? null,
+      place: stat?.place ?? null,
+    });
+  };
+
+  for (const id of comp.carryItems) push(id, "carry", comp.carryId);
+  for (const id of comp.tankItems) push(id, "tank", comp.tankId);
+  for (const row of UNIT_ITEMS[comp.carryId] ?? []) push(row.itemId, "carry-table", comp.carryId);
+  for (const row of UNIT_ITEMS[comp.tankId] ?? []) push(row.itemId, "tank-table", comp.tankId);
+  if (holderId) {
+    for (const row of UNIT_ITEMS[holderId] ?? []) push(row.itemId, "holder-table", holderId);
+  }
+  for (const row of COMP_ARTIFACTS[comp.id] ?? []) wanted.add(row.itemId);
+
+  const bag = new Map<string, number>();
+  for (const [id, count] of Object.entries(held)) {
+    if (count <= 0) continue;
+    try {
+      if (itemOf(id).kind === "component") bag.set(id, count);
+    } catch {
+      // Emblems and anvil items are not component counts.
+    }
+  }
+
+  const crafts: CraftStep[] = [];
+  for (const step of ordered) {
+    if ((held[step.itemId] ?? 0) > 0) continue;
+    const [left, right] = step.components;
+    if (left === right) {
+      if ((bag.get(left) ?? 0) < 2) continue;
+      bag.set(left, (bag.get(left) ?? 0) - 2);
+    } else {
+      if ((bag.get(left) ?? 0) < 1 || (bag.get(right) ?? 0) < 1) continue;
+      bag.set(left, (bag.get(left) ?? 0) - 1);
+      bag.set(right, (bag.get(right) ?? 0) - 1);
+    }
+    crafts.push(step);
+  }
+
+  const ingredients = new Set<string>();
+  for (const step of ordered) {
+    ingredients.add(step.components[0]);
+    ingredients.add(step.components[1]);
+  }
+
+  const spareComponents: string[] = [];
+  const spareCompleted: string[] = [];
+  for (const [id, count] of Object.entries(held)) {
+    if (count <= 0) continue;
+    let kind: "component" | "completed" | "skip" = "skip";
+    try {
+      kind = itemOf(id).kind;
+    } catch {
+      if (id.includes("Artifact") || id.includes("Radiant")) kind = "completed";
+    }
+    if (kind === "component" && !ingredients.has(id)) spareComponents.push(id);
+    if (kind === "completed" && !wanted.has(id)) spareCompleted.push(id);
+  }
+
+  return { crafts, spareComponents, spareCompleted };
+}
+
+export function adviceLabel(step: CraftStep): string {
+  const games = step.count !== null ? ` · ${step.count.toLocaleString("ko-KR")}게임` : "";
+  if (step.list === "carry" || step.list === "tank") {
+    const where = step.list === "carry" ? "캐리 아이템" : "탱커 아이템";
+    return step.rank !== null ? `${where} · 유닛 표 순위 ${step.rank}${games}` : where;
+  }
+  const where = step.list === "carry-table" ? "캐리 차선" : step.list === "tank-table" ? "탱커 차선" : "홀더 차선";
+  return `${where} · 순위 ${step.rank ?? ""}${games}`;
+}
+
 export function knownItemName(id: string): string {
   try {
     return itemOf(id).name;

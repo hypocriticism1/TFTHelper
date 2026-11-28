@@ -190,9 +190,12 @@ a { color: var(--gold); }
 .slot--bench { min-width: 0; }
 .slot--bench .slot-face { width: 100%; height: 58px; }
 
-.tray-cost h3 { margin: 12px 0 8px; font-size: 14px; color: var(--muted); }
+.cost-tabs { display: flex; flex-wrap: wrap; gap: 6px; }
+.cost-tabs button { min-width: 36px; padding: 6px 10px; color: var(--ink); }
+.cost-tabs button.is-on { border-color: var(--gold); color: var(--gold); }
+.tray-grid { margin-top: 10px; }
 .tray-grid, .item-grid, .comp-list { display: flex; flex-wrap: wrap; gap: 8px; }
-.champ, .item-btn, .comp-card, .level-picks button, .row-actions button {
+.champ, .item-btn, .comp-card, .level-picks button, .row-actions button, .cost-tabs button {
   border: 1px solid var(--line);
   background: #121916;
   border-radius: 10px;
@@ -312,5 +315,14 @@ a { color: var(--gold); }
   .slot--bench .slot-face { height: 48px; }
   .panel-head, .top, .step-title { flex-direction: column; }
   .route { grid-template-columns: 1fr 1fr; }
+  .deck-board .hex-row:nth-child(even) { transform: none; }
+}
+
+@media (max-width: 520px) {
+  .shell { width: min(1180px, calc(100% - 16px)); }
+  .slot--hex .slot-face { width: 40px; height: 46px; }
+  .hex-row { gap: 3px; }
+  .hex-row:nth-child(even) { transform: translateX(16px); }
+  .bench { gap: 4px; }
   .deck-board .hex-row:nth-child(even) { transform: none; }
 }

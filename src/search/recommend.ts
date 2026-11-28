@@ -1,6 +1,6 @@
+import { champion } from "../data/catalog.ts";
 import { COMPS } from "../data/comps.ts";
-import { itemOf } from "../data/catalog.ts";
-import type { Comp, Star } from "../data/types.ts";
+import type { Comp, StageId, Star } from "../data/types.ts";
 
 export type HeldUnit = {
   championId: string;
@@ -10,11 +10,13 @@ export type HeldUnit = {
 export type Roster = {
   units: readonly HeldUnit[];
   items: Readonly<Record<string, number>>;
+  stage: StageId;
 };
 
 export type Breakdown = {
   unit: number;
   item: number;
+  emblem: number;
   total: number;
 };
 
@@ -23,45 +25,81 @@ export type RankedComp = {
   breakdown: Breakdown;
 };
 
-const UNIT_WEIGHT = 60;
-const ITEM_WEIGHT = 40;
+/** One completed carry item on a value comp. Units can be sold, so they score less. */
+const COMPLETED_ITEM = 28;
+/** One owned reroll core at 3 stars. Scaled by the star level you actually entered. */
+const REROLL_CORE = 24;
+/** A board unit on a value comp. Small, because it can be sold. */
+const SOLD_UNIT = 4;
+/** A completed carry item on a reroll comp. Secondary to the cores you already own. */
+const REROLL_ITEM = 8;
+/** An emblem from a spat row. Larger than three completed items, so that line comes up. */
+const EMBLEM = 120;
 
-/** Overlap of the units and carry items you entered. No gold, XP, or shop term. */
+const EARLY_FOR_FOUR: readonly StageId[] = ["2-1", "3-2"];
+const EARLY_FOR_FIVE: readonly StageId[] = ["2-1", "3-2", "4-1"];
+
+/** A 4-cost before level 7, or a 5-cost before level 8, is unlikely to show up again. */
+export function earlyHighCost(stage: StageId, cost: number): boolean {
+  if (cost >= 5) return EARLY_FOR_FIVE.includes(stage);
+  if (cost >= 4) return EARLY_FOR_FOUR.includes(stage);
+  return false;
+}
+
+function owns(items: Readonly<Record<string, number>>, id: string): boolean {
+  return (items[id] ?? 0) > 0;
+}
+
+function emblemGated(comp: Comp, roster: Roster): boolean {
+  if (!comp.emblems?.length || comp.games >= 200) return false;
+  return !comp.emblems.some((line) => owns(roster.items, line.itemId));
+}
+
+/** Reroll comps follow units you own. Value comps follow completed items. */
 export function rankComps(roster: Roster): RankedComp[] {
-  return COMPS.map((comp) => ({ comp, breakdown: scoreComp(comp, roster) })).sort(
-    (a, b) => b.breakdown.total - a.breakdown.total || a.comp.avgPlace - b.comp.avgPlace || a.comp.id.localeCompare(b.comp.id),
-  );
+  return COMPS.map((comp) => ({ comp, breakdown: scoreComp(comp, roster) })).sort((a, b) => {
+    const byScore = b.breakdown.total - a.breakdown.total;
+    if (byScore !== 0) return byScore;
+    const byGate = Number(emblemGated(a.comp, roster)) - Number(emblemGated(b.comp, roster));
+    if (byGate !== 0) return byGate;
+    return a.comp.avgPlace - b.comp.avgPlace || a.comp.id.localeCompare(b.comp.id);
+  });
 }
 
 export function scoreComp(comp: Comp, roster: Roster): Breakdown {
-  const owned = new Set(roster.units.map((unit) => unit.championId));
-  let hits = 0;
-  for (const id of comp.units) {
-    if (owned.has(id)) hits += 1;
+  const held = new Map(roster.units.map((unit) => [unit.championId, unit]));
+  const emblem = comp.emblems?.some((line) => owns(roster.items, line.itemId)) ? EMBLEM : 0;
+  const early = earlyBonus(comp, held, roster.stage);
+  if (comp.pattern === "reroll") {
+    const cores = comp.threeStar.length > 0 ? comp.threeStar : [comp.carryId];
+    let unit = early;
+    for (const id of cores) {
+      const owned = held.get(id);
+      if (!owned) continue;
+      unit += REROLL_CORE * (owned.stars / 3);
+    }
+    let item = 0;
+    for (const id of comp.carryItems) {
+      if (owns(roster.items, id)) item += REROLL_ITEM;
+    }
+    return { unit, item, emblem, total: unit + item + emblem };
   }
-  if (owned.has(comp.carryId)) hits += 1;
-  const unit = (hits / (comp.units.length + 1)) * UNIT_WEIGHT;
-  const item = itemFit(comp.carryItems, roster.items) * ITEM_WEIGHT;
-  return { unit, item, total: unit + item };
+  let item = 0;
+  for (const id of comp.carryItems) {
+    if (owns(roster.items, id)) item += COMPLETED_ITEM;
+  }
+  let unit = early;
+  for (const id of comp.units) {
+    if (held.has(id)) unit += SOLD_UNIT;
+  }
+  return { unit, item, emblem, total: unit + item + emblem };
 }
 
-function itemFit(wanted: readonly string[], bag: Readonly<Record<string, number>>): number {
-  if (wanted.length === 0) return 0;
-  const pool: Record<string, number> = { ...bag };
-  let made = 0;
-  for (const id of wanted) {
-    if ((pool[id] ?? 0) > 0) {
-      pool[id] = (pool[id] ?? 0) - 1;
-      made += 1;
-      continue;
-    }
-    const recipe = itemOf(id).recipe;
-    if (!recipe) continue;
-    const [left, right] = recipe;
-    if ((pool[left] ?? 0) <= 0 || (pool[right] ?? 0) <= 0) continue;
-    pool[left] = (pool[left] ?? 0) - 1;
-    pool[right] = (pool[right] ?? 0) - 1;
-    made += 1;
+function earlyBonus(comp: Comp, held: ReadonlyMap<string, HeldUnit>, stage: StageId): number {
+  let bonus = 0;
+  for (const id of comp.units) {
+    if (!held.has(id)) continue;
+    if (earlyHighCost(stage, champion(id).cost)) bonus += COMPLETED_ITEM;
   }
-  return made / wanted.length;
+  return bonus;
 }

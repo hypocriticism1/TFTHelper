@@ -26,6 +26,21 @@ export type ItemDef = {
   recipe?: readonly [string, string];
 };
 
+export type EmblemLine = {
+  itemId: string;
+  games: number;
+  avgPlace: number;
+};
+
+export type EmblemDef = {
+  id: string;
+  name: string;
+  icon: string;
+  games: number;
+  avgPlace: number;
+  compId: string;
+};
+
 export type Comp = {
   id: string;
   name: string;
@@ -40,7 +55,11 @@ export type Comp = {
   carryItems: readonly string[];
   tankId: string;
   tankItems: readonly string[];
+  /** Spat-board rows from the team-comp feed. Present only when that page listed the emblem. */
+  emblems?: readonly EmblemLine[];
 };
+
+export type StageId = "2-1" | "3-2" | "4-1" | "4-2" | "5-1";
 
 export type UnitInstance = {
   uid: string;

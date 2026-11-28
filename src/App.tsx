@@ -5,23 +5,28 @@ import { HexBoard } from "./components/HexBoard.tsx";
 import { ItemGrid } from "./components/ItemGrid.tsx";
 import { itemOf } from "./data/catalog.ts";
 import { COMPS, META_SOURCE } from "./data/comps.ts";
-import type { Star, UnitInstance, Zone } from "./data/types.ts";
+import { EMBLEMS } from "./data/emblems.ts";
+import type { StageId, Star, UnitInstance, Zone } from "./data/types.ts";
 import { patternLabel } from "./search/plan.ts";
 import { rankComps, type Roster } from "./search/recommend.ts";
 
 const BOARD_SLOTS = 28;
 const BENCH_SLOTS = 9;
 
+const STAGES: readonly StageId[] = ["2-1", "3-2", "4-1", "4-2", "5-1"];
+
 type Draft = {
   board: (UnitInstance | null)[];
   bench: (UnitInstance | null)[];
   items: Record<string, number>;
+  stage: StageId;
 };
 
 const INITIAL: Draft = {
   board: blank(BOARD_SLOTS),
   bench: blank(BENCH_SLOTS),
   items: {},
+  stage: "2-1",
 };
 
 export function App() {
@@ -30,7 +35,7 @@ export function App() {
   const [pinned, setPinned] = useState<string | null>(null);
   const [seq, setSeq] = useState(0);
 
-  const roster = useMemo<Roster>(() => ({ units: held(draft), items: draft.items }), [draft]);
+  const roster = useMemo<Roster>(() => ({ units: held(draft), items: draft.items, stage: draft.stage }), [draft]);
   const ranked = useMemo(() => rankComps(roster), [roster]);
   const selected = ranked.find((row) => row.comp.id === pinned)?.comp ?? ranked[0]?.comp ?? COMPS[0];
   const placed = useMemo(() => new Set(held(draft).map((unit) => unit.championId)), [draft]);
@@ -85,7 +90,7 @@ export function App() {
     setSeq(ids.length);
     setArmed(null);
     setPinned(comp.id);
-    setDraft({ board, bench: blank(BENCH_SLOTS), items });
+    setDraft({ board, bench: blank(BENCH_SLOTS), items, stage: draft.stage });
   }
 
   function clearAll() {
@@ -123,22 +128,25 @@ export function App() {
         </p>
       </aside>
 
-      {selected && (
-        <section className="panel deck-panel">
-          <div className="panel-head">
-            <h2>최종 덱</h2>
-            <p className="muted">위에 최종 보드, 그 아래 아이템과 스테이지 경로입니다. 아래 보드를 바꾸면 홀더와 경로가 가진 기물 쪽으로 붙습니다.</p>
-          </div>
-          <DeckView comp={selected} ownedIds={[...placed]} itemCounts={draft.items} onCycleItem={cycleItem} />
-        </section>
-      )}
-
       <div className="stage">
         <section className="panel board-panel">
           <div className="panel-head">
             <h2>보드와 대기석</h2>
-            <p className="muted">같은 챔피언은 한 칸만 둡니다. 성급으로 몇 성인지 표시합니다.</p>
+            <div className="cost-tabs" role="group" aria-label="현재 스테이지">
+              {STAGES.map((stage) => (
+                <button
+                  key={stage}
+                  type="button"
+                  className={draft.stage === stage ? "is-on" : ""}
+                  aria-pressed={draft.stage === stage}
+                  onClick={() => touch({ ...draft, stage })}
+                >
+                  {stage}
+                </button>
+              ))}
+            </div>
           </div>
+          <p className="muted">같은 챔피언은 한 칸만 둡니다. 2-1과 3-2에 이미 가진 4코스트, 4-1 이전의 5코스트는 완성 아이템만큼 칩니다.</p>
           <HexBoard board={draft.board} bench={draft.bench} onSlot={clickSlot} onRemove={removeSlot} />
           <div className="row-actions">
             <button type="button" onClick={loadExample}>
@@ -156,12 +164,22 @@ export function App() {
 
       <ItemGrid counts={draft.items} onCycle={cycleItem} />
 
+      {selected && (
+        <section className="panel deck-panel">
+          <div className="panel-head">
+            <h2>최종 덱</h2>
+            <p className="muted">위에서 넣은 보드와 아이템으로 고른 최종 보드입니다. 그 아래는 아이템과 스테이지 경로입니다.</p>
+          </div>
+          <DeckView comp={selected} ownedIds={[...placed]} itemCounts={draft.items} onCycleItem={cycleItem} />
+        </section>
+      )}
+
       <section className="panel">
         <div className="panel-head">
           <h2>추천 조합</h2>
           <p className="muted">
-            겹치는 기물과 캐리 아이템만 점수로 둡니다. 골드, 경험치, 상점 확률, 골드 효율은 보지 않습니다.
-            {roster.units.length === 0 ? " 보드가 비어 있으면 스냅샷 평균 등수 순입니다." : ""}
+            리롤은 가진 기물을, 아이템 홀더는 완성 아이템을 따릅니다. 상징이 있으면 그 상징이 열린 보드를 올립니다.
+            {roster.units.length === 0 && Object.keys(draft.items).length === 0 ? " 비어 있으면 200게임 이상 보드의 평균 등수 순입니다." : ""}
           </p>
         </div>
         <div className="comp-list">
@@ -175,7 +193,10 @@ export function App() {
               <span className="comp-rank">{index + 1}</span>
               <span>
                 <strong>{row.comp.name}</strong>
-                <span className="comp-pattern">{patternLabel(row.comp.pattern)}</span>
+                <span className="comp-pattern">
+                  {patternLabel(row.comp.pattern)}
+                  {row.comp.emblems?.length ? ` · ${EMBLEMS.find((emblem) => emblem.id === row.comp.emblems?.[0]?.itemId)?.name ?? "상징"}` : ""}
+                </span>
               </span>
               <span className="comp-place">
                 {row.comp.avgPlace.toFixed(2)}
