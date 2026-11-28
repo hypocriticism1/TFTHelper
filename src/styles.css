@@ -190,7 +190,7 @@ a { color: var(--gold); }
 .slot--bench { min-width: 0; }
 .slot--bench .slot-face { width: 100%; height: 58px; }
 
-.item-picker { margin-top: 8px; }
+.item-picker { margin-top: 14px; }
 .item-slots {
   display: flex;
   flex-wrap: wrap;

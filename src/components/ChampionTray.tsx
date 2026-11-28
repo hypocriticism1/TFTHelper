@@ -58,24 +58,6 @@ export function ChampionTray({
           </button>
         ))}
       </div>
-      <div className="item-picker">
-        <div className="cost-tabs" role="group" aria-label="아이템 종류">
-          {PAGES.map((entry) => (
-            <button key={entry.id} type="button" className={page === entry.id ? "is-on" : ""} aria-pressed={page === entry.id} onClick={() => setPage(entry.id)}>
-              {entry.label}
-            </button>
-          ))}
-        </div>
-        <div className="item-grid item-grid--picker">
-          {picks.map((item) => (
-            <button key={item.id} type="button" className="item-btn" title={item.name} aria-label={item.name} onClick={() => onAddItem(item.id)}>
-              <span className="item-art">
-                <Portrait src={item.icon} alt={item.name} size={32} />
-              </span>
-            </button>
-          ))}
-        </div>
-      </div>
       <div className="tray-grid">
         {shown.map((champion) => {
           const armed = armedId === champion.id;
@@ -97,6 +79,24 @@ export function ChampionTray({
             </button>
           );
         })}
+      </div>
+      <div className="item-picker">
+        <div className="cost-tabs" role="group" aria-label="아이템 종류">
+          {PAGES.map((entry) => (
+            <button key={entry.id} type="button" className={page === entry.id ? "is-on" : ""} aria-pressed={page === entry.id} onClick={() => setPage(entry.id)}>
+              {entry.label}
+            </button>
+          ))}
+        </div>
+        <div className="item-grid item-grid--picker">
+          {picks.map((item) => (
+            <button key={item.id} type="button" className="item-btn" title={item.name} aria-label={item.name} onClick={() => onAddItem(item.id)}>
+              <span className="item-art">
+                <Portrait src={item.icon} alt={item.name} size={32} />
+              </span>
+            </button>
+          ))}
+        </div>
       </div>
     </div>
   );
