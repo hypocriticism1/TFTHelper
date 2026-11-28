@@ -5,7 +5,7 @@ import { EMBLEM_HOLDER_SOURCE, emblemHolder } from "../data/emblemHolders.ts";
 import { HOLDERS, UNIT_ITEMS } from "../data/snapshot.ts";
 import { HALF_THREE, HALF_TWO, SHOP_ODDS, catalogAgreesWithPool, deckRoll, formatRollCount, levelFromBoard, rollStats } from "../data/shop.ts";
 import { balanceReport, scoreBoard } from "./balance.ts";
-import { fallbackItems, itemAdvice, placeExtraItem } from "./gear.ts";
+import { fallbackItems, finalBoardGear, itemAdvice, placeExtraItem, tankItemUnit } from "./gear.ts";
 import { buildRoute, isTankUnit, pickHolder } from "./plan.ts";
 import { chaseClosed, rankComps, rerollClosed, scoreComp } from "./recommend.ts";
 
@@ -26,6 +26,38 @@ assert(EMBLEM_HOLDER_SOURCE.readOn === "2026-11-28", "emblem holder read date");
 assert(emblemHolder("DA_18_EmblemLunar")?.unitId === "DA_18_Morgana", "lunar emblem holder");
 assert(emblemHolder("DA_18_EmblemVanguard")?.unitId === "DA_18_Lillia", "vanguard emblem holder");
 assert(emblemHolder("DA_18_EmblemMissing") === null, "missing emblem holder is not guessed");
+const vanguardBoard = COMPS.find((comp) => comp.id === "da-18-alune-a88a8c48");
+assert(vanguardBoard?.name === "선봉대 상징 · 알룬", "vanguard alune board");
+if (vanguardBoard) {
+  assert(tankItemUnit(vanguardBoard) === "DA_Taric18", `vanguard tank items on ${tankItemUnit(vanguardBoard)}`);
+  const placed = finalBoardGear(vanguardBoard, { DA_18_EmblemVanguard: 1 });
+  assert(placed.get("DA_18_Lillia")?.join(",") === "DA_18_EmblemVanguard", `lillia slots ${placed.get("DA_18_Lillia")?.join(",")}`);
+  assert(
+    placed.get("DA_18_Alune")?.join(",") === vanguardBoard.carryItems.join(","),
+    `alune keeps carry items ${placed.get("DA_18_Alune")?.join(",")}`,
+  );
+  assert(
+    placed.get("DA_Taric18")?.join(",") === "DA_GargoyleStoneplate,DA_ProtectorsVow",
+    `taric tank slots ${placed.get("DA_Taric18")?.join(",")}`,
+  );
+  const missingHolder = finalBoardGear(vanguardBoard, { DA_18_EmblemDefender: 1 });
+  assert(
+    ![...missingHolder.values()].some((ids) => ids.includes("DA_18_EmblemDefender")),
+    "emblem stays off the board when its holder is absent",
+  );
+  const unheld = finalBoardGear(vanguardBoard, {});
+  assert(![...unheld.values()].some((ids) => ids.some((id) => id.includes("Emblem"))), "an unheld emblem is not placed");
+}
+const xayahBoard = COMPS.find((comp) => comp.id === "da-18-xayah-78bc7b49");
+assert(xayahBoard?.pattern === "reroll", "xayah reroll");
+if (xayahBoard) assert(tankItemUnit(xayahBoard) === "DA_18_Sejuani", `xayah tank core ${tankItemUnit(xayahBoard)}`);
+const bramble = COMPS.find((comp) => comp.id === "da-brambleback18-12222be6");
+if (bramble) {
+  const slots = finalBoardGear(bramble, {});
+  const holder = tankItemUnit(bramble);
+  assert(holder, "bramble tank unit");
+  assert(slots.get(holder ?? "")?.includes("DA_ProtectorsVow") && !slots.get(holder ?? "")?.includes("DA_SpiritVisage"), "spirit visage is not a tank item");
+}
 for (const emblem of EMBLEMS) {
   const holder = emblemHolder(emblem.id);
   assert(holder && champion(holder.unitId).name.length > 0, `${emblem.name} holder`);

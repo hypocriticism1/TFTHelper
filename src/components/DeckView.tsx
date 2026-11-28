@@ -1,12 +1,11 @@
 import type { ReactNode } from "react";
 import { champion, itemOf, traitOf } from "../data/catalog.ts";
 import { EMBLEMS } from "../data/emblems.ts";
-import { EMBLEM_HOLDER_SOURCE, emblemHolder } from "../data/emblemHolders.ts";
 import { deckRoll, formatRollCount } from "../data/shop.ts";
 import { COMP_ARTIFACTS } from "../data/snapshot.ts";
 import type { Comp, Star } from "../data/types.ts";
 import { scoreBoard } from "../search/balance.ts";
-import { itemAdvice, knownItemName } from "../search/gear.ts";
+import { finalBoardGear, itemAdvice, knownItemName } from "../search/gear.ts";
 import { buildRoute, isTankUnit, pickHolder, type PlannedUnit } from "../search/plan.ts";
 import { Pips } from "./Pips.tsx";
 import { Portrait } from "./Portrait.tsx";
@@ -38,7 +37,7 @@ export function DeckView({
   const advice = itemAdvice(comp, itemCounts, pickHolder(comp, new Set(ownedIds))?.championId ?? null);
   const useless = [...advice.spareComponents, ...advice.spareCompleted];
   const board = scoreBoard(comp);
-  const heldEmblems = EMBLEMS.filter((emblem) => (itemCounts[emblem.id] ?? 0) > 0);
+  const gear = finalBoardGear(comp, itemCounts);
 
   return (
     <div className="deck">
@@ -51,40 +50,12 @@ export function DeckView({
       </div>
 
       <div className="deck-board" aria-label="최종 덱">
-        <UnitRow ids={orderedBack} comp={comp} boardCount={boardCount} owned={ownedUnits} />
-        <UnitRow ids={front} comp={comp} boardCount={boardCount} owned={ownedUnits} />
+        <UnitRow ids={orderedBack} comp={comp} boardCount={boardCount} owned={ownedUnits} gear={gear} />
+        <UnitRow ids={front} comp={comp} boardCount={boardCount} owned={ownedUnits} gear={gear} />
       </div>
 
       <h4>필요 아이템</h4>
       <ItemStrip ids={[...comp.carryItems, ...comp.tankItems, ...neededArtifacts.map((row) => row.itemId)]} />
-      {heldEmblems.length > 0 && (
-        <>
-          <h4>상징을 올릴 기물</h4>
-          <ul className="emblem-holders">
-            {heldEmblems.map((emblem) => {
-              const holder = emblemHolder(emblem.id);
-              if (!holder) return <li key={emblem.id}>이 상징을 올릴 기물을 이 표에서 찾지 못했습니다.</li>;
-              const unit = champion(holder.unitId);
-              return (
-                <li key={emblem.id}>
-                  <Portrait src={emblem.icon} alt={emblem.name} />
-                  <span>
-                    {emblem.name} → {unit.name}
-                  </span>
-                  <Portrait src={unit.icon} alt={unit.name} />
-                </li>
-              );
-            })}
-          </ul>
-          <p className="muted">
-            <a href={EMBLEM_HOLDER_SOURCE.page} target="_blank" rel="noreferrer">
-              {EMBLEM_HOLDER_SOURCE.name} 아이템 표
-            </a>
-            {" · "}
-            {EMBLEM_HOLDER_SOURCE.readOn} ({EMBLEM_HOLDER_SOURCE.zone})
-          </p>
-        </>
-      )}
 
       <h4>안 쓰는 아이템</h4>
       {useless.length === 0 ? <p>없음</p> : <ItemStrip ids={useless} />}
@@ -117,16 +88,18 @@ function UnitRow({
   comp,
   boardCount,
   owned,
+  gear,
 }: {
   ids: readonly string[];
   comp: Comp;
   boardCount: number;
   owned: readonly { championId: string; stars: Star }[];
+  gear: ReadonlyMap<string, string[]>;
 }) {
   return (
     <div className="hex-row deck-row">
       {ids.map((id) => (
-        <DeckUnit key={id} comp={comp} id={id} boardCount={boardCount} owned={owned} />
+        <DeckUnit key={id} comp={comp} id={id} boardCount={boardCount} owned={owned} gear={gear.get(id) ?? []} />
       ))}
     </div>
   );
@@ -137,11 +110,13 @@ function DeckUnit({
   id,
   boardCount,
   owned,
+  gear,
 }: {
   comp: Comp;
   id: string;
   boardCount: number;
   owned: readonly { championId: string; stars: Star }[];
+  gear: readonly string[];
 }) {
   const unit = champion(id);
   const stars = comp.threeStar.includes(id) ? 3 : 2;
@@ -151,7 +126,6 @@ function DeckUnit({
     temporary: false,
     role: id === comp.carryId ? "carry" : id === comp.tankId ? "tank" : comp.threeStar.includes(id) ? "core" : isTankUnit(id) ? "tank" : "unit",
   };
-  const gear = id === comp.carryId ? comp.carryItems : [];
   const roll = deckRoll(comp, id, boardCount, owned);
   return (
     <div className="deck-unit">
@@ -163,9 +137,10 @@ function DeckUnit({
       </TipButton>
       {gear.length > 0 && (
         <span className="carry-gear">
-          {gear.map((itemId) => (
-            <Portrait key={itemId} src={itemOf(itemId).icon} alt={itemOf(itemId).name} />
-          ))}
+          {gear.map((itemId) => {
+            const face = itemFace(itemId);
+            return <Portrait key={itemId} src={face.icon} alt={face.name} />;
+          })}
         </span>
       )}
       {roll && (
@@ -232,6 +207,8 @@ function itemFace(id: string): { name: string; icon: string } {
     const item = itemOf(id);
     return { name: item.name, icon: item.icon };
   } catch {
+    const emblem = EMBLEMS.find((entry) => entry.id === id);
+    if (emblem) return { name: emblem.name, icon: emblem.icon };
     const row = Object.values(COMP_ARTIFACTS).flat().find((artifact) => artifact.itemId === id);
     return { name: row?.name ?? knownItemName(id), icon: row?.icon ?? "" };
   }

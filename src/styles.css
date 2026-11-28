@@ -314,16 +314,13 @@ a { color: var(--gold); }
 .deck-board .hex-row:nth-child(even) { transform: none; margin-top: 8px; justify-content: center; flex-wrap: wrap; }
 .deck-unit { display: flex; flex-direction: column; align-items: center; width: 72px; }
 .deck-slot .slot-face { width: 64px; height: 72px; }
-.carry-gear { display: flex; gap: 2px; margin-top: 4px; }
+.carry-gear { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px; margin-top: 4px; max-width: 72px; }
 .hit-odds { margin-top: 2px; max-width: 72px; font-size: 11px; color: var(--gold); line-height: 1.2; text-align: center; }
 .hit-main { display: block; font-weight: 700; }
 .hit-contest { display: flex; flex-wrap: wrap; justify-content: center; gap: 1px 4px; margin-top: 1px; font-size: 9px; color: var(--muted); }
 .carry-gear img { width: 18px; height: 18px; border-radius: 4px; object-fit: cover; }
 .gear-block h4, .route-title { margin: 16px 0 6px; }
-.stat-strip, .assign-list, .emblem-holders { list-style: none; display: flex; flex-wrap: wrap; gap: 10px; padding: 0; margin: 8px 0 0; }
-.emblem-holders { flex-direction: column; }
-.emblem-holders li { display: flex; gap: 8px; align-items: center; }
-.emblem-holders img { width: 28px; height: 28px; border-radius: 6px; object-fit: cover; }
+.stat-strip, .assign-list { list-style: none; display: flex; flex-wrap: wrap; gap: 10px; padding: 0; margin: 8px 0 0; }
 .stat-strip li { display: flex; gap: 8px; align-items: center; }
 .stat-strip img { width: 32px; height: 32px; border-radius: 6px; object-fit: cover; }
 .stat-strip small, .assign-list span { display: block; color: var(--muted); font-size: 12px; }

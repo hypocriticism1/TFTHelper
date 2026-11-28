@@ -1,5 +1,7 @@
-import { itemOf } from "../data/catalog.ts";
-import { COMP_ARTIFACTS, UNIT_ITEMS, type ItemStat } from "../data/snapshot.ts";
+import { champion, itemOf } from "../data/catalog.ts";
+import { emblemHolder } from "../data/emblemHolders.ts";
+import { EMBLEMS } from "../data/emblems.ts";
+import { COMP_ARTIFACTS, ITEM_SIDE, TRAIT_SIDE, UNIT_ITEMS, type ItemStat } from "../data/snapshot.ts";
 import type { Comp } from "../data/types.ts";
 
 export type GearRole = "carry-fallback" | "tank" | "holder";
@@ -12,6 +14,55 @@ export type Placement = {
   place: number;
   anvil: boolean;
 };
+
+function tankTrait(id: string): boolean {
+  return champion(id).traits.some((trait) => TRAIT_SIDE[trait] === "tank");
+}
+
+/**
+ * Unit for items the Set 18 text marks as tank, the same split the damage/tank ratio uses.
+ * Highest cost on the final board. A reroll only looks at a 3-star core.
+ * Carry items already fill the carry, so a tied carry is skipped when another unit
+ * shares that cost. A tank-trait unit wins a remaining tie, then the earlier board unit.
+ */
+export function tankItemUnit(comp: Comp): string | null {
+  const pool = comp.pattern === "reroll" ? comp.units.filter((id) => comp.threeStar.includes(id)) : comp.units;
+  if (pool.length === 0) return null;
+  const maxCost = Math.max(...pool.map((id) => champion(id).cost));
+  let tied = pool.filter((id) => champion(id).cost === maxCost);
+  if (tied.includes(comp.carryId) && tied.length > 1 && comp.carryItems.length >= 3) {
+    tied = tied.filter((id) => id !== comp.carryId);
+  }
+  const tanks = tied.filter((id) => tankTrait(id));
+  return (tanks.length > 0 ? tanks : tied)[0] ?? null;
+}
+
+/** Carry items on the carry, tank items on `tankItemUnit`, a held emblem on its stored holder when that unit is on the board. */
+export function finalBoardGear(comp: Comp, held: Readonly<Record<string, number>>): Map<string, string[]> {
+  const gear = new Map<string, string[]>();
+  const add = (unitId: string, itemId: string) => {
+    if (!comp.units.includes(unitId)) return;
+    const list = gear.get(unitId) ?? [];
+    if (list.includes(itemId)) return;
+    list.push(itemId);
+    gear.set(unitId, list);
+  };
+
+  for (const id of comp.carryItems) add(comp.carryId, id);
+  const tankUnit = tankItemUnit(comp);
+  if (tankUnit) {
+    for (const id of comp.tankItems) {
+      if (ITEM_SIDE[id] === "tank") add(tankUnit, id);
+    }
+  }
+  for (const emblem of EMBLEMS) {
+    if ((held[emblem.id] ?? 0) <= 0) continue;
+    const holder = emblemHolder(emblem.id);
+    if (!holder) continue;
+    add(holder.unitId, emblem.id);
+  }
+  return gear;
+}
 
 export function fallbackItems(unitId: string, exclude: readonly string[], limit = 3): ItemStat[] {
   const skip = new Set(exclude);
