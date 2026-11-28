@@ -190,15 +190,6 @@ a { color: var(--gold); }
 .slot--bench { min-width: 0; }
 .slot--bench .slot-face { width: 100%; height: 58px; }
 
-.item-toggle {
-  margin-top: 8px;
-  border: 1px solid var(--line);
-  background: #121916;
-  border-radius: 999px;
-  padding: 6px 12px;
-  cursor: pointer;
-}
-.item-toggle.is-on { border-color: var(--gold); color: var(--gold); }
 .item-picker { margin-top: 8px; }
 .item-slots {
   display: flex;
