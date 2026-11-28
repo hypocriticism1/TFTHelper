@@ -128,9 +128,22 @@ export function chaseClosed(comp: Comp, roster: Roster): boolean {
   return !withinRollLimit(halfRerolls(comp, roster, TWO_STAR));
 }
 
-/** Reroll comps follow units you own. Value comps follow completed items. */
+/**
+ * A comp that lists a held emblem.
+ * A closed reroll stays out of this group, including a core the player does not own.
+ * A value line stays in the group even when the 4-cost or 5-cost is outside the 20-roll window.
+ */
+function emblemFirst(comp: Comp, roster: Roster): boolean {
+  if (!comp.emblems?.some((line) => owns(roster.items, line.itemId))) return false;
+  if (comp.pattern === "reroll" && chaseClosed(comp, roster)) return false;
+  return true;
+}
+
+/** Reroll comps follow units you own. Value comps follow completed items. Held emblems come first. */
 export function rankComps(roster: Roster): RankedComp[] {
   return COMPS.map((comp) => ({ comp, breakdown: scoreComp(comp, roster) })).sort((a, b) => {
+    const byEmblem = Number(emblemFirst(b.comp, roster)) - Number(emblemFirst(a.comp, roster));
+    if (byEmblem !== 0) return byEmblem;
     const byClosed = Number(chaseClosed(a.comp, roster)) - Number(chaseClosed(b.comp, roster));
     if (byClosed !== 0) return byClosed;
     const failedReroll = Number(a.comp.pattern === "reroll" && chaseClosed(a.comp, roster)) - Number(b.comp.pattern === "reroll" && chaseClosed(b.comp, roster));

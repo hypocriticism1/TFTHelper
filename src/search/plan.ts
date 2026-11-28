@@ -28,7 +28,7 @@ export type StageStep = {
 const STAGES: readonly { stage: string; level: number; slots: number }[] = [
   { stage: "2-1", level: 4, slots: 4 },
   { stage: "3-2", level: 6, slots: 6 },
-  { stage: "4-1", level: 7, slots: 7 },
+  { stage: "4-1", level: 7, slots: 8 },
   { stage: "5-1", level: 8, slots: 8 },
 ];
 
@@ -123,11 +123,11 @@ function starsFor(comp: Comp, id: string, level: number, temporary: boolean): St
   return 1;
 }
 
-/** 2-1 is about a level-4 board. 3-2 is about a level-6 board. */
-const EARLY_TARGET: Readonly<Record<string, number>> = { "2-1": 4, "3-2": 6 };
+/** 2-1 is about 4 units. 3-2 is about 6. 4-1 is about 8. 5-1 stays the final board. */
+const STAGE_TARGET: Readonly<Record<string, number>> = { "2-1": 4, "3-2": 6, "4-1": 8 };
 
 function tempCap(stage: string): number {
-  return EARLY_TARGET[stage] ?? 3;
+  return STAGE_TARGET[stage] ?? 3;
 }
 
 /**
@@ -222,7 +222,7 @@ export function buildRoute(comp: Comp, ownedIds: readonly string[]): StageStep[]
     if (frontId && !separateTank() && canPlay(frontId, column.level, owned) && offBoard() < cap && !ids.includes(frontId)) {
       ids.push(frontId);
     }
-    const target = EARLY_TARGET[column.stage] ?? 0;
+    const target = STAGE_TARGET[column.stage] ?? 0;
     if (target > ids.length) {
       const extras = holders
         .filter((holder) => holder.championId !== holderId && canPlay(holder.championId, column.level, owned))

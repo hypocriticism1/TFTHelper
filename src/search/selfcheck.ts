@@ -50,7 +50,7 @@ for (const comp of COMPS) {
     assert(last && last.units.length === comp.units.length, `${comp.name} final count ${last?.units.length}`);
     for (const step of route) {
       const temps = step.units.filter((unit) => unit.temporary);
-      const tempCap = step.stage === "2-1" ? 4 : step.stage === "3-2" ? 6 : 3;
+      const tempCap = step.stage === "2-1" ? 4 : step.stage === "3-2" ? 6 : step.stage === "4-1" ? 8 : 3;
       assert(temps.length <= tempCap, `${comp.name} temps at ${step.stage}`);
       assert(step.units.some((unit) => isTankUnit(unit.championId)), `${comp.name} no front at ${step.stage}`);
       assert(new Set(step.units.map((unit) => unit.championId)).size === step.units.length, `${comp.name} duplicate`);
@@ -70,20 +70,27 @@ for (const comp of COMPS) {
   }
 
   const route = buildRoute(comp, []);
-  for (const stageName of ["2-1", "3-2"] as const) {
+  for (const stageName of ["2-1", "3-2", "4-1"] as const) {
     const step = route.find((row) => row.stage === stageName);
     if (!step) throw new Error(`${comp.id} ${stageName} missing`);
-    const want = stageName === "2-1" ? 4 : 6;
+    const want = stageName === "2-1" ? 4 : stageName === "3-2" ? 6 : 8;
     assert(step.units.length >= want, `${comp.id} ${stageName} has ${step.units.length}`);
     assert(step.units.some((unit) => isTankUnit(unit.championId)), `${comp.id} ${stageName} tank`);
     assert(step.units.filter((unit) => unit.temporary).length <= want, `${comp.id} ${stageName} temps`);
     assert(new Set(step.units.map((unit) => unit.championId)).size === step.units.length, `${comp.id} ${stageName} duplicate`);
+    if (stageName === "4-1" && comp.pattern === "item-holder" && !step.units.some((unit) => unit.championId === comp.carryId)) {
+      assert(step.units.some((unit) => unit.role === "holder"), `${comp.id} 4-1 has no item holder`);
+    }
     const traits = new Set(comp.units.flatMap((id) => champion(id).traits));
     for (const unit of step.units) {
       if (comp.units.includes(unit.championId)) continue;
       assert(champion(unit.championId).traits.some((trait) => traits.has(trait)), `${comp.id} ${stageName} ${unit.championId} shares no trait`);
     }
   }
+  const atFour = route.find((row) => row.stage === "4-1");
+  const atFive = route.find((row) => row.stage === "5-1");
+  assert(atFour && atFive && atFive.units.length >= atFour.units.length, `${comp.id} 5-1 is thinner than 4-1`);
+  assert(atFive && atFive.units.length === comp.units.length, `${comp.id} 5-1 changed size`);
   const opening = route[0];
   const damage = opening?.units.find((unit) => unit.role === "holder");
   if (comp.pattern === "item-holder" && damage && opening) {
@@ -236,7 +243,9 @@ if (lunar) {
   const parked = rankComps({ units: [], items: { [lunar.id]: 1 }, stage: "4-2", boardCount: 0 });
   const alune = COMPS.find((comp) => comp.id === lunar.compId);
   assert(alune && chaseClosed(alune, { units: [], items: { [lunar.id]: 1 }, stage: "4-2", boardCount: 0 }), "empty board cannot 2-star alune in 20");
-  assert(parked[0]?.comp.id !== lunar.compId, `emblem alone still opened ${parked[0]?.comp.name}`);
+  assert(parked[0]?.comp.id === lunar.compId, `lunar emblem searched ${parked[0]?.comp.name} first`);
+  const unrelated = parked.findIndex((row) => !row.comp.emblems?.some((line) => line.itemId === lunar.id));
+  assert(unrelated > 0, "unrelated comps still follow the lunar line");
   const ready = rankComps({
     units: [{ championId: "DA_18_Alune", stars: 1 }],
     items: { [lunar.id]: 1 },
@@ -244,6 +253,53 @@ if (lunar) {
     boardCount: 10,
   });
   assert(ready[0]?.comp.id === lunar.compId, `1-star alune on 10 units opened ${ready[0]?.comp.name}`);
+}
+
+const elderwood = EMBLEMS.find((emblem) => emblem.id === "DA_18_EmblemElderwood");
+assert(elderwood, "elderwood emblem");
+if (elderwood && draven) {
+  const only = rankComps({ units: [], items: { [elderwood.id]: 1 }, stage: "4-1", boardCount: 8 });
+  assert(only[0]?.comp.id === elderwood.compId, `elderwood emblem searched ${only[0]?.comp.name} first`);
+  assert(chaseClosed(only[0]!.comp, { units: [], items: { [elderwood.id]: 1 }, stage: "4-1", boardCount: 8 }), "elderwood line is still outside 20 rolls");
+  const withItems = rankComps({
+    units: [],
+    items: { [elderwood.id]: 1, ...Object.fromEntries(draven.carryItems.map((id) => [id, 1])) },
+    stage: "4-2",
+    boardCount: 8,
+  });
+  assert(withItems[0]?.comp.id === elderwood.compId, `draven items outranked the elderwood line with ${withItems[0]?.comp.name}`);
+  assert(withItems.some((row) => row.comp.id === draven.id), "draven still appears after the emblem line");
+}
+
+const executioner = EMBLEMS.find((emblem) => emblem.id === "DA_18_EmblemExecutioner");
+assert(executioner, "executioner emblem");
+if (executioner) {
+  const alone = rankComps({ units: [], items: { [executioner.id]: 1 }, stage: "4-1", boardCount: 0 });
+  assert(alone[0]?.comp.id !== executioner.compId, `executioner emblem opened ${alone[0]?.comp.name} with no karma`);
+  assert(alone[0]?.comp.pattern === "item-holder", `executioner emblem with no core picked ${alone[0]?.comp.name}`);
+  const owned = rankComps({
+    units: [{ championId: "DA_Karma18", stars: 2 }],
+    items: { [executioner.id]: 1 },
+    stage: "4-1",
+    boardCount: 7,
+  });
+  assert(owned[0]?.comp.id === executioner.compId, `owned karma plus emblem picked ${owned[0]?.comp.name}`);
+}
+
+const slayer = EMBLEMS.find((emblem) => emblem.id === "DA_18_EmblemSlayer");
+const vanguard = EMBLEMS.find((emblem) => emblem.id === "DA_18_EmblemVanguard");
+assert(slayer && vanguard, "slayer and vanguard emblems");
+if (slayer && vanguard) {
+  const both = rankComps({
+    units: [],
+    items: { [slayer.id]: 1, [vanguard.id]: 1 },
+    stage: "4-1",
+    boardCount: 8,
+  });
+  const firstGap = both.findIndex((row) => !row.comp.emblems?.some((line) => line.itemId === slayer.id || line.itemId === vanguard.id));
+  assert(firstGap >= 2, `two emblems only lifted ${firstGap} lines`);
+  assert(both.slice(0, firstGap).some((row) => row.comp.id === slayer.compId), "slayer line missing");
+  assert(both.slice(0, firstGap).some((row) => row.comp.id === vanguard.compId), "vanguard line missing");
 }
 
 assert(HOLDERS["da-18-alune"]?.some((holder) => holder.championId === "DA_Karma18"), "karma evidence stored");
