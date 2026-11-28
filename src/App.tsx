@@ -4,6 +4,7 @@ import { DeckView } from "./components/DeckView.tsx";
 import { HexBoard, ItemTray } from "./components/HexBoard.tsx";
 import { itemOf } from "./data/catalog.ts";
 import { COMPS, META_SOURCE } from "./data/comps.ts";
+import { emblemGapLine } from "./data/emblems.ts";
 import type { StageId, Star, UnitInstance, Zone } from "./data/types.ts";
 import { rankComps, type RankedComp } from "./search/recommend.ts";
 
@@ -117,6 +118,7 @@ export function App() {
   }
 
   const selected = built?.ranked.find((row) => row.comp.id === picked) ?? built?.ranked[0] ?? null;
+  const gap = built ? emblemGapLine(built.items) : "";
 
   return (
     <div className="shell">
@@ -191,6 +193,7 @@ export function App() {
       {built && selected && (
         <section className="results" aria-label="추천 조합">
           <h2>추천 조합</h2>
+          {gap && <p className="muted">{gap}</p>}
           <div className="comp-names" role="listbox" aria-label="상위 10개 조합">
             {built.ranked.map((row, index) => (
               <button

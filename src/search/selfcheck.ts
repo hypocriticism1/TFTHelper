@@ -1,6 +1,6 @@
 import { champion } from "../data/catalog.ts";
 import { COMPS, META_SOURCE } from "../data/comps.ts";
-import { EMBLEMS } from "../data/emblems.ts";
+import { EMBLEM_SOURCE, EMBLEMS, emblemGapLine } from "../data/emblems.ts";
 import { EMBLEM_HOLDER_SOURCE, emblemHolder } from "../data/emblemHolders.ts";
 import { HOLDERS, UNIT_ITEMS } from "../data/snapshot.ts";
 import { HALF_THREE, HALF_TWO, SHOP_ODDS, catalogAgreesWithPool, deckRoll, formatRollCount, levelFromBoard, rollStats } from "../data/shop.ts";
@@ -17,12 +17,13 @@ assert(COMPS.length >= 40, `expected a wide board list, got ${COMPS.length}`);
 assert(new Set(COMPS.map((comp) => comp.id)).size === COMPS.length, "duplicate comp id");
 assert(META_SOURCE.readOn === "2026-11-28", "read date");
 assert(META_SOURCE.url === "https://tactics.tools/team-compositions", "source url");
-assert(EMBLEMS.length >= 8, "emblem lines");
+assert(EMBLEMS.length === 21, `emblem lines ${EMBLEMS.length}`);
+assert(EMBLEM_SOURCE.readOn === "2026-11-29", "emblem board read date");
 assert(
   EMBLEMS.every((emblem) => !emblem.compId || COMPS.some((comp) => comp.id === emblem.compId)),
   "emblem points at a real comp",
 );
-assert(EMBLEM_HOLDER_SOURCE.readOn === "2026-11-28", "emblem holder read date");
+assert(EMBLEM_HOLDER_SOURCE.readOn === "2026-11-29", "emblem holder read date");
 assert(emblemHolder("DA_18_EmblemLunar")?.unitId === "DA_18_Morgana", "lunar emblem holder");
 assert(emblemHolder("DA_18_EmblemVanguard")?.unitId === "DA_18_Lillia", "vanguard emblem holder");
 assert(emblemHolder("DA_18_EmblemMissing") === null, "missing emblem holder is not guessed");
@@ -254,8 +255,10 @@ if (draven) {
 const faeBoard = COMPS.find((comp) => comp.id === "da-18-xayah-78bc7b49");
 assert(faeBoard?.pattern === "reroll" && faeBoard.carryId === "DA_18_Xayah", "xayah reroll still exists");
 assert(!faeBoard?.emblems?.some((line) => line.itemId === "DA_18_EmblemFae"), "fae emblem is not the generic xayah board");
+const faeEmblem = EMBLEMS.find((emblem) => emblem.id === "DA_18_EmblemFae");
+assert(faeEmblem?.compId, "fae emblem board");
 const faeOnly = rankComps({ units: [], items: { DA_18_EmblemFae: 1 }, stage: "4-1", boardCount: 0 });
-assert(faeOnly[0]?.comp.pattern === "item-holder", `fae emblem alone picked ${faeOnly[0]?.comp.name}`);
+assert(faeOnly[0]?.comp.id === faeEmblem?.compId, `fae emblem alone picked ${faeOnly[0]?.comp.name}`);
 assert(faeOnly[0]?.comp.carryId !== "DA_18_Xayah", "fae emblem selected a xayah reroll");
 assert(
   rerollClosed(faeBoard!, { units: [{ championId: "DA_18_Leona", stars: 2 }], items: { DA_18_EmblemFae: 1 }, stage: "4-1", boardCount: 1 }),
@@ -263,7 +266,11 @@ assert(
 );
 const faeOne = { units: [{ championId: "DA_18_Xayah", stars: 1 as const }], items: { DA_18_EmblemFae: 1 }, stage: "2-1" as const, boardCount: 4 };
 assert(!rerollClosed(faeBoard!, faeOne), "1-star xayah at 2-1 stays a candidate");
-assert(rankComps(faeOne)[0]?.comp.id === "da-18-xayah-78bc7b49", `1-star xayah at 2-1 picked ${rankComps(faeOne)[0]?.comp.name}`);
+assert(rankComps(faeOne)[0]?.comp.id === faeEmblem?.compId, `1-star xayah at 2-1 with the emblem picked ${rankComps(faeOne)[0]?.comp.name}`);
+assert(
+  rankComps({ units: [{ championId: "DA_18_Xayah", stars: 1 }], items: {}, stage: "2-1", boardCount: 4 })[0]?.comp.id === "da-18-xayah-78bc7b49",
+  "1-star xayah at 2-1 without an emblem still opens the xayah reroll",
+);
 assert(rerollClosed(faeBoard!, { units: [{ championId: "DA_18_Xayah", stars: 1 }], items: { DA_18_EmblemFae: 1 }, stage: "3-2", boardCount: 5 }), "1-star xayah at level 5 still needs a 2-star");
 assert(rollStats(1, 1, 0, 0, 2, 9).half === 26, "1-cost 1-star at 2 units");
 const faeTwo = rankComps({
@@ -273,14 +280,14 @@ const faeTwo = rankComps({
   boardCount: 2,
 });
 assert(rollStats(1, 3, 0, 0, 2, 9).half === 20, "1-cost 2-star at 2 units");
-assert(faeTwo[0]?.comp.id === "da-18-xayah-78bc7b49", `2-star xayah on 2 units picked ${faeTwo[0]?.comp.name}`);
+assert(faeTwo[0]?.comp.id === faeEmblem?.compId, `2-star xayah on 2 units with the emblem picked ${faeTwo[0]?.comp.name}`);
 const faeWithCarry = rankComps({
   units: [{ championId: "DA_18_Xayah", stars: 3 }],
   items: { DA_18_EmblemFae: 1 },
   stage: "4-1",
   boardCount: 1,
 });
-assert(faeWithCarry[0]?.comp.id === "da-18-xayah-78bc7b49", `finished xayah plus emblem picked ${faeWithCarry[0]?.comp.name}`);
+assert(faeWithCarry[0]?.comp.id === faeEmblem?.compId, `finished xayah plus emblem picked ${faeWithCarry[0]?.comp.name}`);
 
 const lunar = EMBLEMS.find((emblem) => emblem.id === "DA_18_EmblemLunar");
 assert(lunar, "lunar emblem");
@@ -320,24 +327,24 @@ const executioner = EMBLEMS.find((emblem) => emblem.id === "DA_18_EmblemExecutio
 assert(executioner?.compId, "executioner emblem");
 if (executioner?.compId) {
   const line = COMPS.find((comp) => comp.id === executioner.compId);
-  assert(line?.pattern === "reroll" && line.carryId === "DA_18_Azir", "executioner line is the azir spat board");
+  assert(line?.pattern === "reroll" && line.carryId === "DA_Karma18", "executioner line is the karma spat board");
   const alone = rankComps({ units: [], items: { [executioner.id]: 1 }, stage: "4-1", boardCount: 0 });
-  assert(alone[0]?.comp.id !== executioner.compId, `executioner emblem opened ${alone[0]?.comp.name} with no azir`);
+  assert(alone[0]?.comp.id !== executioner.compId, `executioner emblem opened ${alone[0]?.comp.name} with no karma`);
   assert(alone[0]?.comp.pattern === "item-holder", `executioner emblem with no core picked ${alone[0]?.comp.name}`);
-  const karmaOnly = rankComps({
-    units: [{ championId: "DA_Karma18", stars: 2 }],
-    items: { [executioner.id]: 1 },
-    stage: "4-1",
-    boardCount: 7,
-  });
-  assert(karmaOnly[0]?.comp.id !== executioner.compId, `karma without azir opened ${karmaOnly[0]?.comp.name}`);
-  const owned = rankComps({
+  const azirOnly = rankComps({
     units: [{ championId: "DA_18_Azir", stars: 2 }],
     items: { [executioner.id]: 1 },
     stage: "4-1",
     boardCount: 7,
   });
-  assert(owned[0]?.comp.id === executioner.compId, `owned azir plus emblem picked ${owned[0]?.comp.name}`);
+  assert(azirOnly[0]?.comp.id !== executioner.compId, `azir without karma opened ${azirOnly[0]?.comp.name}`);
+  const owned = rankComps({
+    units: [{ championId: "DA_Karma18", stars: 2 }],
+    items: { [executioner.id]: 1 },
+    stage: "4-1",
+    boardCount: 7,
+  });
+  assert(owned[0]?.comp.id === executioner.compId, `owned karma plus emblem picked ${owned[0]?.comp.name}`);
 }
 
 const slayer = EMBLEMS.find((emblem) => emblem.id === "DA_18_EmblemSlayer");
@@ -355,6 +362,34 @@ if (slayer && vanguard) {
   assert(both.slice(0, firstGap).some((row) => row.comp.id === slayer.compId), "slayer line missing");
   assert(both.slice(0, firstGap).some((row) => row.comp.id === vanguard.compId), "vanguard line missing");
 }
+
+const plain = rankComps({ units: [], items: {}, stage: "4-1", boardCount: 8 }).map((row) => row.comp.id).join();
+for (const emblem of EMBLEMS) {
+  const held = rankComps({ units: [], items: { [emblem.id]: 1 }, stage: "4-1", boardCount: 8 });
+  if (!emblem.compId) {
+    assert(held.map((row) => row.comp.id).join() === plain, `${emblem.name} reordered comps without a board`);
+    assert(!COMPS.some((comp) => comp.emblems?.some((line) => line.itemId === emblem.id)), `${emblem.name} tagged a generic comp`);
+    continue;
+  }
+  const line = COMPS.find((comp) => comp.id === emblem.compId);
+  assert(line?.emblems?.some((row) => row.itemId === emblem.id), `${emblem.name} board lists another emblem`);
+  if (!line) continue;
+  if (line.pattern === "reroll") {
+    assert(held[0]?.comp.id !== line.id, `${emblem.name} opened ${held[0]?.comp.name} with no core`);
+    const owned = rankComps({
+      units: [{ championId: line.carryId, stars: 2 }],
+      items: { [emblem.id]: 1 },
+      stage: "4-1",
+      boardCount: 7,
+    });
+    assert(owned[0]?.comp.id === line.id, `${emblem.name} with its core opened ${owned[0]?.comp.name}`);
+  } else {
+    assert(held[0]?.comp.id === line.id, `${emblem.name} value line opened ${held[0]?.comp.name}`);
+  }
+}
+assert(emblemGapLine({ DA_18_EmblemBlossom: 1 }) === "개화 상징은 전용 덱이 없습니다.", "blossom note");
+assert(emblemGapLine({ DA_18_EmblemCoven: 1, DA_18_EmblemFloraFatalisAugment: 1 }) === "악의 여단 상징, 치명적인 꽃 상징은 전용 덱이 없습니다.", "two missing boards");
+assert(emblemGapLine({ DA_18_EmblemLunar: 1 }) === "", "a board does not add the gap line");
 
 assert(HOLDERS["da-18-alune"]?.some((holder) => holder.championId === "DA_Karma18"), "karma evidence stored");
 assert(catalogAgreesWithPool(), "pool champion counts");

@@ -5,8 +5,8 @@ import type { Comp } from "./types.ts";
  * Read 2026-11-28 KST from https://tactics.tools/team-compositions
  * (feed https://api.tft.tools/team-compositions/1/16230).
  * Each board is an 8-unit comp row with at least 200 games, or the most-played
- * Emblem-tab board for a trait emblem (spatComps, no extra trait) read again
- * 2026-11-28 KST from the same page. A comp that only lists the trait is not
+ * Emblem-tab board for a trait emblem (spatComps, no extra trait) read
+ * 2026-11-29 KST from the same page. A comp that only lists the trait is not
  * an emblem line. Average place and game counts are that row.
  * They are not this lobby's win rate.
  */
@@ -26,8 +26,8 @@ export const COMPS: readonly Comp[] = [
     "pattern": "item-holder",
     "targetLevel": 8,
     "spikeLevel": 8,
-    "avgPlace": 2.96,
-    "games": 69,
+    "avgPlace": 2.95,
+    "games": 70,
     "units": ["DA_18_Diana", "DA_Fiddlesticks18", "DA_Sentinel18", "DA_18_Lillia", "DA_18_Morgana", "DA_18_Alune", "DA_18_Ivern", "DA_Taric18"],
     "carryId": "DA_18_Alune",
     "threeStar": [],
@@ -35,7 +35,7 @@ export const COMPS: readonly Comp[] = [
     "tankId": "DA_Sentinel18",
     "tankItems": ["DA_GargoyleStoneplate", "DA_ProtectorsVow"],
     "emblems": [
-      {"itemId": "DA_18_EmblemVanguard", "games": 69, "avgPlace": 2.96}
+      {"itemId": "DA_18_EmblemVanguard", "games": 70, "avgPlace": 2.95}
     ],
   },
   {
@@ -44,7 +44,7 @@ export const COMPS: readonly Comp[] = [
     "pattern": "item-holder",
     "targetLevel": 8,
     "spikeLevel": 8,
-    "avgPlace": 2.98,
+    "avgPlace": 3,
     "games": 99,
     "units": ["DA_18_Rakan", "DA_18_Diana", "DA_Fiddlesticks18", "DA_Sentinel18", "DA_18_Lillia", "DA_18_Morgana", "DA_18_Alune", "DA_Taric18"],
     "carryId": "DA_18_Alune",
@@ -53,79 +53,79 @@ export const COMPS: readonly Comp[] = [
     "tankId": "DA_Sentinel18",
     "tankItems": ["DA_GargoyleStoneplate", "DA_ProtectorsVow"],
     "emblems": [
-      {"itemId": "DA_18_EmblemLunar", "games": 99, "avgPlace": 2.98}
+      {"itemId": "DA_18_EmblemLunar", "games": 99, "avgPlace": 3}
     ],
   },
   {
-    "id": "da-18-alune-flora",
-    "name": "치명적인 꽃 상징 · 알룬",
-    "pattern": "item-holder",
+    "id": "da-18-veigar-flora",
+    "name": "치명적인 꽃 상징 · 베이가",
+    "pattern": "reroll",
     "targetLevel": 8,
-    "spikeLevel": 8,
-    "avgPlace": 3.07,
-    "games": 30,
-    "units": ["DA_18_Rakan", "DA_18_Elise", "DA_18_Diana", "DA_Fiddlesticks18", "DA_Sentinel18", "DA_18_Lillia", "DA_18_Morgana", "DA_18_Alune"],
-    "carryId": "DA_18_Alune",
-    "threeStar": [],
-    "carryItems": ["DA_JeweledGauntlet", "DA_SpearOfShojin", "DA_ArchangelsStaff"],
-    "tankId": "DA_Sentinel18",
-    "tankItems": ["DA_GargoyleStoneplate", "DA_ProtectorsVow"],
+    "spikeLevel": 7,
+    "avgPlace": 5.19,
+    "games": 135,
+    "units": ["DA_18_Ornn", "DA_18_RekSai", "DA_18_Veigar", "DA_18_Alistar", "DA_18_LeBlanc", "DA_18_Cassiopeia", "DA_Fiddlesticks18", "DA_18_Ahri"],
+    "carryId": "DA_18_Veigar",
+    "threeStar": ["DA_18_Ornn", "DA_18_RekSai", "DA_18_Veigar", "DA_18_Alistar", "DA_18_LeBlanc"],
+    "carryItems": ["DA_JeweledGauntlet", "DA_BlueBuff", "DA_HextechGunblade"],
+    "tankId": "DA_18_Ornn",
+    "tankItems": ["DA_GargoyleStoneplate", "DA_WarmogsArmor"],
     "emblems": [
-      {"itemId": "DA_18_EmblemFloraFatalis", "games": 30, "avgPlace": 3.07}
+      {"itemId": "DA_18_EmblemFloraFatalis", "games": 135, "avgPlace": 5.19}
     ],
   },
   {
-    "id": "da-18-alune-spellweaver",
-    "name": "주문술사 상징 · 알룬",
-    "pattern": "item-holder",
+    "id": "da-18-veigar-spellweaver",
+    "name": "주문술사 상징 · 베이가",
+    "pattern": "reroll",
     "targetLevel": 8,
-    "spikeLevel": 8,
-    "avgPlace": 3.3,
-    "games": 33,
-    "units": ["DA_18_Rakan", "DA_18_Diana", "DA_Fiddlesticks18", "DA_Sentinel18", "DA_18_Lillia", "DA_18_Morgana", "DA_18_Alune", "DA_Taric18"],
-    "carryId": "DA_18_Alune",
-    "threeStar": [],
-    "carryItems": ["DA_JeweledGauntlet", "DA_SpearOfShojin", "DA_ArchangelsStaff"],
-    "tankId": "DA_Sentinel18",
-    "tankItems": ["DA_GargoyleStoneplate", "DA_ProtectorsVow"],
+    "spikeLevel": 7,
+    "avgPlace": 4.65,
+    "games": 120,
+    "units": ["DA_18_Ornn", "DA_18_RekSai", "DA_18_Veigar", "DA_18_Alistar", "DA_18_LeBlanc", "DA_18_Cassiopeia", "DA_Fiddlesticks18", "DA_18_Ahri"],
+    "carryId": "DA_18_Veigar",
+    "threeStar": ["DA_18_Ornn", "DA_18_RekSai", "DA_18_Veigar", "DA_18_Alistar", "DA_18_LeBlanc"],
+    "carryItems": ["DA_JeweledGauntlet", "DA_BlueBuff", "DA_HextechGunblade"],
+    "tankId": "DA_18_Ornn",
+    "tankItems": ["DA_GargoyleStoneplate", "DA_WarmogsArmor"],
     "emblems": [
-      {"itemId": "DA_18_EmblemSpellweaver", "games": 33, "avgPlace": 3.3}
+      {"itemId": "DA_18_EmblemSpellweaver", "games": 120, "avgPlace": 4.65}
     ],
   },
   {
-    "id": "da-18-alune-slayer",
-    "name": "약탈자 상징 · 알룬",
+    "id": "da-18-aphelios-slayer",
+    "name": "약탈자 상징 · 아펠리오스",
     "pattern": "item-holder",
     "targetLevel": 8,
-    "spikeLevel": 8,
-    "avgPlace": 3.48,
-    "games": 32,
-    "units": ["DA_18_Rakan", "DA_18_Diana", "DA_Fiddlesticks18", "DA_Sentinel18", "DA_18_Lillia", "DA_18_Morgana", "DA_18_Alune", "DA_Taric18"],
-    "carryId": "DA_18_Alune",
+    "spikeLevel": 7,
+    "avgPlace": 5.1,
+    "games": 135,
+    "units": ["DA_18_Varus", "DA_18_Diana", "DA_KogMaw18_AD", "DA_Vi18", "DA_Amumu18", "DA_Sentinel18", "DA_18_Aphelios", "DA_Nidalee18_AP"],
+    "carryId": "DA_18_Aphelios",
     "threeStar": [],
-    "carryItems": ["DA_JeweledGauntlet", "DA_SpearOfShojin", "DA_ArchangelsStaff"],
+    "carryItems": ["DA_GuinsoosRageblade", "DA_KrakensFury", "DA_InfinityEdge"],
     "tankId": "DA_Sentinel18",
-    "tankItems": ["DA_GargoyleStoneplate", "DA_ProtectorsVow"],
+    "tankItems": ["DA_ProtectorsVow", "DA_WarmogsArmor"],
     "emblems": [
-      {"itemId": "DA_18_EmblemSlayer", "games": 32, "avgPlace": 3.48}
+      {"itemId": "DA_18_EmblemSlayer", "games": 135, "avgPlace": 5.1}
     ],
   },
   {
-    "id": "da-18-alune-invoker",
-    "name": "기원자 상징 · 알룬",
-    "pattern": "item-holder",
+    "id": "da-18-teemo-invoker",
+    "name": "기원자 상징 · 티모",
+    "pattern": "reroll",
     "targetLevel": 8,
-    "spikeLevel": 8,
-    "avgPlace": 3.69,
-    "games": 149,
-    "units": ["DA_18_Rakan", "DA_18_Diana", "DA_Fiddlesticks18", "DA_Sentinel18", "DA_18_Lillia", "DA_18_Morgana", "DA_18_Alune", "DA_Taric18"],
-    "carryId": "DA_18_Alune",
-    "threeStar": [],
-    "carryItems": ["DA_JeweledGauntlet", "DA_SpearOfShojin", "DA_ArchangelsStaff"],
-    "tankId": "DA_Sentinel18",
-    "tankItems": ["DA_GargoyleStoneplate", "DA_ProtectorsVow"],
+    "spikeLevel": 7,
+    "avgPlace": 4.23,
+    "games": 346,
+    "units": ["DA_18_Kobuko", "DA_18_Veigar", "DA_18_Alistar", "DA_18_LeBlanc", "DA_18_Teemo", "DA_18_Hecarim", "DA_Sentinel18", "DA_18_Morgana"],
+    "carryId": "DA_18_Teemo",
+    "threeStar": ["DA_18_Alistar", "DA_18_LeBlanc", "DA_18_Teemo"],
+    "carryItems": ["DA_JeweledGauntlet", "DA_SpearOfShojin", "DA_StrikersFlail"],
+    "tankId": "DA_18_Alistar",
+    "tankItems": ["DA_GargoyleStoneplate", "DA_WarmogsArmor"],
     "emblems": [
-      {"itemId": "DA_18_EmblemInvoker", "games": 149, "avgPlace": 3.69}
+      {"itemId": "DA_18_EmblemInvoker", "games": 346, "avgPlace": 4.23}
     ],
   },
   {
@@ -400,20 +400,20 @@ export const COMPS: readonly Comp[] = [
   },
   {
     "id": "da-18-masteryi-ad-8b472e75",
-    "name": "마스터 이 · 바이 · 요릭",
+    "name": "싸움꾼 상징 · 마스터 이",
     "pattern": "reroll",
     "targetLevel": 8,
     "spikeLevel": 7,
-    "avgPlace": 4.19,
-    "games": 75,
+    "avgPlace": 4.18,
+    "games": 78,
     "units": ["DA_18_Yorick", "DA_Gromp18_AP", "DA_KogMaw18_AD", "DA_18_MasterYi_AD", "DA_18_Rengar", "DA_Vi18", "DA_Nidalee18_AP", "DA_18_Sett"],
     "carryId": "DA_18_MasterYi_AD",
     "threeStar": ["DA_18_MasterYi_AD", "DA_18_Rengar", "DA_Vi18"],
     "carryItems": ["DA_EdgeOfNight", "DA_GuinsoosRageblade", "DA_Quicksilver"],
     "tankId": "DA_Vi18",
-    "tankItems": ["DA_GargoyleStoneplate", "DA_SpiritVisage"],
+    "tankItems": ["DA_GargoyleStoneplate", "DA_WarmogsArmor"],
     "emblems": [
-      {"itemId": "DA_18_EmblemBrawler", "games": 75, "avgPlace": 4.19}
+      {"itemId": "DA_18_EmblemBrawler", "games": 78, "avgPlace": 4.18}
     ],
   },
   {
@@ -1077,21 +1077,21 @@ export const COMPS: readonly Comp[] = [
     "tankItems": ["DA_ProtectorsVow", "DA_Evenshroud"],
   },
   {
-    "id": "da-18-azir-executioner",
-    "name": "처형자 상징 · 아지르",
+    "id": "da-18-karma-executioner",
+    "name": "처형자 상징 · 카르마",
     "pattern": "reroll",
     "targetLevel": 8,
     "spikeLevel": 7,
-    "avgPlace": 4.22,
-    "games": 113,
-    "units": ["DA_18_Veigar", "DA_18_Teemo", "DA_18_Azir", "DA_Fiddlesticks18", "DA_18_Rammus", "DA_18_Ezreal", "DA_18_Soraka", "DA_18_Zyra"],
-    "carryId": "DA_18_Azir",
-    "threeStar": ["DA_18_Azir", "DA_18_Rammus"],
-    "carryItems": ["DA_GuinsoosRageblade", "DA_HextechGunblade", "DA_RabadonsDeathcap"],
-    "tankId": "DA_18_Rammus",
+    "avgPlace": 4.39,
+    "games": 2692,
+    "units": ["DA_Karma18", "DA_18_Leona", "DA_18_Yorick", "DA_18_Kayle", "DA_18_LeBlanc", "DA_18_Sejuani", "DA_18_Yunara", "DA_18_Azir"],
+    "carryId": "DA_Karma18",
+    "threeStar": ["DA_Karma18", "DA_18_Leona", "DA_18_Yorick", "DA_18_LeBlanc", "DA_18_Sejuani", "DA_18_Yunara"],
+    "carryItems": ["DA_JeweledGauntlet", "DA_BlueBuff", "DA_RabadonsDeathcap"],
+    "tankId": "DA_18_Sejuani",
     "tankItems": ["DA_GargoyleStoneplate", "DA_WarmogsArmor"],
     "emblems": [
-      {"itemId": "DA_18_EmblemExecutioner", "games": 113, "avgPlace": 4.22}
+      {"itemId": "DA_18_EmblemExecutioner", "games": 2692, "avgPlace": 4.39}
     ],
   },
   {
@@ -1100,16 +1100,178 @@ export const COMPS: readonly Comp[] = [
     "pattern": "item-holder",
     "targetLevel": 8,
     "spikeLevel": 7,
-    "avgPlace": 6.39,
-    "games": 92,
-    "units": ["DA_18_Ornn", "DA_18_Xayah", "DA_18_Alistar", "DA_18_LeBlanc", "DA_Fiddlesticks18", "DA_18_Hecarim", "DA_18_Ezreal", "DA_18_Soraka"],
+    "avgPlace": 6.13,
+    "games": 359,
+    "units": ["DA_18_Ornn", "DA_18_Xayah", "DA_18_Alistar", "DA_18_LeBlanc", "DA_18_Hecarim", "DA_18_Aphelios", "DA_18_Ezreal", "DA_18_Lillia"],
     "carryId": "DA_18_Ezreal",
     "threeStar": [],
-    "carryItems": ["DA_SpearOfShojin", "DA_LastWhisper", "DA_InfinityEdge"],
-    "tankId": "DA_18_Hecarim",
+    "carryItems": ["DA_SpearOfShojin", "DA_InfinityEdge", "DA_LastWhisper"],
+    "tankId": "DA_18_Lillia",
+    "tankItems": ["DA_ProtectorsVow", "DA_Evenshroud"],
+    "emblems": [
+      {"itemId": "DA_18_EmblemElderwood", "games": 359, "avgPlace": 6.13}
+    ],
+  },
+  {
+    "id": "da-18-karma-rapidfire",
+    "name": "속사포 상징 · 카르마",
+    "pattern": "reroll",
+    "targetLevel": 8,
+    "spikeLevel": 7,
+    "avgPlace": 3.52,
+    "games": 55,
+    "units": ["DA_Karma18", "DA_18_Leona", "DA_18_Yorick", "DA_18_Kayle", "DA_18_LeBlanc", "DA_18_Sejuani", "DA_18_Yunara", "DA_18_Azir"],
+    "carryId": "DA_Karma18",
+    "threeStar": ["DA_Karma18", "DA_18_Leona", "DA_18_Yorick", "DA_18_LeBlanc", "DA_18_Sejuani", "DA_18_Yunara"],
+    "carryItems": ["DA_JeweledGauntlet", "DA_BlueBuff", "DA_RabadonsDeathcap"],
+    "tankId": "DA_18_Sejuani",
     "tankItems": ["DA_GargoyleStoneplate", "DA_WarmogsArmor"],
     "emblems": [
-      {"itemId": "DA_18_EmblemElderwood", "games": 92, "avgPlace": 6.39}
+      {"itemId": "DA_18_EmblemRapidfire", "games": 55, "avgPlace": 3.52}
+    ],
+  },
+  {
+    "id": "da-18-veigar-blackthorn",
+    "name": "검은 가시 상징 · 베이가",
+    "pattern": "reroll",
+    "targetLevel": 8,
+    "spikeLevel": 7,
+    "avgPlace": 3.93,
+    "games": 75,
+    "units": ["DA_18_Ornn", "DA_18_RekSai", "DA_18_Veigar", "DA_18_Alistar", "DA_18_LeBlanc", "DA_18_Cassiopeia", "DA_Fiddlesticks18", "DA_18_Malphite"],
+    "carryId": "DA_18_Veigar",
+    "threeStar": ["DA_18_Ornn", "DA_18_RekSai", "DA_18_Veigar", "DA_18_Alistar", "DA_18_LeBlanc"],
+    "carryItems": ["DA_JeweledGauntlet", "DA_BlueBuff", "DA_HextechGunblade"],
+    "tankId": "DA_18_Ornn",
+    "tankItems": ["DA_GargoyleStoneplate", "DA_WarmogsArmor"],
+    "emblems": [
+      {"itemId": "DA_18_EmblemBlackthorn", "games": 75, "avgPlace": 3.93}
+    ],
+  },
+  {
+    "id": "da-18-cassiopeia-defender",
+    "name": "엄호대 상징 · 카시오페아",
+    "pattern": "reroll",
+    "targetLevel": 8,
+    "spikeLevel": 7,
+    "avgPlace": 4.38,
+    "games": 351,
+    "units": ["DA_18_Ornn", "DA_18_Shen", "DA_18_Cassiopeia", "DA_Fiddlesticks18", "DA_18_Rammus", "DA_18_Rengar", "DA_18_Lillia", "DA_18_Soraka"],
+    "carryId": "DA_18_Cassiopeia",
+    "threeStar": ["DA_18_Cassiopeia", "DA_18_Rammus"],
+    "carryItems": ["DA_HextechGunblade", "DA_ArchangelsStaff", "DA_SpearOfShojin"],
+    "tankId": "DA_18_Rammus",
+    "tankItems": ["DA_GargoyleStoneplate", "DA_WarmogsArmor"],
+    "emblems": [
+      {"itemId": "DA_18_EmblemDefender", "games": 351, "avgPlace": 4.38}
+    ],
+  },
+  {
+    "id": "da-18-aphelios-fae",
+    "name": "요정 상징 · 아펠리오스",
+    "pattern": "item-holder",
+    "targetLevel": 8,
+    "spikeLevel": 7,
+    "avgPlace": 4.08,
+    "games": 237,
+    "units": ["DA_18_Leona", "DA_18_Rakan", "DA_18_Xayah", "DA_18_Kayle", "DA_18_Sejuani", "DA_18_Diana", "DA_18_Aphelios", "DA_18_Lillia"],
+    "carryId": "DA_18_Aphelios",
+    "threeStar": [],
+    "carryItems": ["DA_GuinsoosRageblade", "DA_InfinityEdge", "DA_KrakensFury"],
+    "tankId": "DA_18_Lillia",
+    "tankItems": ["DA_ProtectorsVow", "DA_Evenshroud"],
+    "emblems": [
+      {"itemId": "DA_18_EmblemFae", "games": 237, "avgPlace": 4.08}
+    ],
+  },
+  {
+    "id": "da-18-zyra-juggernaut",
+    "name": "전쟁기계 상징 · 자이라",
+    "pattern": "item-holder",
+    "targetLevel": 8,
+    "spikeLevel": 7,
+    "avgPlace": 4.73,
+    "games": 37,
+    "units": ["DA_18_Rakan", "DA_18_Yorick", "DA_Scuttlecrab18", "DA_Vi18", "DA_Amumu18", "DA_Nidalee18_AP", "DA_18_Zyra", "DA_18_Ivern"],
+    "carryId": "DA_18_Zyra",
+    "threeStar": [],
+    "carryItems": ["DA_ArchangelsStaff", "DA_HextechGunblade", "DA_SpearOfShojin"],
+    "tankId": "DA_Amumu18",
+    "tankItems": ["DA_GargoyleStoneplate", "DA_WarmogsArmor"],
+    "emblems": [
+      {"itemId": "DA_18_EmblemJuggernaut", "games": 37, "avgPlace": 4.73}
+    ],
+  },
+  {
+    "id": "da-18-teemo-sprykin",
+    "name": "날렵이 상징 · 티모",
+    "pattern": "reroll",
+    "targetLevel": 8,
+    "spikeLevel": 7,
+    "avgPlace": 4.88,
+    "games": 33,
+    "units": ["DA_18_Kobuko", "DA_18_Veigar", "DA_18_Alistar", "DA_18_LeBlanc", "DA_18_Teemo", "DA_18_Hecarim", "DA_Sentinel18", "DA_18_Morgana"],
+    "carryId": "DA_18_Teemo",
+    "threeStar": ["DA_18_Alistar", "DA_18_LeBlanc", "DA_18_Teemo"],
+    "carryItems": ["DA_JeweledGauntlet", "DA_SpearOfShojin", "DA_StrikersFlail"],
+    "tankId": "DA_18_Alistar",
+    "tankItems": ["DA_GargoyleStoneplate", "DA_WarmogsArmor"],
+    "emblems": [
+      {"itemId": "DA_18_EmblemSprykin", "games": 33, "avgPlace": 4.88}
+    ],
+  },
+  {
+    "id": "da-18-akali-inferno",
+    "name": "지옥불 상징 · 아칼리",
+    "pattern": "reroll",
+    "targetLevel": 8,
+    "spikeLevel": 7,
+    "avgPlace": 4,
+    "games": 14,
+    "units": ["DA_18_Akali_AD", "DA_18_Camille", "DA_18_Leona", "DA_18_Ornn", "DA_18_Varus", "DA_18_Kayle", "DA_18_Sejuani", "DA_Amumu18"],
+    "carryId": "DA_18_Akali_AD",
+    "threeStar": ["DA_18_Akali_AD", "DA_18_Camille", "DA_18_Leona", "DA_18_Ornn", "DA_18_Varus"],
+    "carryItems": ["DA_EdgeOfNight", "DA_HandOfJustice", "DA_InfinityEdge"],
+    "tankId": "DA_18_Ornn",
+    "tankItems": ["DA_GargoyleStoneplate", "DA_WarmogsArmor"],
+    "emblems": [
+      {"itemId": "DA_18_EmblemInferno", "games": 14, "avgPlace": 4}
+    ],
+  },
+  {
+    "id": "da-18-amumu-primal",
+    "name": "원시 상징 · 아무무",
+    "pattern": "item-holder",
+    "targetLevel": 8,
+    "spikeLevel": 7,
+    "avgPlace": 3.95,
+    "games": 9,
+    "units": ["DA_18_Rakan", "DA_Vi18", "DA_Amumu18", "DA_Nidalee18_AP", "DA_18_Sivir", "DA_18_Ashe", "DA_18_Maokai", "DA_Taric18"],
+    "carryId": "DA_Amumu18",
+    "threeStar": [],
+    "carryItems": ["DA_GargoyleStoneplate", "DA_WarmogsArmor", "DA_SpiritVisage"],
+    "tankId": "DA_18_Maokai",
+    "tankItems": ["DA_GargoyleStoneplate", "DA_WarmogsArmor"],
+    "emblems": [
+      {"itemId": "DA_18_EmblemPrimal", "games": 9, "avgPlace": 3.95}
+    ],
+  },
+  {
+    "id": "da-18-amumu-hunter",
+    "name": "사냥꾼 상징 · 아무무",
+    "pattern": "item-holder",
+    "targetLevel": 8,
+    "spikeLevel": 7,
+    "avgPlace": 3.93,
+    "games": 8,
+    "units": ["DA_18_Rakan", "DA_18_Tristana", "DA_Vi18", "DA_Amumu18", "DA_18_Sivir", "DA_18_Ashe", "DA_18_Maokai", "DA_Taric18"],
+    "carryId": "DA_Amumu18",
+    "threeStar": [],
+    "carryItems": ["DA_GargoyleStoneplate", "DA_WarmogsArmor", "DA_SpiritVisage"],
+    "tankId": "DA_18_Maokai",
+    "tankItems": ["DA_GargoyleStoneplate", "DA_WarmogsArmor"],
+    "emblems": [
+      {"itemId": "DA_18_EmblemHunter", "games": 8, "avgPlace": 3.93}
     ],
   }
 ];
