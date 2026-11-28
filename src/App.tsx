@@ -40,6 +40,7 @@ export function App() {
   const [armed, setArmed] = useState<string | null>(null);
   const [seq, setSeq] = useState(0);
   const [built, setBuilt] = useState<Built | null>(null);
+  const [picked, setPicked] = useState<string | null>(null);
 
   const placed = useMemo(() => new Set(held(draft).map((unit) => unit.championId)), [draft]);
 
@@ -104,8 +105,11 @@ export function App() {
     const ownedUnits = held(draft);
     const boardCount = draft.board.filter((unit) => unit !== null).length;
     const ranked = rankComps({ units: ownedUnits, items: draft.items, stage: draft.stage, boardCount }).slice(0, 10);
+    setPicked(ranked[0]?.comp.id ?? null);
     setBuilt({ ranked, ownedUnits, ownedIds: ownedUnits.map((unit) => unit.championId), boardCount, items: { ...draft.items } });
   }
+
+  const selected = built?.ranked.find((row) => row.comp.id === picked) ?? built?.ranked[0] ?? null;
 
   return (
     <div className="shell">
@@ -178,20 +182,34 @@ export function App() {
         </button>
       </div>
 
-      {built && (
+      {built && selected && (
         <section className="results" aria-label="추천 조합">
           <h2>추천 조합</h2>
-          {built.ranked.map((row) => (
-            <section key={row.comp.id} className="panel deck-panel">
-              <DeckView
-                comp={row.comp}
-                ownedIds={built.ownedIds}
-                ownedUnits={built.ownedUnits}
-                boardCount={built.boardCount}
-                itemCounts={built.items}
-              />
-            </section>
-          ))}
+          <div className="comp-names" role="listbox" aria-label="상위 10개 조합">
+            {built.ranked.map((row, index) => (
+              <button
+                key={row.comp.id}
+                type="button"
+                role="option"
+                className={row.comp.id === selected.comp.id ? "comp-name is-on" : "comp-name"}
+                aria-selected={row.comp.id === selected.comp.id}
+                onClick={() => setPicked(row.comp.id)}
+              >
+                <span className="comp-rank">{index + 1}</span>
+                {row.comp.name}
+                <small>{row.comp.avgPlace.toFixed(2)}</small>
+              </button>
+            ))}
+          </div>
+          <section className="panel deck-panel">
+            <DeckView
+              comp={selected.comp}
+              ownedIds={built.ownedIds}
+              ownedUnits={built.ownedUnits}
+              boardCount={built.boardCount}
+              itemCounts={built.items}
+            />
+          </section>
         </section>
       )}
 

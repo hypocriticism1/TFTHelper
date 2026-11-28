@@ -2,6 +2,7 @@ import { champion } from "../data/catalog.ts";
 import { COMPS } from "../data/comps.ts";
 import { THREE_STAR, TWO_STAR, copiesAtStar, levelFromBoard, rollStats, withinRollLimit } from "../data/shop.ts";
 import type { Comp, StageId, Star } from "../data/types.ts";
+import { buildRoute } from "./plan.ts";
 
 export type HeldUnit = {
   championId: string;
@@ -36,6 +37,8 @@ const EARLY_UNIT = 28;
 const REROLL_CORE = 24;
 /** A board unit on a value comp. Small, because it can be sold. */
 const SOLD_UNIT = 4;
+/** An owned unit that the 2-1 or 3-2 path already fields. Skipped when that unit is already an early high-cost bonus. */
+const EARLY_PATH = 14;
 /** A completed carry item on a reroll comp. Secondary to the cores you already own. */
 const REROLL_ITEM = 8;
 /** An emblem from a spat row. Larger than three completed items, so that line comes up. */
@@ -128,7 +131,7 @@ export function scoreComp(comp: Comp, roster: Roster): Breakdown {
   const early = earlyBonus(comp, held, roster.stage);
   if (comp.pattern === "reroll") {
     const cores = comp.threeStar.length > 0 ? comp.threeStar : [comp.carryId];
-    let unit = early;
+    let unit = early + pathBonus(comp, held, roster.stage);
     for (const id of cores) {
       const owned = held.get(id);
       if (!owned) continue;
@@ -144,11 +147,27 @@ export function scoreComp(comp: Comp, roster: Roster): Breakdown {
   for (const id of comp.carryItems) {
     if (owns(roster.items, id)) item += COMPLETED_ITEM;
   }
-  let unit = early;
+  let unit = early + pathBonus(comp, held, roster.stage);
   for (const id of comp.units) {
     if (held.has(id)) unit += SOLD_UNIT;
   }
   return { unit, item, emblem, total: unit + item + emblem };
+}
+
+/** Units the 2-1 and 3-2 path fields from the board the user already has. */
+function pathBonus(comp: Comp, held: ReadonlyMap<string, HeldUnit>, stage: StageId): number {
+  if (held.size === 0) return 0;
+  const early = new Set<string>();
+  for (const step of buildRoute(comp, [...held.keys()])) {
+    if (step.stage !== "2-1" && step.stage !== "3-2") continue;
+    for (const unit of step.units) early.add(unit.championId);
+  }
+  let bonus = 0;
+  for (const id of early) {
+    if (!held.has(id) || earlyHighCost(stage, champion(id).cost)) continue;
+    bonus += EARLY_PATH;
+  }
+  return bonus;
 }
 
 function earlyBonus(comp: Comp, held: ReadonlyMap<string, HeldUnit>, stage: StageId): number {

@@ -68,6 +68,27 @@ for (const comp of COMPS) {
     }
   }
 
+  const route = buildRoute(comp, []);
+  for (const stageName of ["2-1", "3-2"] as const) {
+    const step = route.find((row) => row.stage === stageName);
+    if (!step) throw new Error(`${comp.id} ${stageName} missing`);
+    assert(step.units.length >= 3, `${comp.id} ${stageName} has ${step.units.length}`);
+    assert(step.units.some((unit) => isTankUnit(unit.championId)), `${comp.id} ${stageName} tank`);
+    assert(step.units.filter((unit) => unit.temporary).length <= 3, `${comp.id} ${stageName} temps`);
+    assert(new Set(step.units.map((unit) => unit.championId)).size === step.units.length, `${comp.id} ${stageName} duplicate`);
+  }
+  const opening = route[0];
+  const damage = opening?.units.find((unit) => unit.role === "holder");
+  if (comp.pattern === "item-holder" && damage && opening) {
+    assert(opening.items.some((row) => row.championId === damage.championId && row.itemIds.length === 3), `${comp.id} 2-1 items`);
+    assert(opening.units.some((unit) => unit.championId !== damage.championId && isTankUnit(unit.championId)), `${comp.id} 2-1 tank beside the holder`);
+    assert(!comp.units.includes(damage.championId), `${comp.id} opening holder is a final unit`);
+  }
+  if (comp.pattern === "reroll") {
+    assert(route.every((step) => step.units.every((unit) => unit.role !== "holder")), `${comp.name} reroll holder`);
+    assert(route.every((step) => step.items.every((row) => row.championId === comp.carryId)), `${comp.name} items left the carry`);
+  }
+
   if (UNIT_ITEMS[comp.carryId]) {
     const fallback = fallbackItems(comp.carryId, comp.carryItems, 3);
     assert(fallback.length > 0 && fallback.length <= 3, `${comp.name} fallback`);
@@ -157,6 +178,17 @@ if (draven) {
   assert(mixed[0]?.comp.carryItems.includes("DA_JeweledGauntlet"), `completed item lost to ${mixed[0]?.comp.name}`);
   const ranked = rankComps({ units: [{ championId: draven.carryId, stars: 1 }], items: {}, stage: "2-1", boardCount: 1 });
   assert(ranked[0]?.comp.units.includes(draven.carryId), `early draven landed on ${ranked[0]?.comp.name}`);
+  const opening = buildRoute(draven, [])[0];
+  assert(opening && opening.units.length >= 3, `draven 2-1 ${opening?.units.length}`);
+  assert(opening.units.some((unit) => unit.role === "holder" && champion(unit.championId).cost <= 2), "draven 2-1 holder can be played");
+  assert(opening.units.some((unit) => isTankUnit(unit.championId) && unit.role !== "holder"), "draven 2-1 tank");
+  const varusRoster = { units: [{ championId: "DA_18_Varus", stars: 1 as const }], items: {}, stage: "2-1" as const, boardCount: 1 };
+  const withVarus = scoreComp(draven, varusRoster);
+  assert(withVarus.unit > scoreComp(draven, { units: [], items: {}, stage: "2-1", boardCount: 0 }).unit, "owned early holder raises draven");
+  const varusRanked = rankComps(varusRoster);
+  const dravenRow = varusRanked.find((row) => row.comp.id === draven.id);
+  const cold = varusRanked.find((row) => !buildRoute(row.comp, ["DA_18_Varus"]).some((step) => (step.stage === "2-1" || step.stage === "3-2") && step.units.some((unit) => unit.championId === "DA_18_Varus")));
+  assert(cold && dravenRow && dravenRow.breakdown.total > cold.breakdown.total, `varus path ${dravenRow?.breakdown.total} vs ${cold?.comp.name} ${cold?.breakdown.total}`);
 }
 
 const faeBoard = COMPS.find((comp) => comp.id === "da-18-xayah-78bc7b49");

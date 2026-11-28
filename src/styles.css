@@ -229,6 +229,22 @@ a { color: var(--gold); }
 .build-action button { font-weight: 700; }
 .results { display: flex; flex-direction: column; gap: 16px; }
 .results > h2 { margin: 0; }
+.comp-names { display: flex; flex-wrap: wrap; gap: 8px; }
+.comp-name {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  border: 1px solid var(--line);
+  background: #121916;
+  color: var(--ink);
+  border-radius: 999px;
+  padding: 6px 12px;
+  cursor: pointer;
+  text-align: left;
+}
+.comp-name.is-on { border-color: var(--gold); background: #2a2418; color: var(--gold); }
+.comp-name small { color: var(--muted); font-size: 12px; }
+.comp-name.is-on small { color: var(--gold); }
 .row-actions button, .level-picks button { padding: 6px 10px; }
 .level-picks button.is-on, .comp-card.is-on { border-color: var(--gold); background: #2a2418; }
 

@@ -1,5 +1,5 @@
 import { CHAMPIONS, champion } from "../data/catalog.ts";
-import { HOLDERS, TRAIT_SIDE, type HolderCandidate } from "../data/snapshot.ts";
+import { HOLDERS, TRAIT_SIDE, UNIT_ITEMS, type HolderCandidate, type ItemStat } from "../data/snapshot.ts";
 import type { Comp, Star } from "../data/types.ts";
 
 export type UnitRole = "carry" | "holder" | "tank" | "core" | "front" | "unit";
@@ -102,9 +102,9 @@ function keepScore(comp: Comp, id: string, owned: ReadonlySet<string>, carryRead
   return score;
 }
 
-function roleFor(comp: Comp, id: string, holderId: string | null, frontId: string | null): UnitRole {
+function roleFor(comp: Comp, id: string, holderIds: ReadonlySet<string>, frontId: string | null): UnitRole {
   if (id === comp.carryId) return "carry";
-  if (id === holderId) return "holder";
+  if (holderIds.has(id)) return "holder";
   if (id === comp.tankId || (isTankUnit(id) && comp.units.includes(id))) return "tank";
   if (comp.threeStar.includes(id)) return "core";
   if (id === frontId) return "front";
@@ -123,17 +123,85 @@ function starsFor(comp: Comp, id: string, level: number, temporary: boolean): St
   return 1;
 }
 
+/** 2-1 stays near three units. 3-2 should not be a pair of bodies. */
+const EARLY_TARGET: Readonly<Record<string, number>> = { "2-1": 3, "3-2": 4 };
+const MAX_TEMPS = 3;
+
+/**
+ * Item holders already stored for this comp, or the same rule applied to the unit item table:
+ * a 1–3 cost unit who is not on the final board, shares a trait, and has all three carry items
+ * inside the stored ranks.
+ */
+function evidenceHolders(comp: Comp): HolderCandidate[] {
+  if (comp.pattern !== "item-holder") return [];
+  const stored = HOLDERS[comp.id];
+  if (stored && stored.length > 0) return [...stored];
+  const found: HolderCandidate[] = [];
+  for (const [id, rows] of Object.entries(UNIT_ITEMS)) {
+    if (comp.units.includes(id) || !CHAMPIONS.some((unit) => unit.id === id)) continue;
+    const unit = champion(id);
+    if (unit.cost > 3) continue;
+    const hits: ItemStat[] = [];
+    for (const itemId of comp.carryItems) {
+      const row = rows.find((stat) => stat.itemId === itemId && stat.rank <= 12 && stat.count >= 800);
+      if (!row) break;
+      hits.push(row);
+    }
+    if (hits.length !== comp.carryItems.length) continue;
+    const traitShare = sharedTraits(comp, id);
+    if (traitShare <= 0) continue;
+    found.push({
+      championId: id,
+      traitShare,
+      worstRank: Math.max(...hits.map((row) => row.rank)),
+      minCount: Math.min(...hits.map((row) => row.count)),
+      cost: unit.cost,
+      page: `https://tactics.tools/units/${id}`,
+      items: hits,
+    });
+  }
+  return found;
+}
+
+/** A unit whose item table shows at least two of the three carry items. Used only to keep 2-1 from stopping at a pair. */
+function partialFillers(comp: Comp, holders: readonly HolderCandidate[]): { championId: string; hits: number; traitShare: number }[] {
+  const taken = new Set(holders.map((holder) => holder.championId));
+  const found: { championId: string; hits: number; traitShare: number }[] = [];
+  for (const [id, rows] of Object.entries(UNIT_ITEMS)) {
+    if (taken.has(id) || comp.units.includes(id) || !CHAMPIONS.some((unit) => unit.id === id)) continue;
+    if (champion(id).cost > 3) continue;
+    const traitShare = sharedTraits(comp, id);
+    if (traitShare <= 0) continue;
+    const hits = comp.carryItems.filter((itemId) => rows.some((stat) => stat.itemId === itemId && stat.rank <= 12 && stat.count >= 800)).length;
+    if (hits < 2) continue;
+    found.push({ championId: id, hits, traitShare });
+  }
+  return found;
+}
+
+/** The holder who can actually be fielded at this level. A 3-cost row waits until 3-2. */
+function activeHolder(comp: Comp, owned: ReadonlySet<string>, level: number, holders: readonly HolderCandidate[]): HolderCandidate | null {
+  const preferred = pickHolder(comp, owned);
+  if (preferred && canPlay(preferred.championId, level, owned)) return preferred;
+  const playable = holders.filter((holder) => canPlay(holder.championId, level, owned));
+  const ownedHits = playable.filter((holder) => owned.has(holder.championId)).slice().sort(holderSort);
+  if (ownedHits[0]) return ownedHits[0];
+  return playable.slice().sort(holderSort)[0] ?? null;
+}
+
 export function buildRoute(comp: Comp, ownedIds: readonly string[]): StageStep[] {
   const owned = new Set(ownedIds);
-  const holder = pickHolder(comp, owned);
-  const holderId = holder?.championId ?? null;
-  const frontId = pickFrontTemp(comp, owned, new Set(holderId ? [holderId] : []));
+  const holders = evidenceHolders(comp);
+  const frontId = pickFrontTemp(comp, owned, new Set(holders.map((holder) => holder.championId)));
   const steps: StageStep[] = [];
   let previousTemps: string[] = [];
 
   for (const column of STAGES) {
     const carryReady = comp.pattern === "reroll" ? true : canPlay(comp.carryId, column.level, owned);
-    const holderOn = holderId !== null && !carryReady && canPlay(holderId, column.level, owned);
+    const active = carryReady ? null : activeHolder(comp, owned, column.level, holders);
+    const holderId = active?.championId ?? null;
+    const holderOn = holderId !== null;
+    const holderIds = new Set(holderOn ? holders.map((holder) => holder.championId) : []);
     const ids: string[] = [];
     if (holderOn && holderId) ids.push(holderId);
     const pool = comp.units.filter((id) => {
@@ -145,9 +213,30 @@ export function buildRoute(comp: Comp, ownedIds: readonly string[]): StageStep[]
     for (const id of pool) {
       if (!ids.includes(id)) ids.push(id);
     }
-    const tempCount = () => ids.filter((id) => id === holderId || id === frontId).length;
-    if (frontId && !ids.some((id) => isTankUnit(id)) && canPlay(frontId, column.level, owned) && tempCount() < 3 && !ids.includes(frontId)) {
+    const offBoard = () => ids.filter((id) => !comp.units.includes(id)).length;
+    const separateTank = () => ids.some((id) => id !== holderId && isTankUnit(id));
+    if (frontId && !separateTank() && canPlay(frontId, column.level, owned) && offBoard() < MAX_TEMPS && !ids.includes(frontId)) {
       ids.push(frontId);
+    }
+    const target = EARLY_TARGET[column.stage] ?? 0;
+    if (target > ids.length) {
+      const extras = holders
+        .filter((holder) => holder.championId !== holderId && canPlay(holder.championId, column.level, owned))
+        .slice()
+        .sort((a, b) => Number(owned.has(b.championId)) - Number(owned.has(a.championId)) || holderSort(a, b));
+      for (const extra of extras) {
+        if (ids.length >= target || offBoard() >= MAX_TEMPS) break;
+        if (!ids.includes(extra.championId)) ids.push(extra.championId);
+      }
+    }
+    if ((column.stage === "2-1" || column.stage === "3-2") && ids.length < 3) {
+      const fillers = partialFillers(comp, holders)
+        .filter((row) => canPlay(row.championId, column.level, owned) && !ids.includes(row.championId))
+        .sort((a, b) => Number(owned.has(b.championId)) - Number(owned.has(a.championId)) || b.hits - a.hits || b.traitShare - a.traitShare || champion(a.championId).cost - champion(b.championId).cost || a.championId.localeCompare(b.championId));
+      for (const filler of fillers) {
+        if (ids.length >= 3 || offBoard() >= MAX_TEMPS) break;
+        ids.push(filler.championId);
+      }
     }
     while (ids.length > column.slots) {
       let drop = -1;
@@ -175,8 +264,8 @@ export function buildRoute(comp: Comp, ownedIds: readonly string[]): StageStep[]
       stage: column.stage,
       level: column.level,
       units: ids.map((id) => {
-        const temporary = (id === holderId && holderOn) || id === frontId;
-        return { championId: id, stars: starsFor(comp, id, column.level, temporary && !comp.units.includes(id)), temporary: temporary && !comp.units.includes(id), role: roleFor(comp, id, holderOn ? holderId : null, frontId) };
+        const temporary = !comp.units.includes(id);
+        return { championId: id, stars: starsFor(comp, id, column.level, temporary), temporary, role: roleFor(comp, id, holderIds, frontId) };
       }),
       items,
       sells,
