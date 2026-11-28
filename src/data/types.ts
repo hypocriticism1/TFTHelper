@@ -38,7 +38,8 @@ export type EmblemDef = {
   icon: string;
   games: number;
   avgPlace: number;
-  compId: string;
+  /** Emblem-tab board for this emblem. Absent when that tab had no such board. */
+  compId?: string;
 };
 
 export type Comp = {
@@ -55,7 +56,7 @@ export type Comp = {
   carryItems: readonly string[];
   tankId: string;
   tankItems: readonly string[];
-  /** Spat-board rows from the team-comp feed. Present only when that page listed the emblem. */
+  /** Emblem-tab board from the team-comp page. Present only on that specialized deck. */
   emblems?: readonly EmblemLine[];
 };
 

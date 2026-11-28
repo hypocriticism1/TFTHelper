@@ -4,7 +4,7 @@
 
 추천은 2026-11-28 (KST)에 읽은 [tactics.tools 팀 구성](https://tactics.tools/team-compositions) 스냅샷입니다. 이 로비의 승률이 아니고, 진행 중인 게임을 읽지 않습니다. 골드, 경험치, 상점 확률, 골드 효율은 점수에 넣지 않습니다.
 
-기물 초상화와 아이템 아이콘은 Community Dragon의 세트 18 이미지입니다.
+기물 초상화와 아이템 아이콘은 Community Dragon의 세트 18 이미지입니다. 상징을 올릴 기물은 같은 날 읽은 [tactics.tools 아이템 표](https://tactics.tools/items/)입니다. 상징 덱은 그 팀 구성 페이지의 상징 탭이며, 특성만 적힌 일반 덱은 아닙니다.
 
 ## 실행
 

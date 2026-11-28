@@ -1,6 +1,7 @@
 import { champion } from "../data/catalog.ts";
 import { COMPS, META_SOURCE } from "../data/comps.ts";
 import { EMBLEMS } from "../data/emblems.ts";
+import { EMBLEM_HOLDER_SOURCE, emblemHolder } from "../data/emblemHolders.ts";
 import { HOLDERS, UNIT_ITEMS } from "../data/snapshot.ts";
 import { HALF_THREE, HALF_TWO, SHOP_ODDS, catalogAgreesWithPool, deckRoll, formatRollCount, levelFromBoard, rollStats } from "../data/shop.ts";
 import { balanceReport, scoreBoard } from "./balance.ts";
@@ -17,7 +18,18 @@ assert(new Set(COMPS.map((comp) => comp.id)).size === COMPS.length, "duplicate c
 assert(META_SOURCE.readOn === "2026-11-28", "read date");
 assert(META_SOURCE.url === "https://tactics.tools/team-compositions", "source url");
 assert(EMBLEMS.length >= 8, "emblem lines");
-assert(EMBLEMS.every((emblem) => COMPS.some((comp) => comp.id === emblem.compId)), "emblem points at a real comp");
+assert(
+  EMBLEMS.every((emblem) => !emblem.compId || COMPS.some((comp) => comp.id === emblem.compId)),
+  "emblem points at a real comp",
+);
+assert(EMBLEM_HOLDER_SOURCE.readOn === "2026-11-28", "emblem holder read date");
+assert(emblemHolder("DA_18_EmblemLunar")?.unitId === "DA_18_Morgana", "lunar emblem holder");
+assert(emblemHolder("DA_18_EmblemVanguard")?.unitId === "DA_18_Lillia", "vanguard emblem holder");
+assert(emblemHolder("DA_18_EmblemMissing") === null, "missing emblem holder is not guessed");
+for (const emblem of EMBLEMS) {
+  const holder = emblemHolder(emblem.id);
+  assert(holder && champion(holder.unitId).name.length > 0, `${emblem.name} holder`);
+}
 
 const expectedHolder: Record<string, string> = {
   "da-18-alune": "DA_Karma18",
@@ -208,7 +220,8 @@ if (draven) {
 }
 
 const faeBoard = COMPS.find((comp) => comp.id === "da-18-xayah-78bc7b49");
-assert(faeBoard?.pattern === "reroll" && faeBoard.carryId === "DA_18_Xayah", "fae spat board is the xayah reroll");
+assert(faeBoard?.pattern === "reroll" && faeBoard.carryId === "DA_18_Xayah", "xayah reroll still exists");
+assert(!faeBoard?.emblems?.some((line) => line.itemId === "DA_18_EmblemFae"), "fae emblem is not the generic xayah board");
 const faeOnly = rankComps({ units: [], items: { DA_18_EmblemFae: 1 }, stage: "4-1", boardCount: 0 });
 assert(faeOnly[0]?.comp.pattern === "item-holder", `fae emblem alone picked ${faeOnly[0]?.comp.name}`);
 assert(faeOnly[0]?.comp.carryId !== "DA_18_Xayah", "fae emblem selected a xayah reroll");
@@ -272,18 +285,27 @@ if (elderwood && draven) {
 }
 
 const executioner = EMBLEMS.find((emblem) => emblem.id === "DA_18_EmblemExecutioner");
-assert(executioner, "executioner emblem");
-if (executioner) {
+assert(executioner?.compId, "executioner emblem");
+if (executioner?.compId) {
+  const line = COMPS.find((comp) => comp.id === executioner.compId);
+  assert(line?.pattern === "reroll" && line.carryId === "DA_18_Azir", "executioner line is the azir spat board");
   const alone = rankComps({ units: [], items: { [executioner.id]: 1 }, stage: "4-1", boardCount: 0 });
-  assert(alone[0]?.comp.id !== executioner.compId, `executioner emblem opened ${alone[0]?.comp.name} with no karma`);
+  assert(alone[0]?.comp.id !== executioner.compId, `executioner emblem opened ${alone[0]?.comp.name} with no azir`);
   assert(alone[0]?.comp.pattern === "item-holder", `executioner emblem with no core picked ${alone[0]?.comp.name}`);
-  const owned = rankComps({
+  const karmaOnly = rankComps({
     units: [{ championId: "DA_Karma18", stars: 2 }],
     items: { [executioner.id]: 1 },
     stage: "4-1",
     boardCount: 7,
   });
-  assert(owned[0]?.comp.id === executioner.compId, `owned karma plus emblem picked ${owned[0]?.comp.name}`);
+  assert(karmaOnly[0]?.comp.id !== executioner.compId, `karma without azir opened ${karmaOnly[0]?.comp.name}`);
+  const owned = rankComps({
+    units: [{ championId: "DA_18_Azir", stars: 2 }],
+    items: { [executioner.id]: 1 },
+    stage: "4-1",
+    boardCount: 7,
+  });
+  assert(owned[0]?.comp.id === executioner.compId, `owned azir plus emblem picked ${owned[0]?.comp.name}`);
 }
 
 const slayer = EMBLEMS.find((emblem) => emblem.id === "DA_18_EmblemSlayer");

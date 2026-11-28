@@ -1,5 +1,7 @@
 import type { ReactNode } from "react";
 import { champion, itemOf, traitOf } from "../data/catalog.ts";
+import { EMBLEMS } from "../data/emblems.ts";
+import { EMBLEM_HOLDER_SOURCE, emblemHolder } from "../data/emblemHolders.ts";
 import { deckRoll, formatRollCount } from "../data/shop.ts";
 import { COMP_ARTIFACTS } from "../data/snapshot.ts";
 import type { Comp, Star } from "../data/types.ts";
@@ -36,6 +38,7 @@ export function DeckView({
   const advice = itemAdvice(comp, itemCounts, pickHolder(comp, new Set(ownedIds))?.championId ?? null);
   const useless = [...advice.spareComponents, ...advice.spareCompleted];
   const board = scoreBoard(comp);
+  const heldEmblems = EMBLEMS.filter((emblem) => (itemCounts[emblem.id] ?? 0) > 0);
 
   return (
     <div className="deck">
@@ -54,6 +57,34 @@ export function DeckView({
 
       <h4>필요 아이템</h4>
       <ItemStrip ids={[...comp.carryItems, ...comp.tankItems, ...neededArtifacts.map((row) => row.itemId)]} />
+      {heldEmblems.length > 0 && (
+        <>
+          <h4>상징을 올릴 기물</h4>
+          <ul className="emblem-holders">
+            {heldEmblems.map((emblem) => {
+              const holder = emblemHolder(emblem.id);
+              if (!holder) return <li key={emblem.id}>이 상징을 올릴 기물을 이 표에서 찾지 못했습니다.</li>;
+              const unit = champion(holder.unitId);
+              return (
+                <li key={emblem.id}>
+                  <Portrait src={emblem.icon} alt={emblem.name} />
+                  <span>
+                    {emblem.name} → {unit.name}
+                  </span>
+                  <Portrait src={unit.icon} alt={unit.name} />
+                </li>
+              );
+            })}
+          </ul>
+          <p className="muted">
+            <a href={EMBLEM_HOLDER_SOURCE.page} target="_blank" rel="noreferrer">
+              {EMBLEM_HOLDER_SOURCE.name} 아이템 표
+            </a>
+            {" · "}
+            {EMBLEM_HOLDER_SOURCE.readOn} ({EMBLEM_HOLDER_SOURCE.zone})
+          </p>
+        </>
+      )}
 
       <h4>안 쓰는 아이템</h4>
       {useless.length === 0 ? <p>없음</p> : <ItemStrip ids={useless} />}
