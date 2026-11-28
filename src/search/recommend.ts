@@ -95,13 +95,27 @@ function halfRerolls(comp: Comp, roster: Roster, target: number): number | null 
 }
 
 /**
- * A reroll stays closed unless its carry reaches a 50% chance of 3-star in ROLL_LIMIT rerolls.
- * The level is the number of units on the board. Zero copies stay over that line, so an emblem cannot open them.
- * A finished 3-star is not required when the owned copies already land on the line.
+ * Level where that cost is usually rolled to 3-star.
+ * 1-cost is level 5 (stage 3), 2-cost is level 6, 3-cost is level 7.
+ */
+const REROLL_FINISH_LEVEL: Readonly<Record<number, number>> = { 1: 5, 2: 6, 3: 7 };
+
+/**
+ * A reroll stays closed when the carry is not owned.
+ * Before its finish level, and on stage 2-1, one copy is enough. A 1-star counts.
+ * From the finish level on, one 2-star (3 copies) is enough. Two 2-stars are not required.
+ * The number under the unit is still the 50% reroll count at the current board size.
  */
 export function rerollClosed(comp: Comp, roster: Roster): boolean {
   if (comp.pattern !== "reroll") return false;
-  return !withinRollLimit(halfRerolls(comp, roster, THREE_STAR));
+  const copies = copiesOf(comp.carryId, roster);
+  if (copies <= 0) return true;
+  if (copies >= THREE_STAR) return false;
+  const cost = champion(comp.carryId).cost;
+  const finish = REROLL_FINISH_LEVEL[cost] ?? 7;
+  const beforeFinish = roster.stage === "2-1" || levelFromBoard(roster.boardCount) < finish;
+  if (beforeFinish) return false;
+  return copies < TWO_STAR;
 }
 
 /**

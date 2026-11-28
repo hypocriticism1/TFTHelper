@@ -147,10 +147,12 @@ if (yi) {
     boardCount: 3,
   });
   assert(ranked[0]?.comp.carryId === yi.carryId && ranked[0].comp.pattern === "reroll", `expected a yi reroll, got ${ranked[0]?.comp.name}`);
+  const oneStarLate = { units: [{ championId: yi.carryId, stars: 1 as const }], items: {}, stage: "4-2" as const, boardCount: 8 };
+  assert(rerollClosed(yi, oneStarLate), "1-star yi after level 7 is not a pair yet");
   const twoStar = { units: [{ championId: yi.carryId, stars: 2 as const }], items: {}, stage: "4-2" as const, boardCount: 8 };
-  assert(rerollClosed(yi, twoStar), "2-star yi is still over 20 rerolls");
+  assert(!rerollClosed(yi, twoStar), "one 2-star yi at level 7 is enough");
   const partial = rankComps(twoStar);
-  assert(partial[0]?.comp.pattern === "item-holder", `2-star yi still led with ${partial[0]?.comp.name}`);
+  assert(partial[0]?.comp.carryId === yi.carryId && partial[0].comp.pattern === "reroll", `2-star yi landed on ${partial[0]?.comp.name}`);
   assert(rollStats(3, 3, 0, 0, 7, 9).half === 57, "3-cost 2-star at 7 units");
   const route = buildRoute(yi, [yi.carryId, "DA_Vi18", "DA_18_Rengar"]);
   assert(route[0]?.units.some((unit) => unit.championId === yi.carryId), "owned reroll carry is on 2-1");
@@ -207,8 +209,10 @@ assert(
   rerollClosed(faeBoard!, { units: [{ championId: "DA_18_Leona", stars: 2 }], items: { DA_18_EmblemFae: 1 }, stage: "4-1", boardCount: 1 }),
   "1-cost reroll stays closed without the carry",
 );
-const faeOne = { units: [{ championId: "DA_18_Xayah", stars: 1 as const }], items: { DA_18_EmblemFae: 1 }, stage: "4-1" as const, boardCount: 2 };
-assert(rerollClosed(faeBoard!, faeOne), "1-star xayah is 26 rerolls");
+const faeOne = { units: [{ championId: "DA_18_Xayah", stars: 1 as const }], items: { DA_18_EmblemFae: 1 }, stage: "2-1" as const, boardCount: 4 };
+assert(!rerollClosed(faeBoard!, faeOne), "1-star xayah at 2-1 stays a candidate");
+assert(rankComps(faeOne)[0]?.comp.id === "da-18-xayah-78bc7b49", `1-star xayah at 2-1 picked ${rankComps(faeOne)[0]?.comp.name}`);
+assert(rerollClosed(faeBoard!, { units: [{ championId: "DA_18_Xayah", stars: 1 }], items: { DA_18_EmblemFae: 1 }, stage: "3-2", boardCount: 5 }), "1-star xayah at level 5 still needs a 2-star");
 assert(rollStats(1, 1, 0, 0, 2, 9).half === 26, "1-cost 1-star at 2 units");
 const faeTwo = rankComps({
   units: [{ championId: "DA_18_Xayah", stars: 2 }],
