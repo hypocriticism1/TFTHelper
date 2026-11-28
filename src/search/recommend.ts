@@ -1,6 +1,6 @@
 import { champion } from "../data/catalog.ts";
 import { COMPS } from "../data/comps.ts";
-import { SHOW_AT, THREE_STAR, copiesAtStar, finishTarget, levelFromBoard } from "../data/shop.ts";
+import { THREE_STAR, TWO_STAR, copiesAtStar, levelFromBoard, rollStats, withinRollLimit } from "../data/shop.ts";
 import type { Comp, StageId, Star } from "../data/types.ts";
 
 export type HeldUnit = {
@@ -73,26 +73,45 @@ function otherCopies(championId: string, cost: number, roster: Roster): number {
   return total;
 }
 
+function halfRerolls(comp: Comp, roster: Roster, target: number): number | null {
+  const cost = champion(comp.carryId).cost;
+  return rollStats(
+    cost,
+    copiesOf(comp.carryId, roster),
+    0,
+    otherCopies(comp.carryId, cost, roster),
+    levelFromBoard(roster.boardCount),
+    target,
+  ).half;
+}
+
 /**
- * A reroll stays closed unless the player already holds its carry and, at the
- * level equal to the board size, 10 rerolls are more likely than not to finish that 3-star.
- * Zero copies never open it, so an emblem cannot select the core by itself.
- * From 4-1 on, a 1-cost reroll with zero copies is the same closed case.
+ * A reroll stays closed unless its carry reaches a 50% chance of 3-star in ROLL_LIMIT rerolls.
+ * The level is the number of units on the board. Zero copies stay over that line, so an emblem cannot open them.
+ * A finished 3-star is not required when the owned copies already land on the line.
  */
 export function rerollClosed(comp: Comp, roster: Roster): boolean {
   if (comp.pattern !== "reroll") return false;
-  const copies = copiesOf(comp.carryId, roster);
-  if (copies === 0) return true;
-  const cost = champion(comp.carryId).cost;
-  const chance = finishTarget(cost, copies, otherCopies(comp.carryId, cost, roster), levelFromBoard(roster.boardCount), THREE_STAR);
-  return chance < SHOW_AT;
+  return !withinRollLimit(halfRerolls(comp, roster, THREE_STAR));
+}
+
+/**
+ * A 4-cost or 5-cost carry stays closed unless 2-star is a 50% chance within ROLL_LIMIT rerolls
+ * while other players hold 0 copies. Lower-cost item holders are not on this line.
+ */
+export function chaseClosed(comp: Comp, roster: Roster): boolean {
+  if (comp.pattern === "reroll") return rerollClosed(comp, roster);
+  if (champion(comp.carryId).cost < 4) return false;
+  return !withinRollLimit(halfRerolls(comp, roster, TWO_STAR));
 }
 
 /** Reroll comps follow units you own. Value comps follow completed items. */
 export function rankComps(roster: Roster): RankedComp[] {
   return COMPS.map((comp) => ({ comp, breakdown: scoreComp(comp, roster) })).sort((a, b) => {
-    const byClosed = Number(rerollClosed(a.comp, roster)) - Number(rerollClosed(b.comp, roster));
+    const byClosed = Number(chaseClosed(a.comp, roster)) - Number(chaseClosed(b.comp, roster));
     if (byClosed !== 0) return byClosed;
+    const failedReroll = Number(a.comp.pattern === "reroll" && chaseClosed(a.comp, roster)) - Number(b.comp.pattern === "reroll" && chaseClosed(b.comp, roster));
+    if (failedReroll !== 0) return failedReroll;
     const byScore = b.breakdown.total - a.breakdown.total;
     if (byScore !== 0) return byScore;
     const byGate = Number(emblemGated(a.comp, roster)) - Number(emblemGated(b.comp, roster));
@@ -103,7 +122,7 @@ export function rankComps(roster: Roster): RankedComp[] {
 
 export function scoreComp(comp: Comp, roster: Roster): Breakdown {
   const held = new Map(roster.units.map((unit) => [unit.championId, unit]));
-  const emblem = !rerollClosed(comp, roster) && comp.emblems?.some((line) => owns(roster.items, line.itemId)) ? EMBLEM : 0;
+  const emblem = !chaseClosed(comp, roster) && comp.emblems?.some((line) => owns(roster.items, line.itemId)) ? EMBLEM : 0;
   const early = earlyBonus(comp, held, roster.stage);
   if (comp.pattern === "reroll") {
     const cores = comp.threeStar.length > 0 ? comp.threeStar : [comp.carryId];

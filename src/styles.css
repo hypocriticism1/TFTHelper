@@ -272,7 +272,9 @@ a { color: var(--gold); }
 .deck-unit { display: flex; flex-direction: column; align-items: center; width: 72px; }
 .deck-slot .slot-face { width: 64px; height: 72px; }
 .carry-gear { display: flex; gap: 2px; margin-top: 4px; }
-.hit-odds { margin-top: 2px; font-size: 11px; color: var(--gold); line-height: 1.2; }
+.hit-odds { margin-top: 2px; max-width: 72px; font-size: 11px; color: var(--gold); line-height: 1.2; text-align: center; }
+.hit-main { display: block; font-weight: 700; }
+.hit-contest { display: flex; flex-wrap: wrap; justify-content: center; gap: 1px 4px; margin-top: 1px; font-size: 9px; color: var(--muted); }
 .carry-gear img { width: 18px; height: 18px; border-radius: 4px; object-fit: cover; }
 .gear-block h4, .route-title { margin: 16px 0 6px; }
 .stat-strip, .assign-list { list-style: none; display: flex; flex-wrap: wrap; gap: 10px; padding: 0; margin: 8px 0 0; }

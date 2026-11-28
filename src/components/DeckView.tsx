@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { champion, itemOf, traitOf } from "../data/catalog.ts";
 import { META_SOURCE } from "../data/comps.ts";
 import { EMBLEMS } from "../data/emblems.ts";
-import { ROLL_HOVER, deckHitPercent } from "../data/shop.ts";
+import { formatRollCount, deckRoll } from "../data/shop.ts";
 import { COMP_ARTIFACTS, STAT_PAGES, type ArtifactStat } from "../data/snapshot.ts";
 import type { Comp, Star } from "../data/types.ts";
 import { balanceReport, itemLabel } from "../search/balance.ts";
@@ -306,7 +306,7 @@ function DeckUnit({
     role: id === comp.carryId ? "carry" : id === comp.tankId ? "tank" : comp.threeStar.includes(id) ? "core" : isTankUnit(id) ? "tank" : "unit",
   };
   const gear = id === comp.carryId ? comp.carryItems : [];
-  const hit = deckHitPercent(comp, id, boardCount, owned);
+  const roll = deckRoll(comp, id, boardCount, owned);
   return (
     <div className="deck-unit">
       <TipButton comp={comp} unit={{ ...planned, role: planned.role }} label={`${unit.name}, ${unit.cost}코스트, ${stars}성`}>
@@ -322,9 +322,20 @@ function DeckUnit({
           ))}
         </span>
       )}
-      {hit && (
-        <span className="hit-odds" title={ROLL_HOVER}>
-          {hit}
+      {roll && (
+        <span className="hit-odds">
+          <span className="hit-main" title={roll.halfTitle}>
+            {formatRollCount(roll.half)}
+          </span>
+          {roll.contest && (
+            <span className="hit-contest" title={roll.contestTitle ?? undefined}>
+              {roll.contest.map((row) => (
+                <span key={row.held}>
+                  {row.held}장 {formatRollCount(row.expected)}
+                </span>
+              ))}
+            </span>
+          )}
         </span>
       )}
     </div>
