@@ -1,7 +1,7 @@
 import { CHAMPIONS, ITEMS, TRAITS } from "./catalog.ts";
 import { COMPS, META_SOURCE } from "./comps.ts";
 import { EMBLEMS } from "./emblems.ts";
-import { EMBLEM_HOLDERS, type EmblemHolder } from "./emblemHolders.ts";
+import { EMBLEM_HOLDERS, type EmblemHolder, type EmblemHolderRow } from "./emblemHolders.ts";
 import { COMP_ARTIFACTS, HOLDERS, ITEM_SIDE, TRAIT_SIDE, UNIT_ITEMS, type ArtifactStat, type HolderCandidate, type ItemStat } from "./snapshot.ts";
 import type { Champion, Comp, EmblemDef, ItemDef, TraitDef } from "./types.ts";
 
@@ -27,7 +27,8 @@ export type SeasonGuide = {
   items: readonly ItemDef[];
   comps: readonly Comp[];
   emblems: readonly EmblemDef[];
-  emblemHolders: Readonly<Record<string, EmblemHolder>>;
+  /** Most-played holder, or the full item-table rows with the most-played first. */
+  emblemHolders: Readonly<Record<string, EmblemHolder | readonly EmblemHolderRow[]>>;
   holders: Readonly<Record<string, readonly HolderCandidate[]>>;
   traitSide: Readonly<Record<string, "damage" | "tank">>;
   itemSide: Readonly<Record<string, "damage" | "tank">>;
@@ -161,6 +162,34 @@ export function itemOf(id: string): ItemDef {
   return found;
 }
 
+function isHolderList(value: EmblemHolder | readonly EmblemHolderRow[]): value is readonly EmblemHolderRow[] {
+  return Array.isArray(value);
+}
+
+function holderRows(itemId: string): readonly EmblemHolderRow[] {
+  const raw = currentGuide().emblemHolders[itemId];
+  if (!raw) return [];
+  if (isHolderList(raw)) return raw;
+  return [raw];
+}
+
+function withPage(itemId: string, row: EmblemHolderRow): EmblemHolder {
+  return { unitId: row.unitId, count: row.count, place: row.place, page: row.page || `https://tactics.tools/items/${itemId}` };
+}
+
+/** Most-played holder on the item table. Null when that table had no row. */
 export function emblemHolder(itemId: string): EmblemHolder | null {
-  return currentGuide().emblemHolders[itemId] ?? null;
+  const row = holderRows(itemId)[0];
+  return row ? withPage(itemId, row) : null;
+}
+
+/**
+ * Most-played holder from the item table who is on this board.
+ * The table's first row wins when that unit is present. Otherwise the next row that is.
+ * Null when nobody on the board appears in the table.
+ */
+export function emblemHolderOnBoard(itemId: string, units: readonly string[]): EmblemHolder | null {
+  const present = new Set(units);
+  const row = holderRows(itemId).find((entry) => present.has(entry.unitId));
+  return row ? withPage(itemId, row) : null;
 }

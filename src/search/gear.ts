@@ -1,4 +1,4 @@
-import { artifacts, champion, emblemHolder, emblems, itemOf, itemSide, traitSide, unitItems } from "../data/guide.ts";
+import { artifacts, champion, emblemHolder, emblemHolderOnBoard, emblems, itemOf, itemSide, traitSide, unitItems } from "../data/guide.ts";
 import type { ItemStat } from "../data/snapshot.ts";
 import type { Comp } from "../data/types.ts";
 
@@ -35,7 +35,11 @@ export function tankItemUnit(comp: Comp): string | null {
   return (tanks.length > 0 ? tanks : tied)[0] ?? null;
 }
 
-/** Carry items on the carry, tank items on `tankItemUnit`, a held emblem on its stored holder when that unit is on the board. */
+/**
+ * Carry items on the carry, tank items on `tankItemUnit`.
+ * A specialized board's emblem goes on the most-played item-table holder who is on that board.
+ * Another held emblem uses only the table's top holder, and only when that unit is on the board.
+ */
 export function finalBoardGear(comp: Comp, held: Readonly<Record<string, number>>): Map<string, string[]> {
   const gear = new Map<string, string[]>();
   const add = (unitId: string, itemId: string) => {
@@ -53,8 +57,13 @@ export function finalBoardGear(comp: Comp, held: Readonly<Record<string, number>
       if (itemSide()[id] === "tank") add(tankUnit, id);
     }
   }
+  const own = new Set((comp.emblems ?? []).map((line) => line.itemId));
+  for (const itemId of own) {
+    const holder = emblemHolderOnBoard(itemId, comp.units);
+    if (holder) add(holder.unitId, itemId);
+  }
   for (const emblem of emblems()) {
-    if ((held[emblem.id] ?? 0) <= 0) continue;
+    if (own.has(emblem.id) || (held[emblem.id] ?? 0) <= 0) continue;
     const holder = emblemHolder(emblem.id);
     if (!holder) continue;
     add(holder.unitId, emblem.id);

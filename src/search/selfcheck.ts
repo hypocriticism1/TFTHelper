@@ -1,7 +1,7 @@
 import { champion } from "../data/catalog.ts";
 import { COMPS, META_SOURCE } from "../data/comps.ts";
 import { EMBLEM_SOURCE, EMBLEMS, emblemGapLine } from "../data/emblems.ts";
-import { currentGuide, selectGuide, seasons } from "../data/guide.ts";
+import { champions, currentGuide, emblemHolderOnBoard, selectGuide, seasons } from "../data/guide.ts";
 import "../data/seasons/index.ts";
 import { EMBLEM_HOLDER_SOURCE, emblemHolder } from "../data/emblemHolders.ts";
 import { HOLDERS, UNIT_ITEMS } from "../data/snapshot.ts";
@@ -49,7 +49,20 @@ if (vanguardBoard) {
     "emblem stays off the board when its holder is absent",
   );
   const unheld = finalBoardGear(vanguardBoard, {});
-  assert(![...unheld.values()].some((ids) => ids.some((id) => id.includes("Emblem"))), "an unheld emblem is not placed");
+  assert(unheld.get("DA_18_Lillia")?.join(",") === "DA_18_EmblemVanguard", "the specialized board shows its emblem with nothing held");
+}
+const floraBoard = COMPS.find((comp) => comp.id === "da-18-veigar-flora");
+assert(floraBoard?.name === "치명적인 꽃 상징 · 베이가", "flora veigar board");
+if (floraBoard) {
+  assert(emblemHolder("DA_18_EmblemFloraFatalis")?.unitId === "DA_18_Zyra", "flora table leader");
+  assert(!floraBoard.units.includes("DA_18_Zyra"), "flora leader is off the veigar board");
+  const onBoard = emblemHolderOnBoard("DA_18_EmblemFloraFatalis", floraBoard.units);
+  assert(onBoard?.unitId === "DA_18_Veigar" && onBoard.count === 2448, `flora holder ${onBoard?.unitId} ${onBoard?.count}`);
+  const slots = finalBoardGear(floraBoard, {});
+  assert(
+    slots.get("DA_18_Veigar")?.join(",") === [...floraBoard.carryItems, "DA_18_EmblemFloraFatalis"].join(","),
+    `veigar slots ${slots.get("DA_18_Veigar")?.join(",")}`,
+  );
 }
 const xayahBoard = COMPS.find((comp) => comp.id === "da-18-xayah-78bc7b49");
 assert(xayahBoard?.pattern === "reroll", "xayah reroll");
@@ -510,6 +523,12 @@ for (const guide of seasons()) {
       assert(rerollClosed(comp, { units: [], items: {}, stage: "2-1", boardCount: 0 }), `${comp.name} zero copies`);
     }
   }
+  const ownedAll = champions().map((unit) => ({ championId: unit.id, stars: 3 as const }));
+  let maxUnit = 0;
+  for (const comp of guide.comps) {
+    maxUnit = Math.max(maxUnit, scoreComp(comp, { units: ownedAll, items: {}, stage: "2-1", boardCount: 8 }).unit);
+  }
+  let placedBoards = 0;
   for (const emblem of guide.emblems) {
     if (!emblem.compId) {
       assert(!guide.comps.some((comp) => comp.emblems?.some((line) => line.itemId === emblem.id)), `${emblem.name} generic tag`);
@@ -517,7 +536,36 @@ for (const guide of seasons()) {
     }
     const line = guide.comps.find((comp) => comp.id === emblem.compId);
     assert(line?.emblems?.some((row) => row.itemId === emblem.id), `${emblem.name} board`);
+    if (!line) continue;
+    const holder = emblemHolderOnBoard(emblem.id, line.units);
+    const gear = finalBoardGear(line, {});
+    const placed = [...gear.values()].some((ids) => ids.includes(emblem.id));
+    if (!holder) {
+      assert(!placed, `${emblem.name} was placed without a table holder`);
+      continue;
+    }
+    assert(line.units.includes(holder.unitId), `${emblem.name} holder is off the board`);
+    assert(gear.get(holder.unitId)?.includes(emblem.id), `${emblem.name} is missing from ${holder.unitId}`);
+    placedBoards += 1;
+    const scored = scoreComp(line, { units: [], items: { [emblem.id]: 1 }, stage: "2-1", boardCount: 0 });
+    if (line.pattern !== "reroll") {
+      assert(scored.emblem > maxUnit, `${emblem.name} weight ${scored.emblem} lost to unit score ${maxUnit}`);
+      const ranked = rankComps({ units: ownedAll, items: { [emblem.id]: 1 }, stage: "2-1", boardCount: 8 });
+      assert(ranked[0]?.comp.id === line.id, `${emblem.name} lost to ${ranked[0]?.comp.name}`);
+    } else {
+      const withoutCore = ownedAll.filter((unit) => unit.championId !== line.carryId);
+      const closed = rankComps({ units: withoutCore, items: { [emblem.id]: 1 }, stage: "4-1", boardCount: 8 });
+      assert(closed[0]?.comp.id !== line.id, `${emblem.name} opened ${closed[0]?.comp.name} with 0 copies of the core`);
+      const ownedCore = rankComps({
+        units: [{ championId: line.carryId, stars: 2 }],
+        items: { [emblem.id]: 1 },
+        stage: "4-1",
+        boardCount: 7,
+      });
+      assert(ownedCore[0]?.comp.id === line.id, `${emblem.name} with its core opened ${ownedCore[0]?.comp.name}`);
+    }
   }
+  console.log(`${guide.source.setLabel} emblem boards placed ${placedBoards}`);
 }
 selectGuide(saved);
 assert(currentGuide().id === "18", "set 18 stays the default after the season check");

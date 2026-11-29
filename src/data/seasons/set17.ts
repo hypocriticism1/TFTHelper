@@ -2793,120 +2793,4084 @@ export const SET17 = {
     }
   ],
   "emblemHolders": {
-    "17ASTraitEmblemItem": {
-      "unitId": "TFT17_Fiora",
-      "count": 18019,
-      "place": 3.84,
-      "page": "https://tactics.tools/items/17ASTraitEmblemItem"
-    },
-    "17AnimaSquadEmblemItem": {
-      "unitId": "TFT17_Nunu",
-      "count": 5198,
-      "place": 5.05,
-      "page": "https://tactics.tools/items/17AnimaSquadEmblemItem"
-    },
-    "17PrimordianEmblemItem": {
-      "unitId": "TFT17_Maokai",
-      "count": 6183,
-      "place": 4.15,
-      "page": "https://tactics.tools/items/17PrimordianEmblemItem"
-    },
-    "17AstronautEmblemItem": {
-      "unitId": "TFT17_Riven",
-      "count": 20461,
-      "place": 4.34,
-      "page": "https://tactics.tools/items/17AstronautEmblemItem"
-    },
-    "17DRXEmblemItem": {
-      "unitId": "TFT17_Belveth",
-      "count": 11194,
-      "place": 4.45,
-      "page": "https://tactics.tools/items/17DRXEmblemItem"
-    },
-    "17FlexTraitEmblemItem": {
-      "unitId": "TFT17_Morgana",
-      "count": 4336,
-      "place": 4.24,
-      "page": "https://tactics.tools/items/17FlexTraitEmblemItem"
-    },
-    "17ShieldTankEmblemItem": {
-      "unitId": "TFT17_Morgana",
-      "count": 15280,
-      "place": 4.27,
-      "page": "https://tactics.tools/items/17ShieldTankEmblemItem"
-    },
-    "17SummonTraitEmblemItem": {
-      "unitId": "TFT17_Karma",
-      "count": 12915,
-      "place": 4.28,
-      "page": "https://tactics.tools/items/17SummonTraitEmblemItem"
-    },
-    "17PulsefireEmblemItem": {
-      "unitId": "TFT17_Zed",
-      "count": 14119,
-      "place": 3.63,
-      "page": "https://tactics.tools/items/17PulsefireEmblemItem"
-    },
-    "17MeleeTraitEmblemItem": {
-      "unitId": "TFT17_Kindred",
-      "count": 16088,
-      "place": 4.35,
-      "page": "https://tactics.tools/items/17MeleeTraitEmblemItem"
-    },
-    "17PsyOpsEmblemItem": {
-      "unitId": "TFT17_Blitzcrank",
-      "count": 3362,
-      "place": 4.19,
-      "page": "https://tactics.tools/items/17PsyOpsEmblemItem"
-    },
-    "17HPTankEmblemItem": {
-      "unitId": "TFT17_MasterYi",
-      "count": 9202,
-      "place": 4.46,
-      "page": "https://tactics.tools/items/17HPTankEmblemItem"
-    },
-    "17ResistTankEmblemItem": {
-      "unitId": "TFT17_TahmKench",
-      "count": 8169,
-      "place": 4.21,
-      "page": "https://tactics.tools/items/17ResistTankEmblemItem"
-    },
-    "17StargazerEmblemItem": {
-      "unitId": "TFT17_Maokai",
-      "count": 54216,
-      "place": 3.64,
-      "page": "https://tactics.tools/items/17StargazerEmblemItem"
-    },
-    "17AssassinTraitEmblemItem": {
-      "unitId": "TFT17_Corki",
-      "count": 12942,
-      "place": 4.3,
-      "page": "https://tactics.tools/items/17AssassinTraitEmblemItem"
-    },
-    "17FavoredEmblemItem": {
-      "unitId": "TFT17_Illaoi",
-      "count": 3562,
-      "place": 5.09,
-      "page": "https://tactics.tools/items/17FavoredEmblemItem"
-    },
-    "17SpaceGrooveEmblemItem": {
-      "unitId": "TFT17_Riven",
-      "count": 75851,
-      "place": 4.27,
-      "page": "https://tactics.tools/items/17SpaceGrooveEmblemItem"
-    },
-    "17RangedTraitEmblemItem": {
-      "unitId": "TFT17_Blitzcrank",
-      "count": 4386,
-      "place": 4.1,
-      "page": "https://tactics.tools/items/17RangedTraitEmblemItem"
-    },
-    "17DarkStarEmblemItem": {
-      "unitId": "TFT17_AurelionSol",
-      "count": 25392,
-      "place": 4.42,
-      "page": "https://tactics.tools/items/17DarkStarEmblemItem"
-    }
+    "17SummonTraitEmblemItem": [
+      {
+        "unitId": "TFT17_Karma",
+        "count": 12915,
+        "place": 4.28
+      },
+      {
+        "unitId": "TFT17_Blitzcrank",
+        "count": 4987,
+        "place": 4.23
+      },
+      {
+        "unitId": "TFT17_Nunu",
+        "count": 4201,
+        "place": 4.6
+      },
+      {
+        "unitId": "TFT17_Mordekaiser",
+        "count": 3106,
+        "place": 4.56
+      },
+      {
+        "unitId": "TFT17_Morgana",
+        "count": 3036,
+        "place": 4.48
+      },
+      {
+        "unitId": "TFT17_Bard",
+        "count": 2474,
+        "place": 4.15
+      },
+      {
+        "unitId": "TFT17_Leona",
+        "count": 2026,
+        "place": 4.78
+      },
+      {
+        "unitId": "TFT17_Aurora",
+        "count": 1498,
+        "place": 5.15
+      },
+      {
+        "unitId": "TFT17_Galio",
+        "count": 1415,
+        "place": 4.58
+      },
+      {
+        "unitId": "TFT17_Shen",
+        "count": 1316,
+        "place": 4.1
+      },
+      {
+        "unitId": "TFT17_Milio",
+        "count": 1163,
+        "place": 5.23
+      },
+      {
+        "unitId": "TFT17_Maokai",
+        "count": 1051,
+        "place": 4.7
+      },
+      {
+        "unitId": "TFT17_TahmKench",
+        "count": 872,
+        "place": 5.03
+      },
+      {
+        "unitId": "TFT17_Pantheon",
+        "count": 838,
+        "place": 4.98
+      },
+      {
+        "unitId": "TFT17_Nami",
+        "count": 821,
+        "place": 4.72
+      },
+      {
+        "unitId": "TFT17_Zed",
+        "count": 713,
+        "place": 4.78
+      },
+      {
+        "unitId": "TFT17_TwistedFate",
+        "count": 710,
+        "place": 4.46
+      },
+      {
+        "unitId": "TFT17_Ornn",
+        "count": 690,
+        "place": 4.95
+      },
+      {
+        "unitId": "TFT17_Rhaast",
+        "count": 681,
+        "place": 4.14
+      },
+      {
+        "unitId": "TFT17_Zoe",
+        "count": 655,
+        "place": 5.35
+      },
+      {
+        "unitId": "TFT17_Gwen",
+        "count": 644,
+        "place": 4.7
+      },
+      {
+        "unitId": "TFT17_Riven",
+        "count": 585,
+        "place": 4.8
+      },
+      {
+        "unitId": "TFT17_Aatrox",
+        "count": 574,
+        "place": 4.76
+      },
+      {
+        "unitId": "TFT17_Viktor",
+        "count": 562,
+        "place": 4.99
+      },
+      {
+        "unitId": "TFT17_Pyke",
+        "count": 547,
+        "place": 4.68
+      },
+      {
+        "unitId": "TFT17_Jhin",
+        "count": 465,
+        "place": 4.23
+      },
+      {
+        "unitId": "TFT17_Jinx",
+        "count": 458,
+        "place": 5.22
+      },
+      {
+        "unitId": "TFT17_Gragas",
+        "count": 449,
+        "place": 4.93
+      },
+      {
+        "unitId": "TFT17_Vex",
+        "count": 440,
+        "place": 4.74
+      },
+      {
+        "unitId": "TFT17_Nasus",
+        "count": 417,
+        "place": 5.17
+      },
+      {
+        "unitId": "TFT17_Lulu",
+        "count": 393,
+        "place": 4.83
+      },
+      {
+        "unitId": "TFT17_Fiora",
+        "count": 379,
+        "place": 4.83
+      },
+      {
+        "unitId": "TFT17_Chogath",
+        "count": 377,
+        "place": 5.05
+      },
+      {
+        "unitId": "TFT17_Fizz",
+        "count": 369,
+        "place": 4.75
+      },
+      {
+        "unitId": "TFT17_Briar",
+        "count": 365,
+        "place": 5.78
+      },
+      {
+        "unitId": "TFT17_Kaisa",
+        "count": 354,
+        "place": 5.08
+      },
+      {
+        "unitId": "TFT17_Belveth",
+        "count": 347,
+        "place": 5.1
+      },
+      {
+        "unitId": "TFT17_Jax",
+        "count": 346,
+        "place": 5.07
+      },
+      {
+        "unitId": "TFT17_AurelionSol",
+        "count": 336,
+        "place": 5.18
+      },
+      {
+        "unitId": "TFT17_Poppy",
+        "count": 331,
+        "place": 5.15
+      },
+      {
+        "unitId": "TFT17_Graves",
+        "count": 326,
+        "place": 5.07
+      },
+      {
+        "unitId": "TFT17_Akali",
+        "count": 315,
+        "place": 5.38
+      },
+      {
+        "unitId": "TFT17_Urgot",
+        "count": 298,
+        "place": 5
+      },
+      {
+        "unitId": "TFT17_Corki",
+        "count": 296,
+        "place": 4.96
+      },
+      {
+        "unitId": "TFT17_Rammus",
+        "count": 279,
+        "place": 5.13
+      },
+      {
+        "unitId": "TFT17_Samira",
+        "count": 258,
+        "place": 5.36
+      },
+      {
+        "unitId": "TFT17_Diana",
+        "count": 224,
+        "place": 5.54
+      },
+      {
+        "unitId": "TFT17_Kindred",
+        "count": 216,
+        "place": 4.85
+      },
+      {
+        "unitId": "TFT17_Ezreal",
+        "count": 214,
+        "place": 5.49
+      },
+      {
+        "unitId": "TFT17_Veigar",
+        "count": 195,
+        "place": 4.94
+      },
+      {
+        "unitId": "TFT17_Talon",
+        "count": 156,
+        "place": 5.37
+      },
+      {
+        "unitId": "TFT17_Gnar",
+        "count": 155,
+        "place": 5.37
+      },
+      {
+        "unitId": "TFT17_Caitlyn",
+        "count": 150,
+        "place": 5.15
+      },
+      {
+        "unitId": "TFT17_RekSai",
+        "count": 133,
+        "place": 5.5
+      },
+      {
+        "unitId": "TFT17_MissFortune",
+        "count": 106,
+        "place": 5.25
+      },
+      {
+        "unitId": "TFT17_MasterYi",
+        "count": 98,
+        "place": 4.89
+      },
+      {
+        "unitId": "TFT17_Xayah",
+        "count": 46,
+        "place": 4.67
+      }
+    ],
+    "17ASTraitEmblemItem": [
+      {
+        "unitId": "TFT17_Fiora",
+        "count": 18019,
+        "place": 3.84
+      }
+    ],
+    "17AnimaSquadEmblemItem": [
+      {
+        "unitId": "TFT17_Nunu",
+        "count": 5198,
+        "place": 5.05
+      },
+      {
+        "unitId": "TFT17_Morgana",
+        "count": 4694,
+        "place": 4.78
+      },
+      {
+        "unitId": "TFT17_Galio",
+        "count": 4687,
+        "place": 5.1
+      },
+      {
+        "unitId": "TFT17_IvernMinion",
+        "count": 4271,
+        "place": 4.77
+      },
+      {
+        "unitId": "TFT17_TahmKench",
+        "count": 4131,
+        "place": 5.11
+      },
+      {
+        "unitId": "TFT17_Blitzcrank",
+        "count": 4011,
+        "place": 4.69
+      },
+      {
+        "unitId": "TFT17_Mordekaiser",
+        "count": 3825,
+        "place": 4.92
+      },
+      {
+        "unitId": "TFT17_Maokai",
+        "count": 3131,
+        "place": 4.78
+      },
+      {
+        "unitId": "TFT17_Belveth",
+        "count": 2729,
+        "place": 5.05
+      },
+      {
+        "unitId": "TFT17_Shen",
+        "count": 2720,
+        "place": 4.22
+      },
+      {
+        "unitId": "TFT17_Leona",
+        "count": 2114,
+        "place": 4.96
+      },
+      {
+        "unitId": "TFT17_Aatrox",
+        "count": 1874,
+        "place": 4.67
+      },
+      {
+        "unitId": "TFT17_Pantheon",
+        "count": 1849,
+        "place": 5.02
+      },
+      {
+        "unitId": "TFT17_Ornn",
+        "count": 1405,
+        "place": 4.97
+      },
+      {
+        "unitId": "TFT17_Rhaast",
+        "count": 1248,
+        "place": 4.15
+      },
+      {
+        "unitId": "TFT17_RekSai",
+        "count": 1193,
+        "place": 5.54
+      },
+      {
+        "unitId": "TFT17_Jax",
+        "count": 1006,
+        "place": 5
+      },
+      {
+        "unitId": "TFT17_Akali",
+        "count": 991,
+        "place": 4.79
+      },
+      {
+        "unitId": "TFT17_Urgot",
+        "count": 854,
+        "place": 4.84
+      },
+      {
+        "unitId": "TFT17_Karma",
+        "count": 782,
+        "place": 4.99
+      },
+      {
+        "unitId": "TFT17_Rammus",
+        "count": 740,
+        "place": 5.29
+      },
+      {
+        "unitId": "TFT17_Gragas",
+        "count": 607,
+        "place": 4.95
+      },
+      {
+        "unitId": "TFT17_Riven",
+        "count": 552,
+        "place": 5.04
+      },
+      {
+        "unitId": "TFT17_Diana",
+        "count": 525,
+        "place": 5.75
+      },
+      {
+        "unitId": "TFT17_Chogath",
+        "count": 462,
+        "place": 5.31
+      },
+      {
+        "unitId": "TFT17_Sona",
+        "count": 407,
+        "place": 4.86
+      },
+      {
+        "unitId": "TFT17_Nasus",
+        "count": 405,
+        "place": 5.24
+      },
+      {
+        "unitId": "TFT17_Poppy",
+        "count": 400,
+        "place": 4.91
+      },
+      {
+        "unitId": "TFT17_Kindred",
+        "count": 389,
+        "place": 5.13
+      },
+      {
+        "unitId": "TFT17_Graves",
+        "count": 378,
+        "place": 5.62
+      },
+      {
+        "unitId": "TFT17_Zed",
+        "count": 335,
+        "place": 4.98
+      },
+      {
+        "unitId": "TFT17_Pyke",
+        "count": 315,
+        "place": 4.83
+      },
+      {
+        "unitId": "TFT17_Gwen",
+        "count": 274,
+        "place": 5.33
+      },
+      {
+        "unitId": "TFT17_MasterYi",
+        "count": 242,
+        "place": 5.17
+      },
+      {
+        "unitId": "TFT17_Fizz",
+        "count": 215,
+        "place": 4.86
+      },
+      {
+        "unitId": "TFT17_Bard",
+        "count": 208,
+        "place": 4.74
+      },
+      {
+        "unitId": "TFT17_Leblanc",
+        "count": 192,
+        "place": 4.81
+      },
+      {
+        "unitId": "TFT17_Talon",
+        "count": 168,
+        "place": 5.53
+      },
+      {
+        "unitId": "TFT17_Jhin",
+        "count": 145,
+        "place": 4.71
+      },
+      {
+        "unitId": "TFT17_Lissandra",
+        "count": 144,
+        "place": 5.56
+      },
+      {
+        "unitId": "TFT17_Vex",
+        "count": 121,
+        "place": 5.38
+      },
+      {
+        "unitId": "TFT17_AurelionSol",
+        "count": 118,
+        "place": 6.36
+      },
+      {
+        "unitId": "TFT17_TwistedFate",
+        "count": 114,
+        "place": 5.49
+      },
+      {
+        "unitId": "TFT17_Milio",
+        "count": 110,
+        "place": 6.05
+      },
+      {
+        "unitId": "TFT17_Caitlyn",
+        "count": 107,
+        "place": 5.32
+      },
+      {
+        "unitId": "TFT17_Teemo",
+        "count": 87,
+        "place": 5.64
+      },
+      {
+        "unitId": "TFT17_Gnar",
+        "count": 83,
+        "place": 4.98
+      },
+      {
+        "unitId": "TFT17_Ezreal",
+        "count": 63,
+        "place": 6.35
+      },
+      {
+        "unitId": "TFT17_Kaisa",
+        "count": 54,
+        "place": 5.43
+      },
+      {
+        "unitId": "TFT17_MissFortune",
+        "count": 54,
+        "place": 5.81
+      },
+      {
+        "unitId": "TFT17_Xayah",
+        "count": 50,
+        "place": 5.06
+      },
+      {
+        "unitId": "TFT17_Viktor",
+        "count": 46,
+        "place": 5.78
+      },
+      {
+        "unitId": "TFT17_Zoe",
+        "count": 38,
+        "place": 6.58
+      },
+      {
+        "unitId": "TFT17_Samira",
+        "count": 30,
+        "place": 6
+      },
+      {
+        "unitId": "TFT17_Corki",
+        "count": 26,
+        "place": 5.31
+      },
+      {
+        "unitId": "TFT17_Lulu",
+        "count": 26,
+        "place": 5.85
+      },
+      {
+        "unitId": "TFT17_Veigar",
+        "count": 20,
+        "place": 6.15
+      },
+      {
+        "unitId": "TFT17_Nami",
+        "count": 15,
+        "place": 5.93
+      }
+    ],
+    "17StargazerEmblemItem": [
+      {
+        "unitId": "TFT17_Maokai",
+        "count": 54216,
+        "place": 3.64
+      }
+    ],
+    "17AssassinTraitEmblemItem": [
+      {
+        "unitId": "TFT17_Corki",
+        "count": 12942,
+        "place": 4.3
+      },
+      {
+        "unitId": "TFT17_Blitzcrank",
+        "count": 6161,
+        "place": 3.95
+      },
+      {
+        "unitId": "TFT17_Shen",
+        "count": 5424,
+        "place": 3.7
+      },
+      {
+        "unitId": "TFT17_Jhin",
+        "count": 3218,
+        "place": 3.99
+      },
+      {
+        "unitId": "TFT17_Fiora",
+        "count": 3067,
+        "place": 4.44
+      },
+      {
+        "unitId": "TFT17_Nami",
+        "count": 3022,
+        "place": 4.35
+      },
+      {
+        "unitId": "TFT17_Zed",
+        "count": 2875,
+        "place": 4.39
+      },
+      {
+        "unitId": "TFT17_Graves",
+        "count": 2289,
+        "place": 4.71
+      },
+      {
+        "unitId": "TFT17_Belveth",
+        "count": 2094,
+        "place": 4.62
+      },
+      {
+        "unitId": "TFT17_Karma",
+        "count": 2089,
+        "place": 4.78
+      },
+      {
+        "unitId": "TFT17_Milio",
+        "count": 2049,
+        "place": 4.43
+      },
+      {
+        "unitId": "TFT17_Akali",
+        "count": 2002,
+        "place": 4.41
+      },
+      {
+        "unitId": "TFT17_Samira",
+        "count": 1386,
+        "place": 4.85
+      },
+      {
+        "unitId": "TFT17_TwistedFate",
+        "count": 1198,
+        "place": 4.38
+      },
+      {
+        "unitId": "TFT17_Xayah",
+        "count": 1058,
+        "place": 4.5
+      },
+      {
+        "unitId": "TFT17_Ezreal",
+        "count": 1055,
+        "place": 4.9
+      },
+      {
+        "unitId": "TFT17_IvernMinion",
+        "count": 1020,
+        "place": 4.85
+      },
+      {
+        "unitId": "TFT17_Rhaast",
+        "count": 964,
+        "place": 4.43
+      },
+      {
+        "unitId": "TFT17_Kindred",
+        "count": 877,
+        "place": 4.64
+      },
+      {
+        "unitId": "TFT17_Gnar",
+        "count": 863,
+        "place": 4.82
+      },
+      {
+        "unitId": "TFT17_MasterYi",
+        "count": 862,
+        "place": 4.86
+      },
+      {
+        "unitId": "TFT17_Caitlyn",
+        "count": 848,
+        "place": 4.69
+      },
+      {
+        "unitId": "TFT17_Bard",
+        "count": 835,
+        "place": 4.22
+      },
+      {
+        "unitId": "TFT17_Urgot",
+        "count": 777,
+        "place": 4.84
+      },
+      {
+        "unitId": "TFT17_Jinx",
+        "count": 776,
+        "place": 5.71
+      },
+      {
+        "unitId": "TFT17_Pyke",
+        "count": 714,
+        "place": 4.53
+      },
+      {
+        "unitId": "TFT17_Pantheon",
+        "count": 680,
+        "place": 4.94
+      },
+      {
+        "unitId": "TFT17_Vex",
+        "count": 575,
+        "place": 4.49
+      },
+      {
+        "unitId": "TFT17_Lissandra",
+        "count": 563,
+        "place": 5.15
+      },
+      {
+        "unitId": "TFT17_Aatrox",
+        "count": 476,
+        "place": 4.71
+      },
+      {
+        "unitId": "TFT17_Morgana",
+        "count": 475,
+        "place": 4.55
+      },
+      {
+        "unitId": "TFT17_Lulu",
+        "count": 455,
+        "place": 4.88
+      },
+      {
+        "unitId": "TFT17_Nunu",
+        "count": 425,
+        "place": 5.12
+      },
+      {
+        "unitId": "TFT17_Diana",
+        "count": 424,
+        "place": 5.16
+      },
+      {
+        "unitId": "TFT17_Mordekaiser",
+        "count": 418,
+        "place": 4.82
+      },
+      {
+        "unitId": "TFT17_TahmKench",
+        "count": 386,
+        "place": 5.27
+      },
+      {
+        "unitId": "TFT17_Sona",
+        "count": 363,
+        "place": 4.55
+      },
+      {
+        "unitId": "TFT17_Jax",
+        "count": 350,
+        "place": 4.91
+      },
+      {
+        "unitId": "TFT17_MissFortune",
+        "count": 338,
+        "place": 5.04
+      },
+      {
+        "unitId": "TFT17_AurelionSol",
+        "count": 325,
+        "place": 4.8
+      },
+      {
+        "unitId": "TFT17_Ornn",
+        "count": 313,
+        "place": 5.2
+      },
+      {
+        "unitId": "TFT17_Maokai",
+        "count": 300,
+        "place": 4.72
+      },
+      {
+        "unitId": "TFT17_Aurora",
+        "count": 277,
+        "place": 6.06
+      },
+      {
+        "unitId": "TFT17_Teemo",
+        "count": 228,
+        "place": 5.57
+      },
+      {
+        "unitId": "TFT17_Nasus",
+        "count": 214,
+        "place": 5.12
+      },
+      {
+        "unitId": "TFT17_Leblanc",
+        "count": 212,
+        "place": 5.62
+      },
+      {
+        "unitId": "TFT17_Illaoi",
+        "count": 193,
+        "place": 5.7
+      },
+      {
+        "unitId": "TFT17_Galio",
+        "count": 189,
+        "place": 4.89
+      },
+      {
+        "unitId": "TFT17_Viktor",
+        "count": 185,
+        "place": 5.14
+      },
+      {
+        "unitId": "TFT17_Chogath",
+        "count": 162,
+        "place": 5.37
+      },
+      {
+        "unitId": "TFT17_Gragas",
+        "count": 130,
+        "place": 4.76
+      },
+      {
+        "unitId": "TFT17_Zoe",
+        "count": 120,
+        "place": 5.61
+      },
+      {
+        "unitId": "TFT17_Rammus",
+        "count": 114,
+        "place": 4.38
+      },
+      {
+        "unitId": "TFT17_Veigar",
+        "count": 108,
+        "place": 5.38
+      },
+      {
+        "unitId": "TFT17_Poppy",
+        "count": 87,
+        "place": 5.01
+      },
+      {
+        "unitId": "TFT17_Leona",
+        "count": 86,
+        "place": 5.6
+      },
+      {
+        "unitId": "TFT17_RekSai",
+        "count": 73,
+        "place": 5.66
+      }
+    ],
+    "17ShieldTankEmblemItem": [
+      {
+        "unitId": "TFT17_Morgana",
+        "count": 15280,
+        "place": 4.27
+      },
+      {
+        "unitId": "TFT17_TahmKench",
+        "count": 8350,
+        "place": 4.42
+      },
+      {
+        "unitId": "TFT17_Ornn",
+        "count": 6203,
+        "place": 4.38
+      },
+      {
+        "unitId": "TFT17_IvernMinion",
+        "count": 5370,
+        "place": 4.71
+      },
+      {
+        "unitId": "TFT17_Galio",
+        "count": 4306,
+        "place": 4.54
+      },
+      {
+        "unitId": "TFT17_Shen",
+        "count": 4138,
+        "place": 3.82
+      },
+      {
+        "unitId": "TFT17_Maokai",
+        "count": 3290,
+        "place": 4.7
+      },
+      {
+        "unitId": "TFT17_Diana",
+        "count": 2975,
+        "place": 4.98
+      },
+      {
+        "unitId": "TFT17_Jax",
+        "count": 2741,
+        "place": 4.6
+      },
+      {
+        "unitId": "TFT17_Pantheon",
+        "count": 2522,
+        "place": 4.74
+      },
+      {
+        "unitId": "TFT17_Riven",
+        "count": 2483,
+        "place": 4.37
+      },
+      {
+        "unitId": "TFT17_Rammus",
+        "count": 2248,
+        "place": 4.75
+      },
+      {
+        "unitId": "TFT17_Chogath",
+        "count": 1698,
+        "place": 4.51
+      },
+      {
+        "unitId": "TFT17_Rhaast",
+        "count": 1518,
+        "place": 4.42
+      },
+      {
+        "unitId": "TFT17_Aatrox",
+        "count": 1180,
+        "place": 5.08
+      },
+      {
+        "unitId": "TFT17_Leblanc",
+        "count": 1130,
+        "place": 5
+      },
+      {
+        "unitId": "TFT17_Fiora",
+        "count": 1082,
+        "place": 4.57
+      },
+      {
+        "unitId": "TFT17_Karma",
+        "count": 897,
+        "place": 4.74
+      },
+      {
+        "unitId": "TFT17_Zed",
+        "count": 781,
+        "place": 4.64
+      },
+      {
+        "unitId": "TFT17_Gragas",
+        "count": 748,
+        "place": 4.95
+      },
+      {
+        "unitId": "TFT17_Bard",
+        "count": 720,
+        "place": 4.62
+      },
+      {
+        "unitId": "TFT17_Vex",
+        "count": 703,
+        "place": 5.02
+      },
+      {
+        "unitId": "TFT17_Sona",
+        "count": 693,
+        "place": 4.57
+      },
+      {
+        "unitId": "TFT17_Zoe",
+        "count": 609,
+        "place": 5.26
+      },
+      {
+        "unitId": "TFT17_Briar",
+        "count": 606,
+        "place": 6.07
+      },
+      {
+        "unitId": "TFT17_Viktor",
+        "count": 592,
+        "place": 5.06
+      },
+      {
+        "unitId": "TFT17_RekSai",
+        "count": 545,
+        "place": 5.41
+      },
+      {
+        "unitId": "TFT17_Poppy",
+        "count": 502,
+        "place": 4.9
+      },
+      {
+        "unitId": "TFT17_AurelionSol",
+        "count": 470,
+        "place": 4.94
+      },
+      {
+        "unitId": "TFT17_Graves",
+        "count": 440,
+        "place": 5.12
+      },
+      {
+        "unitId": "TFT17_Gwen",
+        "count": 439,
+        "place": 4.66
+      },
+      {
+        "unitId": "TFT17_Urgot",
+        "count": 256,
+        "place": 5.03
+      },
+      {
+        "unitId": "TFT17_Lissandra",
+        "count": 242,
+        "place": 5.36
+      },
+      {
+        "unitId": "TFT17_Fizz",
+        "count": 207,
+        "place": 5.1
+      },
+      {
+        "unitId": "TFT17_Belveth",
+        "count": 191,
+        "place": 5.32
+      },
+      {
+        "unitId": "TFT17_Aurora",
+        "count": 181,
+        "place": 5.36
+      },
+      {
+        "unitId": "TFT17_Akali",
+        "count": 175,
+        "place": 5.15
+      },
+      {
+        "unitId": "TFT17_Nami",
+        "count": 170,
+        "place": 5.17
+      },
+      {
+        "unitId": "TFT17_Milio",
+        "count": 162,
+        "place": 4.96
+      },
+      {
+        "unitId": "TFT17_Teemo",
+        "count": 151,
+        "place": 5.44
+      },
+      {
+        "unitId": "TFT17_Talon",
+        "count": 130,
+        "place": 5.65
+      },
+      {
+        "unitId": "TFT17_Pyke",
+        "count": 125,
+        "place": 4.86
+      },
+      {
+        "unitId": "TFT17_MissFortune",
+        "count": 125,
+        "place": 5.38
+      },
+      {
+        "unitId": "TFT17_Jhin",
+        "count": 112,
+        "place": 4.64
+      },
+      {
+        "unitId": "TFT17_MasterYi",
+        "count": 89,
+        "place": 4.96
+      },
+      {
+        "unitId": "TFT17_TwistedFate",
+        "count": 77,
+        "place": 5.16
+      },
+      {
+        "unitId": "TFT17_Jinx",
+        "count": 75,
+        "place": 5.93
+      },
+      {
+        "unitId": "TFT17_Lulu",
+        "count": 59,
+        "place": 5.15
+      },
+      {
+        "unitId": "TFT17_Samira",
+        "count": 54,
+        "place": 5.87
+      },
+      {
+        "unitId": "TFT17_Kindred",
+        "count": 51,
+        "place": 4.86
+      },
+      {
+        "unitId": "TFT17_Kaisa",
+        "count": 46,
+        "place": 5.24
+      },
+      {
+        "unitId": "TFT17_Xayah",
+        "count": 40,
+        "place": 5.63
+      },
+      {
+        "unitId": "TFT17_Gnar",
+        "count": 37,
+        "place": 5.3
+      },
+      {
+        "unitId": "TFT17_Caitlyn",
+        "count": 28,
+        "place": 5.61
+      },
+      {
+        "unitId": "TFT17_Ezreal",
+        "count": 27,
+        "place": 6.22
+      },
+      {
+        "unitId": "TFT17_Corki",
+        "count": 23,
+        "place": 4.43
+      },
+      {
+        "unitId": "TFT17_Veigar",
+        "count": 9,
+        "place": 6.67
+      }
+    ],
+    "17MeleeTraitEmblemItem": [
+      {
+        "unitId": "TFT17_Kindred",
+        "count": 16088,
+        "place": 4.35
+      }
+    ],
+    "17PulsefireEmblemItem": [
+      {
+        "unitId": "TFT17_Zed",
+        "count": 14119,
+        "place": 3.63
+      },
+      {
+        "unitId": "TFT17_Blitzcrank",
+        "count": 8438,
+        "place": 3.6
+      },
+      {
+        "unitId": "TFT17_Gnar",
+        "count": 8193,
+        "place": 4.5
+      },
+      {
+        "unitId": "TFT17_TwistedFate",
+        "count": 7386,
+        "place": 4.08
+      },
+      {
+        "unitId": "TFT17_Lulu",
+        "count": 6489,
+        "place": 3.98
+      },
+      {
+        "unitId": "TFT17_Corki",
+        "count": 6361,
+        "place": 4.18
+      },
+      {
+        "unitId": "TFT17_Graves",
+        "count": 5644,
+        "place": 4.35
+      },
+      {
+        "unitId": "TFT17_Jhin",
+        "count": 5328,
+        "place": 3.46
+      },
+      {
+        "unitId": "TFT17_Nami",
+        "count": 5304,
+        "place": 4.28
+      },
+      {
+        "unitId": "TFT17_Maokai",
+        "count": 3585,
+        "place": 4.33
+      },
+      {
+        "unitId": "TFT17_Vex",
+        "count": 3501,
+        "place": 3.94
+      },
+      {
+        "unitId": "TFT17_Xayah",
+        "count": 3288,
+        "place": 4.33
+      },
+      {
+        "unitId": "TFT17_Caitlyn",
+        "count": 3072,
+        "place": 4.69
+      },
+      {
+        "unitId": "TFT17_Fiora",
+        "count": 2918,
+        "place": 4.26
+      },
+      {
+        "unitId": "TFT17_TahmKench",
+        "count": 2810,
+        "place": 4.45
+      },
+      {
+        "unitId": "TFT17_Gwen",
+        "count": 2746,
+        "place": 4.54
+      },
+      {
+        "unitId": "TFT17_Kindred",
+        "count": 2167,
+        "place": 4.37
+      },
+      {
+        "unitId": "TFT17_Jax",
+        "count": 1987,
+        "place": 4.59
+      },
+      {
+        "unitId": "TFT17_Bard",
+        "count": 1726,
+        "place": 3.88
+      },
+      {
+        "unitId": "TFT17_Fizz",
+        "count": 1721,
+        "place": 4.25
+      },
+      {
+        "unitId": "TFT17_Morgana",
+        "count": 1701,
+        "place": 4.34
+      },
+      {
+        "unitId": "TFT17_Chogath",
+        "count": 1660,
+        "place": 4.81
+      },
+      {
+        "unitId": "TFT17_Rhaast",
+        "count": 1636,
+        "place": 3.81
+      },
+      {
+        "unitId": "TFT17_Aatrox",
+        "count": 1608,
+        "place": 4.41
+      },
+      {
+        "unitId": "TFT17_Samira",
+        "count": 1557,
+        "place": 4.73
+      },
+      {
+        "unitId": "TFT17_Nunu",
+        "count": 1395,
+        "place": 4.6
+      },
+      {
+        "unitId": "TFT17_Ornn",
+        "count": 1388,
+        "place": 4.78
+      },
+      {
+        "unitId": "TFT17_Kaisa",
+        "count": 1214,
+        "place": 4.61
+      },
+      {
+        "unitId": "TFT17_Karma",
+        "count": 1189,
+        "place": 4.54
+      },
+      {
+        "unitId": "TFT17_Akali",
+        "count": 1097,
+        "place": 4.73
+      },
+      {
+        "unitId": "TFT17_Belveth",
+        "count": 1091,
+        "place": 4.82
+      },
+      {
+        "unitId": "TFT17_IvernMinion",
+        "count": 1035,
+        "place": 4.55
+      },
+      {
+        "unitId": "TFT17_Urgot",
+        "count": 990,
+        "place": 4.63
+      },
+      {
+        "unitId": "TFT17_Lissandra",
+        "count": 979,
+        "place": 4.8
+      },
+      {
+        "unitId": "TFT17_Talon",
+        "count": 971,
+        "place": 4.39
+      },
+      {
+        "unitId": "TFT17_Mordekaiser",
+        "count": 888,
+        "place": 4.7
+      },
+      {
+        "unitId": "TFT17_Jinx",
+        "count": 780,
+        "place": 5.64
+      },
+      {
+        "unitId": "TFT17_Sona",
+        "count": 763,
+        "place": 4.26
+      },
+      {
+        "unitId": "TFT17_Illaoi",
+        "count": 756,
+        "place": 5.16
+      },
+      {
+        "unitId": "TFT17_Galio",
+        "count": 751,
+        "place": 4.65
+      },
+      {
+        "unitId": "TFT17_Rammus",
+        "count": 688,
+        "place": 4.77
+      },
+      {
+        "unitId": "TFT17_Briar",
+        "count": 576,
+        "place": 5.6
+      },
+      {
+        "unitId": "TFT17_Gragas",
+        "count": 532,
+        "place": 4.55
+      },
+      {
+        "unitId": "TFT17_MasterYi",
+        "count": 530,
+        "place": 4.83
+      },
+      {
+        "unitId": "TFT17_Pyke",
+        "count": 455,
+        "place": 4.47
+      },
+      {
+        "unitId": "TFT17_Poppy",
+        "count": 402,
+        "place": 4.46
+      },
+      {
+        "unitId": "TFT17_Aurora",
+        "count": 359,
+        "place": 5.78
+      },
+      {
+        "unitId": "TFT17_Leblanc",
+        "count": 310,
+        "place": 5.24
+      },
+      {
+        "unitId": "TFT17_MissFortune",
+        "count": 262,
+        "place": 5.05
+      },
+      {
+        "unitId": "TFT17_Teemo",
+        "count": 243,
+        "place": 5.12
+      },
+      {
+        "unitId": "TFT17_Nasus",
+        "count": 242,
+        "place": 4.79
+      },
+      {
+        "unitId": "TFT17_Leona",
+        "count": 241,
+        "place": 5.39
+      },
+      {
+        "unitId": "TFT17_Viktor",
+        "count": 161,
+        "place": 5.25
+      },
+      {
+        "unitId": "TFT17_RekSai",
+        "count": 154,
+        "place": 5.48
+      },
+      {
+        "unitId": "TFT17_Zoe",
+        "count": 144,
+        "place": 5.45
+      },
+      {
+        "unitId": "TFT17_Diana",
+        "count": 141,
+        "place": 5.35
+      },
+      {
+        "unitId": "TFT17_AurelionSol",
+        "count": 122,
+        "place": 5.58
+      },
+      {
+        "unitId": "TFT17_Veigar",
+        "count": 96,
+        "place": 4.46
+      }
+    ],
+    "17HPTankEmblemItem": [
+      {
+        "unitId": "TFT17_MasterYi",
+        "count": 9202,
+        "place": 4.46
+      }
+    ],
+    "17DarkStarEmblemItem": [
+      {
+        "unitId": "TFT17_AurelionSol",
+        "count": 25392,
+        "place": 4.42
+      },
+      {
+        "unitId": "TFT17_Bard",
+        "count": 13540,
+        "place": 3.95
+      },
+      {
+        "unitId": "TFT17_Riven",
+        "count": 5700,
+        "place": 4.39
+      },
+      {
+        "unitId": "TFT17_Ezreal",
+        "count": 5291,
+        "place": 4.51
+      },
+      {
+        "unitId": "TFT17_Blitzcrank",
+        "count": 4902,
+        "place": 4.06
+      },
+      {
+        "unitId": "TFT17_Xayah",
+        "count": 3045,
+        "place": 4.62
+      },
+      {
+        "unitId": "TFT17_Graves",
+        "count": 3001,
+        "place": 4.59
+      },
+      {
+        "unitId": "TFT17_Morgana",
+        "count": 2493,
+        "place": 4.23
+      },
+      {
+        "unitId": "TFT17_TahmKench",
+        "count": 2373,
+        "place": 4.68
+      },
+      {
+        "unitId": "TFT17_Shen",
+        "count": 2165,
+        "place": 3.72
+      },
+      {
+        "unitId": "TFT17_Galio",
+        "count": 2161,
+        "place": 4.61
+      },
+      {
+        "unitId": "TFT17_Pantheon",
+        "count": 1896,
+        "place": 5.06
+      },
+      {
+        "unitId": "TFT17_Milio",
+        "count": 1883,
+        "place": 4.7
+      },
+      {
+        "unitId": "TFT17_Sona",
+        "count": 1826,
+        "place": 4.25
+      },
+      {
+        "unitId": "TFT17_Vex",
+        "count": 1713,
+        "place": 4.52
+      },
+      {
+        "unitId": "TFT17_Nunu",
+        "count": 1610,
+        "place": 4.77
+      },
+      {
+        "unitId": "TFT17_Fiora",
+        "count": 1237,
+        "place": 4.43
+      },
+      {
+        "unitId": "TFT17_Leblanc",
+        "count": 1213,
+        "place": 4.51
+      },
+      {
+        "unitId": "TFT17_Nami",
+        "count": 1172,
+        "place": 4.73
+      },
+      {
+        "unitId": "TFT17_IvernMinion",
+        "count": 1133,
+        "place": 4.71
+      },
+      {
+        "unitId": "TFT17_Gnar",
+        "count": 1039,
+        "place": 4.75
+      },
+      {
+        "unitId": "TFT17_Viktor",
+        "count": 1005,
+        "place": 4.66
+      },
+      {
+        "unitId": "TFT17_Zed",
+        "count": 994,
+        "place": 4.9
+      },
+      {
+        "unitId": "TFT17_Aurora",
+        "count": 972,
+        "place": 5.59
+      },
+      {
+        "unitId": "TFT17_TwistedFate",
+        "count": 856,
+        "place": 4.53
+      },
+      {
+        "unitId": "TFT17_Illaoi",
+        "count": 855,
+        "place": 4.82
+      },
+      {
+        "unitId": "TFT17_Urgot",
+        "count": 825,
+        "place": 4.61
+      },
+      {
+        "unitId": "TFT17_Kindred",
+        "count": 774,
+        "place": 4.78
+      },
+      {
+        "unitId": "TFT17_Gwen",
+        "count": 769,
+        "place": 4.8
+      },
+      {
+        "unitId": "TFT17_Zoe",
+        "count": 742,
+        "place": 4.9
+      },
+      {
+        "unitId": "TFT17_Rhaast",
+        "count": 733,
+        "place": 4.13
+      },
+      {
+        "unitId": "TFT17_Belveth",
+        "count": 706,
+        "place": 4.93
+      },
+      {
+        "unitId": "TFT17_Maokai",
+        "count": 692,
+        "place": 4.74
+      },
+      {
+        "unitId": "TFT17_Jinx",
+        "count": 642,
+        "place": 5.6
+      },
+      {
+        "unitId": "TFT17_Samira",
+        "count": 581,
+        "place": 5.2
+      },
+      {
+        "unitId": "TFT17_Akali",
+        "count": 542,
+        "place": 4.93
+      },
+      {
+        "unitId": "TFT17_Corki",
+        "count": 535,
+        "place": 4.85
+      },
+      {
+        "unitId": "TFT17_Fizz",
+        "count": 484,
+        "place": 4.72
+      },
+      {
+        "unitId": "TFT17_Briar",
+        "count": 438,
+        "place": 5.49
+      },
+      {
+        "unitId": "TFT17_MissFortune",
+        "count": 419,
+        "place": 4.79
+      },
+      {
+        "unitId": "TFT17_Caitlyn",
+        "count": 415,
+        "place": 4.85
+      },
+      {
+        "unitId": "TFT17_Lulu",
+        "count": 412,
+        "place": 4.82
+      },
+      {
+        "unitId": "TFT17_Ornn",
+        "count": 391,
+        "place": 5.01
+      },
+      {
+        "unitId": "TFT17_Aatrox",
+        "count": 353,
+        "place": 4.95
+      },
+      {
+        "unitId": "TFT17_Pyke",
+        "count": 316,
+        "place": 4.91
+      },
+      {
+        "unitId": "TFT17_Jax",
+        "count": 292,
+        "place": 4.92
+      },
+      {
+        "unitId": "TFT17_Teemo",
+        "count": 286,
+        "place": 4.93
+      },
+      {
+        "unitId": "TFT17_Gragas",
+        "count": 280,
+        "place": 4.85
+      },
+      {
+        "unitId": "TFT17_Talon",
+        "count": 251,
+        "place": 5.19
+      },
+      {
+        "unitId": "TFT17_Leona",
+        "count": 196,
+        "place": 5.23
+      },
+      {
+        "unitId": "TFT17_MasterYi",
+        "count": 192,
+        "place": 4.87
+      },
+      {
+        "unitId": "TFT17_Veigar",
+        "count": 185,
+        "place": 5.23
+      },
+      {
+        "unitId": "TFT17_Nasus",
+        "count": 145,
+        "place": 5.35
+      },
+      {
+        "unitId": "TFT17_Diana",
+        "count": 132,
+        "place": 5.71
+      },
+      {
+        "unitId": "TFT17_Rammus",
+        "count": 122,
+        "place": 5.04
+      },
+      {
+        "unitId": "TFT17_RekSai",
+        "count": 120,
+        "place": 5.47
+      },
+      {
+        "unitId": "TFT17_Poppy",
+        "count": 97,
+        "place": 4.81
+      }
+    ],
+    "17FlexTraitEmblemItem": [
+      {
+        "unitId": "TFT17_Morgana",
+        "count": 4336,
+        "place": 4.24
+      },
+      {
+        "unitId": "TFT17_Blitzcrank",
+        "count": 3967,
+        "place": 4.09
+      },
+      {
+        "unitId": "TFT17_Bard",
+        "count": 3936,
+        "place": 3.58
+      },
+      {
+        "unitId": "TFT17_AurelionSol",
+        "count": 3441,
+        "place": 4.51
+      },
+      {
+        "unitId": "TFT17_Sona",
+        "count": 3072,
+        "place": 3.91
+      },
+      {
+        "unitId": "TFT17_Illaoi",
+        "count": 2619,
+        "place": 4.85
+      },
+      {
+        "unitId": "TFT17_Mordekaiser",
+        "count": 2450,
+        "place": 4.52
+      },
+      {
+        "unitId": "TFT17_Nunu",
+        "count": 2233,
+        "place": 4.5
+      },
+      {
+        "unitId": "TFT17_Jhin",
+        "count": 2174,
+        "place": 3.57
+      },
+      {
+        "unitId": "TFT17_TahmKench",
+        "count": 2092,
+        "place": 4.61
+      },
+      {
+        "unitId": "TFT17_Milio",
+        "count": 2006,
+        "place": 4.27
+      },
+      {
+        "unitId": "TFT17_Riven",
+        "count": 1888,
+        "place": 4.28
+      },
+      {
+        "unitId": "TFT17_Lissandra",
+        "count": 1756,
+        "place": 4.63
+      },
+      {
+        "unitId": "TFT17_Shen",
+        "count": 1717,
+        "place": 3.83
+      },
+      {
+        "unitId": "TFT17_Jinx",
+        "count": 1623,
+        "place": 5.25
+      },
+      {
+        "unitId": "TFT17_Fiora",
+        "count": 1582,
+        "place": 4.08
+      },
+      {
+        "unitId": "TFT17_Maokai",
+        "count": 1552,
+        "place": 4.47
+      },
+      {
+        "unitId": "TFT17_Leblanc",
+        "count": 1383,
+        "place": 4.64
+      },
+      {
+        "unitId": "TFT17_Kaisa",
+        "count": 1344,
+        "place": 4.23
+      },
+      {
+        "unitId": "TFT17_Urgot",
+        "count": 1216,
+        "place": 4.2
+      },
+      {
+        "unitId": "TFT17_Pantheon",
+        "count": 1199,
+        "place": 4.56
+      },
+      {
+        "unitId": "TFT17_Viktor",
+        "count": 1120,
+        "place": 4.49
+      },
+      {
+        "unitId": "TFT17_Rhaast",
+        "count": 1107,
+        "place": 4.23
+      },
+      {
+        "unitId": "TFT17_Corki",
+        "count": 956,
+        "place": 3.99
+      },
+      {
+        "unitId": "TFT17_Graves",
+        "count": 922,
+        "place": 4.63
+      },
+      {
+        "unitId": "TFT17_TwistedFate",
+        "count": 876,
+        "place": 4.32
+      },
+      {
+        "unitId": "TFT17_Aatrox",
+        "count": 835,
+        "place": 4.63
+      },
+      {
+        "unitId": "TFT17_Gwen",
+        "count": 824,
+        "place": 4.53
+      },
+      {
+        "unitId": "TFT17_Gragas",
+        "count": 812,
+        "place": 4.6
+      },
+      {
+        "unitId": "TFT17_Ornn",
+        "count": 810,
+        "place": 4.71
+      },
+      {
+        "unitId": "TFT17_Akali",
+        "count": 745,
+        "place": 4.52
+      },
+      {
+        "unitId": "TFT17_Rammus",
+        "count": 721,
+        "place": 4.65
+      },
+      {
+        "unitId": "TFT17_Poppy",
+        "count": 720,
+        "place": 4.31
+      },
+      {
+        "unitId": "TFT17_Fizz",
+        "count": 719,
+        "place": 4.32
+      },
+      {
+        "unitId": "TFT17_Belveth",
+        "count": 700,
+        "place": 4.76
+      },
+      {
+        "unitId": "TFT17_Vex",
+        "count": 678,
+        "place": 4.62
+      },
+      {
+        "unitId": "TFT17_Gnar",
+        "count": 640,
+        "place": 4.27
+      },
+      {
+        "unitId": "TFT17_Briar",
+        "count": 611,
+        "place": 5.6
+      },
+      {
+        "unitId": "TFT17_Nami",
+        "count": 547,
+        "place": 4.62
+      },
+      {
+        "unitId": "TFT17_Caitlyn",
+        "count": 546,
+        "place": 4.57
+      },
+      {
+        "unitId": "TFT17_Leona",
+        "count": 541,
+        "place": 4.96
+      },
+      {
+        "unitId": "TFT17_Kindred",
+        "count": 539,
+        "place": 4.31
+      },
+      {
+        "unitId": "TFT17_Jax",
+        "count": 490,
+        "place": 4.72
+      },
+      {
+        "unitId": "TFT17_Chogath",
+        "count": 470,
+        "place": 4.77
+      },
+      {
+        "unitId": "TFT17_Zoe",
+        "count": 398,
+        "place": 4.72
+      },
+      {
+        "unitId": "TFT17_Lulu",
+        "count": 358,
+        "place": 4.61
+      },
+      {
+        "unitId": "TFT17_MasterYi",
+        "count": 357,
+        "place": 4.51
+      },
+      {
+        "unitId": "TFT17_Samira",
+        "count": 351,
+        "place": 5.02
+      },
+      {
+        "unitId": "TFT17_Ezreal",
+        "count": 346,
+        "place": 4.88
+      },
+      {
+        "unitId": "TFT17_Zed",
+        "count": 332,
+        "place": 4.68
+      },
+      {
+        "unitId": "TFT17_Teemo",
+        "count": 329,
+        "place": 4.94
+      },
+      {
+        "unitId": "TFT17_Diana",
+        "count": 264,
+        "place": 5.21
+      },
+      {
+        "unitId": "TFT17_Xayah",
+        "count": 242,
+        "place": 4.49
+      },
+      {
+        "unitId": "TFT17_Nasus",
+        "count": 203,
+        "place": 5.05
+      },
+      {
+        "unitId": "TFT17_MissFortune",
+        "count": 200,
+        "place": 4.66
+      },
+      {
+        "unitId": "TFT17_Veigar",
+        "count": 191,
+        "place": 4.48
+      },
+      {
+        "unitId": "TFT17_RekSai",
+        "count": 178,
+        "place": 5.22
+      },
+      {
+        "unitId": "TFT17_Talon",
+        "count": 163,
+        "place": 4.7
+      }
+    ],
+    "17ResistTankEmblemItem": [
+      {
+        "unitId": "TFT17_TahmKench",
+        "count": 8169,
+        "place": 4.21
+      },
+      {
+        "unitId": "TFT17_Riven",
+        "count": 7817,
+        "place": 4.18
+      },
+      {
+        "unitId": "TFT17_Maokai",
+        "count": 7126,
+        "place": 4.32
+      },
+      {
+        "unitId": "TFT17_Nunu",
+        "count": 6816,
+        "place": 4.49
+      },
+      {
+        "unitId": "TFT17_Morgana",
+        "count": 6644,
+        "place": 4.23
+      },
+      {
+        "unitId": "TFT17_Pantheon",
+        "count": 5406,
+        "place": 4.36
+      },
+      {
+        "unitId": "TFT17_Blitzcrank",
+        "count": 4237,
+        "place": 3.97
+      },
+      {
+        "unitId": "TFT17_IvernMinion",
+        "count": 2664,
+        "place": 4.59
+      },
+      {
+        "unitId": "TFT17_Illaoi",
+        "count": 2483,
+        "place": 5.08
+      },
+      {
+        "unitId": "TFT17_Rhaast",
+        "count": 2440,
+        "place": 3.97
+      },
+      {
+        "unitId": "TFT17_Galio",
+        "count": 2268,
+        "place": 4.54
+      },
+      {
+        "unitId": "TFT17_Zed",
+        "count": 1821,
+        "place": 4.03
+      },
+      {
+        "unitId": "TFT17_Fiora",
+        "count": 1652,
+        "place": 4.02
+      },
+      {
+        "unitId": "TFT17_Graves",
+        "count": 1517,
+        "place": 4.43
+      },
+      {
+        "unitId": "TFT17_Mordekaiser",
+        "count": 1433,
+        "place": 4.88
+      },
+      {
+        "unitId": "TFT17_Nasus",
+        "count": 925,
+        "place": 4.7
+      },
+      {
+        "unitId": "TFT17_Talon",
+        "count": 880,
+        "place": 4.56
+      },
+      {
+        "unitId": "TFT17_Corki",
+        "count": 876,
+        "place": 4.42
+      },
+      {
+        "unitId": "TFT17_Milio",
+        "count": 859,
+        "place": 4.85
+      },
+      {
+        "unitId": "TFT17_Gragas",
+        "count": 815,
+        "place": 4.56
+      },
+      {
+        "unitId": "TFT17_Caitlyn",
+        "count": 798,
+        "place": 4.37
+      },
+      {
+        "unitId": "TFT17_TwistedFate",
+        "count": 795,
+        "place": 4.33
+      },
+      {
+        "unitId": "TFT17_Chogath",
+        "count": 791,
+        "place": 4.76
+      },
+      {
+        "unitId": "TFT17_Akali",
+        "count": 783,
+        "place": 4.75
+      },
+      {
+        "unitId": "TFT17_Leona",
+        "count": 767,
+        "place": 5.07
+      },
+      {
+        "unitId": "TFT17_Fizz",
+        "count": 766,
+        "place": 4.48
+      },
+      {
+        "unitId": "TFT17_Vex",
+        "count": 748,
+        "place": 4.29
+      },
+      {
+        "unitId": "TFT17_Kindred",
+        "count": 675,
+        "place": 4.21
+      },
+      {
+        "unitId": "TFT17_RekSai",
+        "count": 596,
+        "place": 4.55
+      },
+      {
+        "unitId": "TFT17_Gwen",
+        "count": 548,
+        "place": 4.32
+      },
+      {
+        "unitId": "TFT17_Belveth",
+        "count": 507,
+        "place": 4.57
+      },
+      {
+        "unitId": "TFT17_Urgot",
+        "count": 464,
+        "place": 4.45
+      },
+      {
+        "unitId": "TFT17_MasterYi",
+        "count": 413,
+        "place": 4.84
+      },
+      {
+        "unitId": "TFT17_Xayah",
+        "count": 391,
+        "place": 5
+      },
+      {
+        "unitId": "TFT17_Briar",
+        "count": 335,
+        "place": 5.48
+      },
+      {
+        "unitId": "TFT17_Jhin",
+        "count": 326,
+        "place": 4.13
+      },
+      {
+        "unitId": "TFT17_Gnar",
+        "count": 309,
+        "place": 4.73
+      },
+      {
+        "unitId": "TFT17_Diana",
+        "count": 281,
+        "place": 4.86
+      },
+      {
+        "unitId": "TFT17_Bard",
+        "count": 245,
+        "place": 4.18
+      },
+      {
+        "unitId": "TFT17_Lulu",
+        "count": 167,
+        "place": 4.52
+      },
+      {
+        "unitId": "TFT17_Karma",
+        "count": 156,
+        "place": 4.71
+      },
+      {
+        "unitId": "TFT17_Samira",
+        "count": 153,
+        "place": 5.03
+      },
+      {
+        "unitId": "TFT17_Leblanc",
+        "count": 127,
+        "place": 4.49
+      },
+      {
+        "unitId": "TFT17_Nami",
+        "count": 123,
+        "place": 4.54
+      },
+      {
+        "unitId": "TFT17_Jinx",
+        "count": 117,
+        "place": 5.67
+      },
+      {
+        "unitId": "TFT17_MissFortune",
+        "count": 108,
+        "place": 5.42
+      },
+      {
+        "unitId": "TFT17_Sona",
+        "count": 102,
+        "place": 3.75
+      },
+      {
+        "unitId": "TFT17_Ezreal",
+        "count": 101,
+        "place": 5.28
+      },
+      {
+        "unitId": "TFT17_Pyke",
+        "count": 78,
+        "place": 5.18
+      },
+      {
+        "unitId": "TFT17_Kaisa",
+        "count": 65,
+        "place": 4.91
+      },
+      {
+        "unitId": "TFT17_Lissandra",
+        "count": 58,
+        "place": 5.09
+      },
+      {
+        "unitId": "TFT17_Aurora",
+        "count": 52,
+        "place": 5.62
+      },
+      {
+        "unitId": "TFT17_Viktor",
+        "count": 34,
+        "place": 5.12
+      },
+      {
+        "unitId": "TFT17_Teemo",
+        "count": 34,
+        "place": 5.5
+      },
+      {
+        "unitId": "TFT17_Veigar",
+        "count": 33,
+        "place": 5
+      },
+      {
+        "unitId": "TFT17_Zoe",
+        "count": 18,
+        "place": 5.28
+      },
+      {
+        "unitId": "TFT17_AurelionSol",
+        "count": 18,
+        "place": 6.39
+      }
+    ],
+    "17SpaceGrooveEmblemItem": [
+      {
+        "unitId": "TFT17_Riven",
+        "count": 75851,
+        "place": 4.27
+      },
+      {
+        "unitId": "TFT17_TahmKench",
+        "count": 17572,
+        "place": 4.22
+      },
+      {
+        "unitId": "TFT17_Shen",
+        "count": 15496,
+        "place": 3.43
+      },
+      {
+        "unitId": "TFT17_Nunu",
+        "count": 5073,
+        "place": 4.64
+      },
+      {
+        "unitId": "TFT17_Zed",
+        "count": 3637,
+        "place": 4.06
+      },
+      {
+        "unitId": "TFT17_Morgana",
+        "count": 3494,
+        "place": 4.57
+      },
+      {
+        "unitId": "TFT17_Pantheon",
+        "count": 3283,
+        "place": 4.64
+      },
+      {
+        "unitId": "TFT17_Graves",
+        "count": 2819,
+        "place": 4.57
+      },
+      {
+        "unitId": "TFT17_Rammus",
+        "count": 2076,
+        "place": 4.8
+      },
+      {
+        "unitId": "TFT17_Jhin",
+        "count": 1724,
+        "place": 4.25
+      },
+      {
+        "unitId": "TFT17_Maokai",
+        "count": 1689,
+        "place": 4.41
+      },
+      {
+        "unitId": "TFT17_Illaoi",
+        "count": 1655,
+        "place": 5.33
+      },
+      {
+        "unitId": "TFT17_Fiora",
+        "count": 1497,
+        "place": 4.55
+      },
+      {
+        "unitId": "TFT17_Jax",
+        "count": 1138,
+        "place": 4.82
+      },
+      {
+        "unitId": "TFT17_Milio",
+        "count": 1120,
+        "place": 4.99
+      },
+      {
+        "unitId": "TFT17_Rhaast",
+        "count": 967,
+        "place": 4.21
+      },
+      {
+        "unitId": "TFT17_Xayah",
+        "count": 940,
+        "place": 4.46
+      },
+      {
+        "unitId": "TFT17_Karma",
+        "count": 913,
+        "place": 4.92
+      },
+      {
+        "unitId": "TFT17_Mordekaiser",
+        "count": 874,
+        "place": 5.1
+      },
+      {
+        "unitId": "TFT17_Sona",
+        "count": 845,
+        "place": 4.34
+      },
+      {
+        "unitId": "TFT17_Vex",
+        "count": 828,
+        "place": 4.58
+      },
+      {
+        "unitId": "TFT17_IvernMinion",
+        "count": 764,
+        "place": 4.91
+      },
+      {
+        "unitId": "TFT17_Galio",
+        "count": 686,
+        "place": 5.07
+      },
+      {
+        "unitId": "TFT17_Bard",
+        "count": 677,
+        "place": 4.51
+      },
+      {
+        "unitId": "TFT17_Aatrox",
+        "count": 624,
+        "place": 4.94
+      },
+      {
+        "unitId": "TFT17_Lulu",
+        "count": 606,
+        "place": 4.66
+      },
+      {
+        "unitId": "TFT17_Leona",
+        "count": 582,
+        "place": 5.14
+      },
+      {
+        "unitId": "TFT17_Leblanc",
+        "count": 482,
+        "place": 4.9
+      },
+      {
+        "unitId": "TFT17_Urgot",
+        "count": 396,
+        "place": 4.88
+      },
+      {
+        "unitId": "TFT17_Belveth",
+        "count": 392,
+        "place": 5.37
+      },
+      {
+        "unitId": "TFT17_Briar",
+        "count": 383,
+        "place": 5.71
+      },
+      {
+        "unitId": "TFT17_Ezreal",
+        "count": 361,
+        "place": 4.87
+      },
+      {
+        "unitId": "TFT17_TwistedFate",
+        "count": 347,
+        "place": 4.56
+      },
+      {
+        "unitId": "TFT17_Kindred",
+        "count": 346,
+        "place": 4.93
+      },
+      {
+        "unitId": "TFT17_Fizz",
+        "count": 344,
+        "place": 5.06
+      },
+      {
+        "unitId": "TFT17_Gragas",
+        "count": 343,
+        "place": 4.99
+      },
+      {
+        "unitId": "TFT17_Akali",
+        "count": 336,
+        "place": 4.91
+      },
+      {
+        "unitId": "TFT17_Aurora",
+        "count": 332,
+        "place": 6.22
+      },
+      {
+        "unitId": "TFT17_Lissandra",
+        "count": 312,
+        "place": 5.59
+      },
+      {
+        "unitId": "TFT17_Gnar",
+        "count": 293,
+        "place": 5.12
+      },
+      {
+        "unitId": "TFT17_Chogath",
+        "count": 278,
+        "place": 5.4
+      },
+      {
+        "unitId": "TFT17_MissFortune",
+        "count": 267,
+        "place": 5.16
+      },
+      {
+        "unitId": "TFT17_Kaisa",
+        "count": 261,
+        "place": 5.29
+      },
+      {
+        "unitId": "TFT17_Poppy",
+        "count": 246,
+        "place": 4.84
+      },
+      {
+        "unitId": "TFT17_Jinx",
+        "count": 244,
+        "place": 5.98
+      },
+      {
+        "unitId": "TFT17_Talon",
+        "count": 241,
+        "place": 4.89
+      },
+      {
+        "unitId": "TFT17_Corki",
+        "count": 214,
+        "place": 4.97
+      },
+      {
+        "unitId": "TFT17_AurelionSol",
+        "count": 186,
+        "place": 5.71
+      },
+      {
+        "unitId": "TFT17_MasterYi",
+        "count": 177,
+        "place": 5.22
+      },
+      {
+        "unitId": "TFT17_Viktor",
+        "count": 169,
+        "place": 5.19
+      },
+      {
+        "unitId": "TFT17_RekSai",
+        "count": 157,
+        "place": 5.34
+      },
+      {
+        "unitId": "TFT17_Diana",
+        "count": 147,
+        "place": 5.34
+      },
+      {
+        "unitId": "TFT17_Pyke",
+        "count": 128,
+        "place": 5.32
+      },
+      {
+        "unitId": "TFT17_Zoe",
+        "count": 119,
+        "place": 5.91
+      },
+      {
+        "unitId": "TFT17_Caitlyn",
+        "count": 109,
+        "place": 4.66
+      },
+      {
+        "unitId": "TFT17_Veigar",
+        "count": 58,
+        "place": 5.43
+      }
+    ],
+    "17RangedTraitEmblemItem": [
+      {
+        "unitId": "TFT17_Blitzcrank",
+        "count": 4386,
+        "place": 4.1
+      },
+      {
+        "unitId": "TFT17_Milio",
+        "count": 4186,
+        "place": 4.44
+      },
+      {
+        "unitId": "TFT17_Vex",
+        "count": 3876,
+        "place": 4
+      },
+      {
+        "unitId": "TFT17_Shen",
+        "count": 3858,
+        "place": 3.62
+      },
+      {
+        "unitId": "TFT17_Riven",
+        "count": 3436,
+        "place": 4.51
+      },
+      {
+        "unitId": "TFT17_Graves",
+        "count": 3330,
+        "place": 4.61
+      },
+      {
+        "unitId": "TFT17_Karma",
+        "count": 2791,
+        "place": 4.48
+      },
+      {
+        "unitId": "TFT17_Nami",
+        "count": 2789,
+        "place": 4.53
+      },
+      {
+        "unitId": "TFT17_Corki",
+        "count": 2631,
+        "place": 4.52
+      },
+      {
+        "unitId": "TFT17_Kaisa",
+        "count": 2370,
+        "place": 4.71
+      },
+      {
+        "unitId": "TFT17_Kindred",
+        "count": 1770,
+        "place": 4.7
+      },
+      {
+        "unitId": "TFT17_Bard",
+        "count": 1702,
+        "place": 4.16
+      },
+      {
+        "unitId": "TFT17_Zed",
+        "count": 1607,
+        "place": 4.29
+      },
+      {
+        "unitId": "TFT17_TwistedFate",
+        "count": 1278,
+        "place": 4.69
+      },
+      {
+        "unitId": "TFT17_Jinx",
+        "count": 1238,
+        "place": 5.9
+      },
+      {
+        "unitId": "TFT17_Gwen",
+        "count": 1185,
+        "place": 4.81
+      },
+      {
+        "unitId": "TFT17_Caitlyn",
+        "count": 989,
+        "place": 4.76
+      },
+      {
+        "unitId": "TFT17_Belveth",
+        "count": 957,
+        "place": 4.94
+      },
+      {
+        "unitId": "TFT17_Rhaast",
+        "count": 875,
+        "place": 4.75
+      },
+      {
+        "unitId": "TFT17_Lissandra",
+        "count": 822,
+        "place": 5.01
+      },
+      {
+        "unitId": "TFT17_Fiora",
+        "count": 740,
+        "place": 4.77
+      },
+      {
+        "unitId": "TFT17_Urgot",
+        "count": 727,
+        "place": 4.94
+      },
+      {
+        "unitId": "TFT17_Lulu",
+        "count": 694,
+        "place": 4.94
+      },
+      {
+        "unitId": "TFT17_Sona",
+        "count": 693,
+        "place": 4.66
+      },
+      {
+        "unitId": "TFT17_MasterYi",
+        "count": 687,
+        "place": 4.87
+      },
+      {
+        "unitId": "TFT17_Jax",
+        "count": 473,
+        "place": 5.44
+      },
+      {
+        "unitId": "TFT17_Aurora",
+        "count": 471,
+        "place": 5.81
+      },
+      {
+        "unitId": "TFT17_MissFortune",
+        "count": 464,
+        "place": 5.24
+      },
+      {
+        "unitId": "TFT17_Teemo",
+        "count": 444,
+        "place": 5.26
+      },
+      {
+        "unitId": "TFT17_Talon",
+        "count": 434,
+        "place": 4.7
+      },
+      {
+        "unitId": "TFT17_Leblanc",
+        "count": 415,
+        "place": 5.36
+      },
+      {
+        "unitId": "TFT17_Akali",
+        "count": 411,
+        "place": 5.13
+      },
+      {
+        "unitId": "TFT17_Aatrox",
+        "count": 396,
+        "place": 5.12
+      },
+      {
+        "unitId": "TFT17_AurelionSol",
+        "count": 356,
+        "place": 4.91
+      },
+      {
+        "unitId": "TFT17_Morgana",
+        "count": 340,
+        "place": 4.79
+      },
+      {
+        "unitId": "TFT17_Maokai",
+        "count": 331,
+        "place": 4.85
+      },
+      {
+        "unitId": "TFT17_Viktor",
+        "count": 284,
+        "place": 5.2
+      },
+      {
+        "unitId": "TFT17_Fizz",
+        "count": 262,
+        "place": 4.95
+      },
+      {
+        "unitId": "TFT17_Pantheon",
+        "count": 262,
+        "place": 5.08
+      },
+      {
+        "unitId": "TFT17_Mordekaiser",
+        "count": 260,
+        "place": 5.25
+      },
+      {
+        "unitId": "TFT17_Nunu",
+        "count": 249,
+        "place": 5.39
+      },
+      {
+        "unitId": "TFT17_TahmKench",
+        "count": 244,
+        "place": 5.36
+      },
+      {
+        "unitId": "TFT17_Briar",
+        "count": 242,
+        "place": 5.74
+      },
+      {
+        "unitId": "TFT17_Diana",
+        "count": 239,
+        "place": 5.47
+      },
+      {
+        "unitId": "TFT17_IvernMinion",
+        "count": 205,
+        "place": 4.87
+      },
+      {
+        "unitId": "TFT17_Veigar",
+        "count": 200,
+        "place": 4.81
+      },
+      {
+        "unitId": "TFT17_Zoe",
+        "count": 185,
+        "place": 5.8
+      },
+      {
+        "unitId": "TFT17_Pyke",
+        "count": 158,
+        "place": 5.23
+      },
+      {
+        "unitId": "TFT17_Ornn",
+        "count": 134,
+        "place": 4.81
+      },
+      {
+        "unitId": "TFT17_Gragas",
+        "count": 122,
+        "place": 4.97
+      },
+      {
+        "unitId": "TFT17_Nasus",
+        "count": 109,
+        "place": 5.24
+      },
+      {
+        "unitId": "TFT17_Chogath",
+        "count": 94,
+        "place": 5.6
+      },
+      {
+        "unitId": "TFT17_Illaoi",
+        "count": 63,
+        "place": 5.22
+      },
+      {
+        "unitId": "TFT17_Poppy",
+        "count": 61,
+        "place": 4.7
+      },
+      {
+        "unitId": "TFT17_Rammus",
+        "count": 45,
+        "place": 4.73
+      },
+      {
+        "unitId": "TFT17_RekSai",
+        "count": 36,
+        "place": 5.83
+      },
+      {
+        "unitId": "TFT17_Galio",
+        "count": 32,
+        "place": 5.13
+      },
+      {
+        "unitId": "TFT17_Leona",
+        "count": 26,
+        "place": 5.62
+      }
+    ],
+    "17AstronautEmblemItem": [
+      {
+        "unitId": "TFT17_Riven",
+        "count": 20461,
+        "place": 4.34
+      },
+      {
+        "unitId": "TFT17_Shen",
+        "count": 5913,
+        "place": 3.69
+      },
+      {
+        "unitId": "TFT17_Milio",
+        "count": 5335,
+        "place": 4.03
+      },
+      {
+        "unitId": "TFT17_Morgana",
+        "count": 5264,
+        "place": 4.33
+      },
+      {
+        "unitId": "TFT17_Galio",
+        "count": 4333,
+        "place": 4.71
+      },
+      {
+        "unitId": "TFT17_TahmKench",
+        "count": 3803,
+        "place": 4.65
+      },
+      {
+        "unitId": "TFT17_Zed",
+        "count": 3599,
+        "place": 3.94
+      },
+      {
+        "unitId": "TFT17_Pantheon",
+        "count": 3477,
+        "place": 4.72
+      },
+      {
+        "unitId": "TFT17_Nunu",
+        "count": 2423,
+        "place": 4.88
+      },
+      {
+        "unitId": "TFT17_Blitzcrank",
+        "count": 2380,
+        "place": 4.41
+      },
+      {
+        "unitId": "TFT17_Illaoi",
+        "count": 2377,
+        "place": 5.36
+      },
+      {
+        "unitId": "TFT17_Ornn",
+        "count": 2195,
+        "place": 5.16
+      },
+      {
+        "unitId": "TFT17_Maokai",
+        "count": 1986,
+        "place": 4.69
+      },
+      {
+        "unitId": "TFT17_Karma",
+        "count": 1667,
+        "place": 4.46
+      },
+      {
+        "unitId": "TFT17_Lissandra",
+        "count": 1615,
+        "place": 4.63
+      },
+      {
+        "unitId": "TFT17_Jhin",
+        "count": 1532,
+        "place": 3.81
+      },
+      {
+        "unitId": "TFT17_Mordekaiser",
+        "count": 1495,
+        "place": 5.03
+      },
+      {
+        "unitId": "TFT17_Aatrox",
+        "count": 1340,
+        "place": 4.84
+      },
+      {
+        "unitId": "TFT17_Sona",
+        "count": 1324,
+        "place": 4.06
+      },
+      {
+        "unitId": "TFT17_Graves",
+        "count": 1278,
+        "place": 4.51
+      },
+      {
+        "unitId": "TFT17_Jax",
+        "count": 1258,
+        "place": 4.97
+      },
+      {
+        "unitId": "TFT17_Rhaast",
+        "count": 878,
+        "place": 4.46
+      },
+      {
+        "unitId": "TFT17_Fiora",
+        "count": 715,
+        "place": 4.62
+      },
+      {
+        "unitId": "TFT17_Gragas",
+        "count": 608,
+        "place": 4.95
+      },
+      {
+        "unitId": "TFT17_Chogath",
+        "count": 565,
+        "place": 5.02
+      },
+      {
+        "unitId": "TFT17_Leona",
+        "count": 555,
+        "place": 5.64
+      },
+      {
+        "unitId": "TFT17_Nami",
+        "count": 508,
+        "place": 4.68
+      },
+      {
+        "unitId": "TFT17_Ezreal",
+        "count": 490,
+        "place": 4.71
+      },
+      {
+        "unitId": "TFT17_TwistedFate",
+        "count": 419,
+        "place": 4.82
+      },
+      {
+        "unitId": "TFT17_Pyke",
+        "count": 356,
+        "place": 4.63
+      },
+      {
+        "unitId": "TFT17_Gwen",
+        "count": 348,
+        "place": 4.81
+      },
+      {
+        "unitId": "TFT17_Briar",
+        "count": 348,
+        "place": 5.82
+      },
+      {
+        "unitId": "TFT17_Urgot",
+        "count": 325,
+        "place": 4.96
+      },
+      {
+        "unitId": "TFT17_Vex",
+        "count": 304,
+        "place": 4.51
+      },
+      {
+        "unitId": "TFT17_Xayah",
+        "count": 287,
+        "place": 4.93
+      },
+      {
+        "unitId": "TFT17_Caitlyn",
+        "count": 275,
+        "place": 4.9
+      },
+      {
+        "unitId": "TFT17_RekSai",
+        "count": 264,
+        "place": 5.48
+      },
+      {
+        "unitId": "TFT17_Nasus",
+        "count": 259,
+        "place": 5.34
+      },
+      {
+        "unitId": "TFT17_Akali",
+        "count": 247,
+        "place": 4.86
+      },
+      {
+        "unitId": "TFT17_Belveth",
+        "count": 234,
+        "place": 5.35
+      },
+      {
+        "unitId": "TFT17_Aurora",
+        "count": 222,
+        "place": 5.67
+      },
+      {
+        "unitId": "TFT17_Talon",
+        "count": 190,
+        "place": 5.13
+      },
+      {
+        "unitId": "TFT17_Samira",
+        "count": 178,
+        "place": 5.37
+      },
+      {
+        "unitId": "TFT17_Kaisa",
+        "count": 176,
+        "place": 5.18
+      },
+      {
+        "unitId": "TFT17_AurelionSol",
+        "count": 159,
+        "place": 4.93
+      },
+      {
+        "unitId": "TFT17_Kindred",
+        "count": 155,
+        "place": 4.61
+      },
+      {
+        "unitId": "TFT17_Leblanc",
+        "count": 147,
+        "place": 5.46
+      },
+      {
+        "unitId": "TFT17_Lulu",
+        "count": 141,
+        "place": 5.05
+      },
+      {
+        "unitId": "TFT17_Jinx",
+        "count": 134,
+        "place": 5.66
+      },
+      {
+        "unitId": "TFT17_Viktor",
+        "count": 121,
+        "place": 5.17
+      },
+      {
+        "unitId": "TFT17_MasterYi",
+        "count": 109,
+        "place": 5.3
+      },
+      {
+        "unitId": "TFT17_Teemo",
+        "count": 102,
+        "place": 5.2
+      },
+      {
+        "unitId": "TFT17_Diana",
+        "count": 80,
+        "place": 6.03
+      },
+      {
+        "unitId": "TFT17_Zoe",
+        "count": 65,
+        "place": 5.72
+      },
+      {
+        "unitId": "TFT17_MissFortune",
+        "count": 53,
+        "place": 5.11
+      }
+    ],
+    "17FavoredEmblemItem": [
+      {
+        "unitId": "TFT17_Illaoi",
+        "count": 3562,
+        "place": 5.09
+      },
+      {
+        "unitId": "TFT17_Mordekaiser",
+        "count": 3464,
+        "place": 4.84
+      },
+      {
+        "unitId": "TFT17_Morgana",
+        "count": 3011,
+        "place": 4.65
+      },
+      {
+        "unitId": "TFT17_Blitzcrank",
+        "count": 2707,
+        "place": 4.58
+      },
+      {
+        "unitId": "TFT17_Nunu",
+        "count": 2635,
+        "place": 4.88
+      },
+      {
+        "unitId": "TFT17_Karma",
+        "count": 1856,
+        "place": 4.95
+      },
+      {
+        "unitId": "TFT17_Maokai",
+        "count": 1839,
+        "place": 4.72
+      },
+      {
+        "unitId": "TFT17_TahmKench",
+        "count": 1783,
+        "place": 4.84
+      },
+      {
+        "unitId": "TFT17_Shen",
+        "count": 1760,
+        "place": 4.08
+      },
+      {
+        "unitId": "TFT17_IvernMinion",
+        "count": 1537,
+        "place": 4.88
+      },
+      {
+        "unitId": "TFT17_Sona",
+        "count": 1492,
+        "place": 4.52
+      },
+      {
+        "unitId": "TFT17_Ornn",
+        "count": 1431,
+        "place": 4.87
+      },
+      {
+        "unitId": "TFT17_Pantheon",
+        "count": 1402,
+        "place": 4.73
+      },
+      {
+        "unitId": "TFT17_Riven",
+        "count": 1122,
+        "place": 4.82
+      },
+      {
+        "unitId": "TFT17_Galio",
+        "count": 1087,
+        "place": 4.87
+      },
+      {
+        "unitId": "TFT17_Rhaast",
+        "count": 1048,
+        "place": 4.37
+      },
+      {
+        "unitId": "TFT17_Viktor",
+        "count": 890,
+        "place": 5.24
+      },
+      {
+        "unitId": "TFT17_Aatrox",
+        "count": 867,
+        "place": 4.77
+      },
+      {
+        "unitId": "TFT17_Jax",
+        "count": 809,
+        "place": 4.99
+      },
+      {
+        "unitId": "TFT17_Belveth",
+        "count": 794,
+        "place": 5.22
+      },
+      {
+        "unitId": "TFT17_Fiora",
+        "count": 766,
+        "place": 4.75
+      },
+      {
+        "unitId": "TFT17_Chogath",
+        "count": 748,
+        "place": 5.1
+      },
+      {
+        "unitId": "TFT17_Urgot",
+        "count": 607,
+        "place": 4.86
+      },
+      {
+        "unitId": "TFT17_Jinx",
+        "count": 593,
+        "place": 5.7
+      },
+      {
+        "unitId": "TFT17_Vex",
+        "count": 585,
+        "place": 5.16
+      },
+      {
+        "unitId": "TFT17_Lissandra",
+        "count": 564,
+        "place": 5.31
+      },
+      {
+        "unitId": "TFT17_Kindred",
+        "count": 553,
+        "place": 4.95
+      },
+      {
+        "unitId": "TFT17_Bard",
+        "count": 549,
+        "place": 4.75
+      },
+      {
+        "unitId": "TFT17_Gwen",
+        "count": 529,
+        "place": 4.65
+      },
+      {
+        "unitId": "TFT17_Teemo",
+        "count": 529,
+        "place": 5.19
+      },
+      {
+        "unitId": "TFT17_Graves",
+        "count": 499,
+        "place": 5.55
+      },
+      {
+        "unitId": "TFT17_Gragas",
+        "count": 489,
+        "place": 5.12
+      },
+      {
+        "unitId": "TFT17_Rammus",
+        "count": 485,
+        "place": 5.32
+      },
+      {
+        "unitId": "TFT17_Talon",
+        "count": 482,
+        "place": 5.83
+      },
+      {
+        "unitId": "TFT17_MissFortune",
+        "count": 465,
+        "place": 5.38
+      },
+      {
+        "unitId": "TFT17_Briar",
+        "count": 456,
+        "place": 5.95
+      },
+      {
+        "unitId": "TFT17_Aurora",
+        "count": 449,
+        "place": 5.7
+      },
+      {
+        "unitId": "TFT17_Akali",
+        "count": 440,
+        "place": 5.04
+      },
+      {
+        "unitId": "TFT17_AurelionSol",
+        "count": 426,
+        "place": 4.81
+      },
+      {
+        "unitId": "TFT17_Nasus",
+        "count": 407,
+        "place": 5.24
+      },
+      {
+        "unitId": "TFT17_Fizz",
+        "count": 366,
+        "place": 4.87
+      },
+      {
+        "unitId": "TFT17_Milio",
+        "count": 350,
+        "place": 5.07
+      },
+      {
+        "unitId": "TFT17_Zed",
+        "count": 349,
+        "place": 4.98
+      },
+      {
+        "unitId": "TFT17_Poppy",
+        "count": 337,
+        "place": 4.78
+      },
+      {
+        "unitId": "TFT17_Jhin",
+        "count": 311,
+        "place": 4.35
+      },
+      {
+        "unitId": "TFT17_TwistedFate",
+        "count": 311,
+        "place": 4.75
+      },
+      {
+        "unitId": "TFT17_RekSai",
+        "count": 279,
+        "place": 5.16
+      },
+      {
+        "unitId": "TFT17_Gnar",
+        "count": 220,
+        "place": 5.24
+      },
+      {
+        "unitId": "TFT17_Pyke",
+        "count": 202,
+        "place": 5.04
+      },
+      {
+        "unitId": "TFT17_Kaisa",
+        "count": 184,
+        "place": 5.12
+      },
+      {
+        "unitId": "TFT17_Samira",
+        "count": 182,
+        "place": 5.13
+      },
+      {
+        "unitId": "TFT17_Caitlyn",
+        "count": 172,
+        "place": 5.02
+      },
+      {
+        "unitId": "TFT17_Nami",
+        "count": 167,
+        "place": 4.96
+      },
+      {
+        "unitId": "TFT17_Xayah",
+        "count": 159,
+        "place": 5.64
+      },
+      {
+        "unitId": "TFT17_MasterYi",
+        "count": 156,
+        "place": 5.3
+      },
+      {
+        "unitId": "TFT17_Corki",
+        "count": 119,
+        "place": 4.95
+      },
+      {
+        "unitId": "TFT17_Ezreal",
+        "count": 108,
+        "place": 5.8
+      },
+      {
+        "unitId": "TFT17_Lulu",
+        "count": 100,
+        "place": 5.26
+      },
+      {
+        "unitId": "TFT17_Veigar",
+        "count": 50,
+        "place": 5.8
+      }
+    ],
+    "17PsyOpsEmblemItem": [
+      {
+        "unitId": "TFT17_Blitzcrank",
+        "count": 3362,
+        "place": 4.19
+      },
+      {
+        "unitId": "TFT17_Fiora",
+        "count": 2965,
+        "place": 4.29
+      },
+      {
+        "unitId": "TFT17_Maokai",
+        "count": 2818,
+        "place": 4.43
+      },
+      {
+        "unitId": "TFT17_Shen",
+        "count": 2534,
+        "place": 3.78
+      },
+      {
+        "unitId": "TFT17_Riven",
+        "count": 2331,
+        "place": 4.44
+      },
+      {
+        "unitId": "TFT17_Morgana",
+        "count": 2297,
+        "place": 4.39
+      },
+      {
+        "unitId": "TFT17_TahmKench",
+        "count": 2261,
+        "place": 4.73
+      },
+      {
+        "unitId": "TFT17_Urgot",
+        "count": 2209,
+        "place": 4.68
+      },
+      {
+        "unitId": "TFT17_Karma",
+        "count": 2086,
+        "place": 4.47
+      },
+      {
+        "unitId": "TFT17_IvernMinion",
+        "count": 1835,
+        "place": 4.6
+      },
+      {
+        "unitId": "TFT17_Illaoi",
+        "count": 1827,
+        "place": 4.95
+      },
+      {
+        "unitId": "TFT17_Kindred",
+        "count": 1563,
+        "place": 4.69
+      },
+      {
+        "unitId": "TFT17_Nunu",
+        "count": 1493,
+        "place": 4.81
+      },
+      {
+        "unitId": "TFT17_Mordekaiser",
+        "count": 1424,
+        "place": 4.79
+      },
+      {
+        "unitId": "TFT17_Rhaast",
+        "count": 1420,
+        "place": 3.99
+      },
+      {
+        "unitId": "TFT17_Pantheon",
+        "count": 1411,
+        "place": 4.73
+      },
+      {
+        "unitId": "TFT17_Belveth",
+        "count": 1248,
+        "place": 4.8
+      },
+      {
+        "unitId": "TFT17_Ornn",
+        "count": 1234,
+        "place": 4.58
+      },
+      {
+        "unitId": "TFT17_Akali",
+        "count": 1175,
+        "place": 4.78
+      },
+      {
+        "unitId": "TFT17_Bard",
+        "count": 1122,
+        "place": 4.24
+      },
+      {
+        "unitId": "TFT17_Galio",
+        "count": 1078,
+        "place": 4.74
+      },
+      {
+        "unitId": "TFT17_Graves",
+        "count": 1077,
+        "place": 4.84
+      },
+      {
+        "unitId": "TFT17_MissFortune",
+        "count": 1019,
+        "place": 4.29
+      },
+      {
+        "unitId": "TFT17_Aatrox",
+        "count": 919,
+        "place": 4.31
+      },
+      {
+        "unitId": "TFT17_Jhin",
+        "count": 849,
+        "place": 4.17
+      },
+      {
+        "unitId": "TFT17_Milio",
+        "count": 746,
+        "place": 4.79
+      },
+      {
+        "unitId": "TFT17_Leblanc",
+        "count": 635,
+        "place": 4.76
+      },
+      {
+        "unitId": "TFT17_Gwen",
+        "count": 626,
+        "place": 4.65
+      },
+      {
+        "unitId": "TFT17_Jax",
+        "count": 622,
+        "place": 4.75
+      },
+      {
+        "unitId": "TFT17_AurelionSol",
+        "count": 583,
+        "place": 4.62
+      },
+      {
+        "unitId": "TFT17_Lissandra",
+        "count": 567,
+        "place": 5.04
+      },
+      {
+        "unitId": "TFT17_Leona",
+        "count": 524,
+        "place": 5.13
+      },
+      {
+        "unitId": "TFT17_Gnar",
+        "count": 494,
+        "place": 4.68
+      },
+      {
+        "unitId": "TFT17_Zed",
+        "count": 494,
+        "place": 4.68
+      },
+      {
+        "unitId": "TFT17_Briar",
+        "count": 475,
+        "place": 5.77
+      },
+      {
+        "unitId": "TFT17_Rammus",
+        "count": 471,
+        "place": 5.13
+      },
+      {
+        "unitId": "TFT17_Chogath",
+        "count": 467,
+        "place": 4.96
+      },
+      {
+        "unitId": "TFT17_Fizz",
+        "count": 455,
+        "place": 4.56
+      },
+      {
+        "unitId": "TFT17_Aurora",
+        "count": 453,
+        "place": 5.4
+      },
+      {
+        "unitId": "TFT17_Vex",
+        "count": 445,
+        "place": 4.63
+      },
+      {
+        "unitId": "TFT17_TwistedFate",
+        "count": 427,
+        "place": 4.39
+      },
+      {
+        "unitId": "TFT17_Jinx",
+        "count": 394,
+        "place": 5.48
+      },
+      {
+        "unitId": "TFT17_Zoe",
+        "count": 350,
+        "place": 5.01
+      },
+      {
+        "unitId": "TFT17_Corki",
+        "count": 347,
+        "place": 4.48
+      },
+      {
+        "unitId": "TFT17_Kaisa",
+        "count": 304,
+        "place": 4.72
+      },
+      {
+        "unitId": "TFT17_RekSai",
+        "count": 251,
+        "place": 5.11
+      },
+      {
+        "unitId": "TFT17_Talon",
+        "count": 249,
+        "place": 4.83
+      },
+      {
+        "unitId": "TFT17_Lulu",
+        "count": 248,
+        "place": 4.48
+      },
+      {
+        "unitId": "TFT17_Poppy",
+        "count": 243,
+        "place": 4.89
+      },
+      {
+        "unitId": "TFT17_Caitlyn",
+        "count": 237,
+        "place": 4.7
+      },
+      {
+        "unitId": "TFT17_Ezreal",
+        "count": 228,
+        "place": 4.88
+      },
+      {
+        "unitId": "TFT17_Samira",
+        "count": 227,
+        "place": 5.29
+      },
+      {
+        "unitId": "TFT17_Diana",
+        "count": 219,
+        "place": 5.41
+      },
+      {
+        "unitId": "TFT17_Teemo",
+        "count": 206,
+        "place": 4.92
+      },
+      {
+        "unitId": "TFT17_Xayah",
+        "count": 201,
+        "place": 4.65
+      },
+      {
+        "unitId": "TFT17_Nami",
+        "count": 200,
+        "place": 4.95
+      },
+      {
+        "unitId": "TFT17_Nasus",
+        "count": 182,
+        "place": 5.08
+      },
+      {
+        "unitId": "TFT17_Veigar",
+        "count": 52,
+        "place": 4.96
+      }
+    ],
+    "17PrimordianEmblemItem": [
+      {
+        "unitId": "TFT17_Maokai",
+        "count": 6183,
+        "place": 4.15
+      }
+    ],
+    "17DRXEmblemItem": [
+      {
+        "unitId": "TFT17_Belveth",
+        "count": 11194,
+        "place": 4.45
+      },
+      {
+        "unitId": "TFT17_Fiora",
+        "count": 10053,
+        "place": 4
+      },
+      {
+        "unitId": "TFT17_Shen",
+        "count": 7907,
+        "place": 3.69
+      },
+      {
+        "unitId": "TFT17_Graves",
+        "count": 6960,
+        "place": 4.54
+      },
+      {
+        "unitId": "TFT17_Urgot",
+        "count": 6386,
+        "place": 4.27
+      },
+      {
+        "unitId": "TFT17_MasterYi",
+        "count": 5820,
+        "place": 4.59
+      },
+      {
+        "unitId": "TFT17_Milio",
+        "count": 3850,
+        "place": 4.52
+      },
+      {
+        "unitId": "TFT17_TahmKench",
+        "count": 3448,
+        "place": 4.4
+      },
+      {
+        "unitId": "TFT17_Blitzcrank",
+        "count": 3282,
+        "place": 4.16
+      },
+      {
+        "unitId": "TFT17_Riven",
+        "count": 3176,
+        "place": 4.22
+      },
+      {
+        "unitId": "TFT17_Zed",
+        "count": 2889,
+        "place": 4.02
+      },
+      {
+        "unitId": "TFT17_Morgana",
+        "count": 2792,
+        "place": 4.32
+      },
+      {
+        "unitId": "TFT17_Rhaast",
+        "count": 2557,
+        "place": 3.92
+      },
+      {
+        "unitId": "TFT17_TwistedFate",
+        "count": 2412,
+        "place": 4.04
+      },
+      {
+        "unitId": "TFT17_Pantheon",
+        "count": 2312,
+        "place": 4.22
+      },
+      {
+        "unitId": "TFT17_Vex",
+        "count": 2293,
+        "place": 4.27
+      },
+      {
+        "unitId": "TFT17_Jhin",
+        "count": 1915,
+        "place": 3.92
+      },
+      {
+        "unitId": "TFT17_Jax",
+        "count": 1896,
+        "place": 4.53
+      },
+      {
+        "unitId": "TFT17_Jinx",
+        "count": 1693,
+        "place": 5.09
+      },
+      {
+        "unitId": "TFT17_Corki",
+        "count": 1561,
+        "place": 4.42
+      },
+      {
+        "unitId": "TFT17_Ornn",
+        "count": 1317,
+        "place": 4.63
+      },
+      {
+        "unitId": "TFT17_Briar",
+        "count": 1146,
+        "place": 4.85
+      },
+      {
+        "unitId": "TFT17_Nunu",
+        "count": 1103,
+        "place": 4.61
+      },
+      {
+        "unitId": "TFT17_MissFortune",
+        "count": 1050,
+        "place": 4.79
+      },
+      {
+        "unitId": "TFT17_Gragas",
+        "count": 1046,
+        "place": 4.11
+      },
+      {
+        "unitId": "TFT17_Talon",
+        "count": 997,
+        "place": 4.46
+      },
+      {
+        "unitId": "TFT17_Lulu",
+        "count": 956,
+        "place": 4.22
+      },
+      {
+        "unitId": "TFT17_Bard",
+        "count": 894,
+        "place": 3.96
+      },
+      {
+        "unitId": "TFT17_Karma",
+        "count": 864,
+        "place": 4.76
+      },
+      {
+        "unitId": "TFT17_Rammus",
+        "count": 824,
+        "place": 4.83
+      },
+      {
+        "unitId": "TFT17_Mordekaiser",
+        "count": 777,
+        "place": 4.65
+      },
+      {
+        "unitId": "TFT17_IvernMinion",
+        "count": 774,
+        "place": 4.78
+      },
+      {
+        "unitId": "TFT17_Illaoi",
+        "count": 773,
+        "place": 5.31
+      },
+      {
+        "unitId": "TFT17_Gwen",
+        "count": 729,
+        "place": 4.48
+      },
+      {
+        "unitId": "TFT17_Xayah",
+        "count": 690,
+        "place": 4.65
+      },
+      {
+        "unitId": "TFT17_Gnar",
+        "count": 680,
+        "place": 4.46
+      },
+      {
+        "unitId": "TFT17_Ezreal",
+        "count": 611,
+        "place": 4.72
+      },
+      {
+        "unitId": "TFT17_Sona",
+        "count": 582,
+        "place": 4.31
+      },
+      {
+        "unitId": "TFT17_Galio",
+        "count": 580,
+        "place": 4.56
+      },
+      {
+        "unitId": "TFT17_Aurora",
+        "count": 492,
+        "place": 5.4
+      },
+      {
+        "unitId": "TFT17_Viktor",
+        "count": 487,
+        "place": 4.6
+      },
+      {
+        "unitId": "TFT17_Kaisa",
+        "count": 469,
+        "place": 4.86
+      },
+      {
+        "unitId": "TFT17_RekSai",
+        "count": 419,
+        "place": 4.63
+      },
+      {
+        "unitId": "TFT17_Samira",
+        "count": 417,
+        "place": 5.08
+      },
+      {
+        "unitId": "TFT17_Fizz",
+        "count": 408,
+        "place": 4.44
+      },
+      {
+        "unitId": "TFT17_Diana",
+        "count": 396,
+        "place": 4.83
+      },
+      {
+        "unitId": "TFT17_Poppy",
+        "count": 360,
+        "place": 4.92
+      },
+      {
+        "unitId": "TFT17_Chogath",
+        "count": 312,
+        "place": 4.83
+      },
+      {
+        "unitId": "TFT17_Pyke",
+        "count": 294,
+        "place": 4.61
+      },
+      {
+        "unitId": "TFT17_Lissandra",
+        "count": 271,
+        "place": 5.02
+      },
+      {
+        "unitId": "TFT17_Nami",
+        "count": 245,
+        "place": 4.72
+      },
+      {
+        "unitId": "TFT17_Leblanc",
+        "count": 237,
+        "place": 5.34
+      },
+      {
+        "unitId": "TFT17_Leona",
+        "count": 233,
+        "place": 5.45
+      },
+      {
+        "unitId": "TFT17_AurelionSol",
+        "count": 212,
+        "place": 4.93
+      },
+      {
+        "unitId": "TFT17_Nasus",
+        "count": 151,
+        "place": 5.09
+      },
+      {
+        "unitId": "TFT17_Teemo",
+        "count": 130,
+        "place": 5.12
+      },
+      {
+        "unitId": "TFT17_Zoe",
+        "count": 130,
+        "place": 5.51
+      },
+      {
+        "unitId": "TFT17_Veigar",
+        "count": 36,
+        "place": 5.42
+      }
+    ]
   },
   "holders": {
     "s17-tft17karma-59a1a40d": [

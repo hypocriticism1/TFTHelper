@@ -40,8 +40,13 @@ const SOLD_UNIT = 4;
 const EARLY_PATH = 14;
 /** A completed carry item on a reroll comp. Secondary to the cores you already own. */
 const REROLL_ITEM = 8;
-/** An emblem from a spat row. Larger than three completed items, so that line comes up. */
-const EMBLEM = 120;
+/**
+ * A held emblem on its specialized deck.
+ * Heavier than the unit score of a roster that already owns every stored champion
+ * (284 on the largest stored set, measured 2026-11-29), so that deck comes ahead
+ * of a comp that only matches units. A closed reroll does not receive it.
+ */
+const EMBLEM = 320;
 
 const EARLY_FOR_FOUR: readonly StageId[] = ["2-1", "3-2"];
 const EARLY_FOR_FIVE: readonly StageId[] = ["2-1", "3-2", "4-1"];
@@ -157,7 +162,8 @@ export function rankComps(roster: Roster): RankedComp[] {
 
 export function scoreComp(comp: Comp, roster: Roster): Breakdown {
   const held = new Map(roster.units.map((unit) => [unit.championId, unit]));
-  const emblem = !chaseClosed(comp, roster) && comp.emblems?.some((line) => owns(roster.items, line.itemId)) ? EMBLEM : 0;
+  const heldEmblem = comp.emblems?.some((line) => owns(roster.items, line.itemId)) ?? false;
+  const emblem = heldEmblem && !(comp.pattern === "reroll" && chaseClosed(comp, roster)) ? EMBLEM : 0;
   const early = earlyBonus(comp, held, roster.stage);
   if (comp.pattern === "reroll") {
     const cores = comp.threeStar.length > 0 ? comp.threeStar : [comp.carryId];

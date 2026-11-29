@@ -1,5 +1,11 @@
 import type { SeasonGuide } from "../guide.ts";
 
+// Item feeds https://d3.tft.tools/stats2/item/1100/{id}/15230/1 returned HTTP 520 on 2026-11-29.
+// emblemHolders rows are the emblem lines on each unit feed
+// https://d3.tft.tools/stats2/unit/1100/{id}/15230/1, most-played first.
+// Those lines match the item table (checked on set 18). TFT15_Lulu's feed returned 400.
+// Lulu is not on a stored emblem board.
+
 export const SET15 = {
   "id": "15",
   "source": {
@@ -3091,7 +3097,1854 @@ export const SET15 = {
       "avgPlace": 4.09
     }
   ],
-  "emblemHolders": {},
+  "emblemHolders": {
+    "15ChallengerEmblemItem": [
+      {
+        "unitId": "TFT15_Zyra",
+        "count": 23973,
+        "place": 3.31
+      },
+      {
+        "unitId": "TFT15_Janna",
+        "count": 10768,
+        "place": 3.51
+      },
+      {
+        "unitId": "TFT15_TwistedFate",
+        "count": 10050,
+        "place": 2.97
+      },
+      {
+        "unitId": "TFT15_Braum",
+        "count": 6189,
+        "place": 3.1
+      },
+      {
+        "unitId": "TFT15_LeeSin",
+        "count": 4248,
+        "place": 3.39
+      },
+      {
+        "unitId": "TFT15_Vi",
+        "count": 2299,
+        "place": 3.22
+      },
+      {
+        "unitId": "TFT15_JarvanIV",
+        "count": 1836,
+        "place": 3.63
+      },
+      {
+        "unitId": "TFT15_Syndra",
+        "count": 1772,
+        "place": 4.46
+      },
+      {
+        "unitId": "TFT15_KSante",
+        "count": 1533,
+        "place": 3.89
+      },
+      {
+        "unitId": "TFT15_Swain",
+        "count": 970,
+        "place": 3.16
+      },
+      {
+        "unitId": "TFT15_Varus",
+        "count": 968,
+        "place": 3.36
+      },
+      {
+        "unitId": "TFT15_Yone",
+        "count": 882,
+        "place": 3.59
+      },
+      {
+        "unitId": "TFT15_Volibear",
+        "count": 871,
+        "place": 4.05
+      },
+      {
+        "unitId": "TFT15_Gwen",
+        "count": 734,
+        "place": 3.54
+      },
+      {
+        "unitId": "TFT15_Ryze",
+        "count": 621,
+        "place": 3.49
+      },
+      {
+        "unitId": "TFT15_Sett",
+        "count": 613,
+        "place": 4.46
+      },
+      {
+        "unitId": "TFT15_Aatrox",
+        "count": 464,
+        "place": 5.34
+      },
+      {
+        "unitId": "TFT15_Senna",
+        "count": 428,
+        "place": 3.86
+      },
+      {
+        "unitId": "TFT15_Samira",
+        "count": 407,
+        "place": 4.09
+      },
+      {
+        "unitId": "TFT15_Akali",
+        "count": 219,
+        "place": 4.25
+      },
+      {
+        "unitId": "TFT15_Naafiri",
+        "count": 193,
+        "place": 4.53
+      },
+      {
+        "unitId": "TFT15_Jhin",
+        "count": 118,
+        "place": 4.66
+      },
+      {
+        "unitId": "TFT15_Lucian",
+        "count": 116,
+        "place": 4.51
+      },
+      {
+        "unitId": "TFT15_Lux",
+        "count": 112,
+        "place": 3.72
+      },
+      {
+        "unitId": "TFT15_Kalista",
+        "count": 77,
+        "place": 3.94
+      },
+      {
+        "unitId": "TFT15_Gnar",
+        "count": 76,
+        "place": 4.96
+      },
+      {
+        "unitId": "TFT15_Ezreal",
+        "count": 51,
+        "place": 4.22
+      }
+    ],
+    "15SpellslingerEmblemItem": [
+      {
+        "unitId": "TFT15_Ryze",
+        "count": 3267,
+        "place": 4.11
+      },
+      {
+        "unitId": "TFT15_Zyra",
+        "count": 1958,
+        "place": 3.69
+      },
+      {
+        "unitId": "TFT15_JarvanIV",
+        "count": 1251,
+        "place": 4.75
+      },
+      {
+        "unitId": "TFT15_Seraphine",
+        "count": 710,
+        "place": 4.36
+      },
+      {
+        "unitId": "TFT15_Janna",
+        "count": 665,
+        "place": 4.28
+      },
+      {
+        "unitId": "TFT15_Senna",
+        "count": 551,
+        "place": 4.33
+      },
+      {
+        "unitId": "TFT15_Viego",
+        "count": 469,
+        "place": 4.26
+      },
+      {
+        "unitId": "TFT15_Neeko",
+        "count": 328,
+        "place": 4.8
+      },
+      {
+        "unitId": "TFT15_Aatrox",
+        "count": 314,
+        "place": 4.82
+      },
+      {
+        "unitId": "TFT15_Syndra",
+        "count": 285,
+        "place": 4.56
+      },
+      {
+        "unitId": "TFT15_Akali",
+        "count": 208,
+        "place": 4.27
+      },
+      {
+        "unitId": "TFT15_XinZhao",
+        "count": 177,
+        "place": 4.75
+      },
+      {
+        "unitId": "TFT15_Rell",
+        "count": 161,
+        "place": 5.26
+      },
+      {
+        "unitId": "TFT15_Ezreal",
+        "count": 59,
+        "place": 4.69
+      },
+      {
+        "unitId": "TFT15_Kalista",
+        "count": 48,
+        "place": 4.52
+      }
+    ],
+    "15StarGuardianEmblemItem": [
+      {
+        "unitId": "TFT15_KSante",
+        "count": 10764,
+        "place": 4.45
+      },
+      {
+        "unitId": "TFT15_Kobuko",
+        "count": 4868,
+        "place": 4.53
+      },
+      {
+        "unitId": "TFT15_Braum",
+        "count": 4433,
+        "place": 3.81
+      },
+      {
+        "unitId": "TFT15_Varus",
+        "count": 3838,
+        "place": 4.21
+      },
+      {
+        "unitId": "TFT15_Swain",
+        "count": 2669,
+        "place": 4.6
+      },
+      {
+        "unitId": "TFT15_Volibear",
+        "count": 1189,
+        "place": 4.44
+      },
+      {
+        "unitId": "TFT15_Leona",
+        "count": 1019,
+        "place": 4.35
+      },
+      {
+        "unitId": "TFT15_Zyra",
+        "count": 1009,
+        "place": 3.87
+      },
+      {
+        "unitId": "TFT15_Malzahar",
+        "count": 576,
+        "place": 4.36
+      },
+      {
+        "unitId": "TFT15_Janna",
+        "count": 452,
+        "place": 4.27
+      },
+      {
+        "unitId": "TFT15_Yuumi",
+        "count": 378,
+        "place": 4.48
+      },
+      {
+        "unitId": "TFT15_Shen",
+        "count": 355,
+        "place": 4.88
+      },
+      {
+        "unitId": "TFT15_Rakan",
+        "count": 315,
+        "place": 4.33
+      },
+      {
+        "unitId": "TFT15_XinZhao",
+        "count": 232,
+        "place": 4.63
+      },
+      {
+        "unitId": "TFT15_Kennen",
+        "count": 200,
+        "place": 5.03
+      },
+      {
+        "unitId": "TFT15_Garen",
+        "count": 174,
+        "place": 4.54
+      },
+      {
+        "unitId": "TFT15_Zac",
+        "count": 148,
+        "place": 4.01
+      },
+      {
+        "unitId": "TFT15_Ezreal",
+        "count": 137,
+        "place": 4.36
+      },
+      {
+        "unitId": "TFT15_Lux",
+        "count": 106,
+        "place": 4.21
+      },
+      {
+        "unitId": "TFT15_Gnar",
+        "count": 96,
+        "place": 4.36
+      },
+      {
+        "unitId": "TFT15_Jhin",
+        "count": 90,
+        "place": 5.44
+      }
+    ],
+    "15ProtectorEmblemItem": [
+      {
+        "unitId": "TFT15_JarvanIV",
+        "count": 1787,
+        "place": 3.71
+      },
+      {
+        "unitId": "TFT15_Poppy",
+        "count": 975,
+        "place": 4.09
+      },
+      {
+        "unitId": "TFT15_Leona",
+        "count": 929,
+        "place": 3.33
+      },
+      {
+        "unitId": "TFT15_Swain",
+        "count": 831,
+        "place": 4.12
+      },
+      {
+        "unitId": "TFT15_Udyr",
+        "count": 721,
+        "place": 3.94
+      },
+      {
+        "unitId": "TFT15_Shen",
+        "count": 704,
+        "place": 3.97
+      },
+      {
+        "unitId": "TFT15_Kobuko",
+        "count": 376,
+        "place": 3.99
+      },
+      {
+        "unitId": "TFT15_Garen",
+        "count": 366,
+        "place": 3.6
+      },
+      {
+        "unitId": "TFT15_Vi",
+        "count": 322,
+        "place": 3.77
+      },
+      {
+        "unitId": "TFT15_Rell",
+        "count": 272,
+        "place": 4.39
+      },
+      {
+        "unitId": "TFT15_Aatrox",
+        "count": 231,
+        "place": 4.34
+      },
+      {
+        "unitId": "TFT15_Akali",
+        "count": 227,
+        "place": 4.06
+      },
+      {
+        "unitId": "TFT15_Yasuo",
+        "count": 210,
+        "place": 4.59
+      },
+      {
+        "unitId": "TFT15_Zac",
+        "count": 200,
+        "place": 3.84
+      }
+    ],
+    "15SoulFighterEmblemItem": [
+      {
+        "unitId": "TFT15_Volibear",
+        "count": 23232,
+        "place": 3.93
+      },
+      {
+        "unitId": "TFT15_Braum",
+        "count": 6455,
+        "place": 3.47
+      },
+      {
+        "unitId": "TFT15_LeeSin",
+        "count": 4895,
+        "place": 3.39
+      },
+      {
+        "unitId": "TFT15_Yone",
+        "count": 4445,
+        "place": 3.47
+      },
+      {
+        "unitId": "TFT15_Udyr",
+        "count": 3406,
+        "place": 3.95
+      },
+      {
+        "unitId": "TFT15_Shen",
+        "count": 921,
+        "place": 4.52
+      },
+      {
+        "unitId": "TFT15_Yasuo",
+        "count": 748,
+        "place": 4.31
+      },
+      {
+        "unitId": "TFT15_Swain",
+        "count": 599,
+        "place": 4.46
+      },
+      {
+        "unitId": "TFT15_DrMundo",
+        "count": 233,
+        "place": 4.64
+      },
+      {
+        "unitId": "TFT15_Aatrox",
+        "count": 182,
+        "place": 4.53
+      },
+      {
+        "unitId": "TFT15_Rell",
+        "count": 86,
+        "place": 4.66
+      },
+      {
+        "unitId": "TFT15_Ezreal",
+        "count": 52,
+        "place": 4.21
+      }
+    ],
+    "15CrystalRoseEmblemItem": [
+      {
+        "unitId": "TFT15_Braum",
+        "count": 17784,
+        "place": 4.15
+      },
+      {
+        "unitId": "TFT15_JarvanIV",
+        "count": 17147,
+        "place": 4.86
+      },
+      {
+        "unitId": "TFT15_KSante",
+        "count": 16894,
+        "place": 5.02
+      },
+      {
+        "unitId": "TFT15_Udyr",
+        "count": 15796,
+        "place": 5.21
+      },
+      {
+        "unitId": "TFT15_LeeSin",
+        "count": 11840,
+        "place": 4.24
+      },
+      {
+        "unitId": "TFT15_Sett",
+        "count": 3319,
+        "place": 5.17
+      },
+      {
+        "unitId": "TFT15_TwistedFate",
+        "count": 2193,
+        "place": 4.61
+      },
+      {
+        "unitId": "TFT15_Leona",
+        "count": 1545,
+        "place": 5.8
+      },
+      {
+        "unitId": "TFT15_DrMundo",
+        "count": 975,
+        "place": 4.98
+      },
+      {
+        "unitId": "TFT15_Rell",
+        "count": 739,
+        "place": 6.17
+      },
+      {
+        "unitId": "TFT15_Ryze",
+        "count": 549,
+        "place": 4.55
+      },
+      {
+        "unitId": "TFT15_Naafiri",
+        "count": 381,
+        "place": 5.06
+      },
+      {
+        "unitId": "TFT15_Neeko",
+        "count": 373,
+        "place": 5.7
+      },
+      {
+        "unitId": "TFT15_Shen",
+        "count": 372,
+        "place": 5.07
+      },
+      {
+        "unitId": "TFT15_Varus",
+        "count": 321,
+        "place": 4.62
+      },
+      {
+        "unitId": "TFT15_Aatrox",
+        "count": 317,
+        "place": 5.45
+      },
+      {
+        "unitId": "TFT15_XinZhao",
+        "count": 291,
+        "place": 4.92
+      },
+      {
+        "unitId": "TFT15_Garen",
+        "count": 181,
+        "place": 5.24
+      },
+      {
+        "unitId": "TFT15_Ezreal",
+        "count": 59,
+        "place": 5.05
+      }
+    ],
+    "15SupremeCellsEmblemItem": [
+      {
+        "unitId": "TFT15_Ryze",
+        "count": 5892,
+        "place": 3.98
+      },
+      {
+        "unitId": "TFT15_LeeSin",
+        "count": 2390,
+        "place": 3.46
+      },
+      {
+        "unitId": "TFT15_Jayce",
+        "count": 1539,
+        "place": 3.83
+      },
+      {
+        "unitId": "TFT15_Udyr",
+        "count": 1319,
+        "place": 4.94
+      },
+      {
+        "unitId": "TFT15_KSante",
+        "count": 943,
+        "place": 4.45
+      },
+      {
+        "unitId": "TFT15_Malzahar",
+        "count": 798,
+        "place": 4.16
+      },
+      {
+        "unitId": "TFT15_Senna",
+        "count": 681,
+        "place": 4.22
+      },
+      {
+        "unitId": "TFT15_Poppy",
+        "count": 624,
+        "place": 3.95
+      },
+      {
+        "unitId": "TFT15_Kobuko",
+        "count": 497,
+        "place": 4.04
+      },
+      {
+        "unitId": "TFT15_Janna",
+        "count": 466,
+        "place": 4.41
+      },
+      {
+        "unitId": "TFT15_Aatrox",
+        "count": 427,
+        "place": 4.63
+      },
+      {
+        "unitId": "TFT15_Karma",
+        "count": 211,
+        "place": 4.05
+      },
+      {
+        "unitId": "TFT15_Yasuo",
+        "count": 168,
+        "place": 4.6
+      },
+      {
+        "unitId": "TFT15_Zac",
+        "count": 155,
+        "place": 4
+      },
+      {
+        "unitId": "TFT15_Syndra",
+        "count": 146,
+        "place": 4.4
+      },
+      {
+        "unitId": "TFT15_Ezreal",
+        "count": 79,
+        "place": 4.22
+      },
+      {
+        "unitId": "TFT15_Lux",
+        "count": 76,
+        "place": 4.47
+      },
+      {
+        "unitId": "TFT15_Kalista",
+        "count": 42,
+        "place": 4.55
+      }
+    ],
+    "15ProdigyEmblemItem": [
+      {
+        "unitId": "TFT15_Leona",
+        "count": 4255,
+        "place": 4.39
+      },
+      {
+        "unitId": "TFT15_Zyra",
+        "count": 3132,
+        "place": 3.6
+      },
+      {
+        "unitId": "TFT15_KSante",
+        "count": 2840,
+        "place": 4.31
+      },
+      {
+        "unitId": "TFT15_Rakan",
+        "count": 1872,
+        "place": 4.37
+      },
+      {
+        "unitId": "TFT15_Garen",
+        "count": 1416,
+        "place": 4.43
+      },
+      {
+        "unitId": "TFT15_Neeko",
+        "count": 1274,
+        "place": 3.52
+      },
+      {
+        "unitId": "TFT15_Poppy",
+        "count": 1233,
+        "place": 3.98
+      },
+      {
+        "unitId": "TFT15_Jayce",
+        "count": 1011,
+        "place": 4.2
+      },
+      {
+        "unitId": "TFT15_Varus",
+        "count": 775,
+        "place": 3.58
+      },
+      {
+        "unitId": "TFT15_Janna",
+        "count": 763,
+        "place": 4.36
+      },
+      {
+        "unitId": "TFT15_Ryze",
+        "count": 694,
+        "place": 3.5
+      },
+      {
+        "unitId": "TFT15_Kobuko",
+        "count": 560,
+        "place": 3.99
+      },
+      {
+        "unitId": "TFT15_Ahri",
+        "count": 493,
+        "place": 4.23
+      },
+      {
+        "unitId": "TFT15_Caitlyn",
+        "count": 492,
+        "place": 4.35
+      },
+      {
+        "unitId": "TFT15_Swain",
+        "count": 478,
+        "place": 4.61
+      },
+      {
+        "unitId": "TFT15_Jinx",
+        "count": 338,
+        "place": 4.58
+      },
+      {
+        "unitId": "TFT15_Zac",
+        "count": 231,
+        "place": 4.4
+      },
+      {
+        "unitId": "TFT15_Katarina",
+        "count": 183,
+        "place": 4.51
+      },
+      {
+        "unitId": "TFT15_Rell",
+        "count": 168,
+        "place": 5.02
+      },
+      {
+        "unitId": "TFT15_Lux",
+        "count": 115,
+        "place": 4.03
+      },
+      {
+        "unitId": "TFT15_Kalista",
+        "count": 31,
+        "place": 4.06
+      }
+    ],
+    "15EmpyreanEmblemItem": [
+      {
+        "unitId": "TFT15_Udyr",
+        "count": 4172,
+        "place": 5.14
+      },
+      {
+        "unitId": "TFT15_Poppy",
+        "count": 2312,
+        "place": 4.61
+      },
+      {
+        "unitId": "TFT15_Aatrox",
+        "count": 2146,
+        "place": 5.32
+      },
+      {
+        "unitId": "TFT15_Jinx",
+        "count": 1095,
+        "place": 4.46
+      },
+      {
+        "unitId": "TFT15_Zyra",
+        "count": 1034,
+        "place": 3.58
+      },
+      {
+        "unitId": "TFT15_Neeko",
+        "count": 958,
+        "place": 4.58
+      },
+      {
+        "unitId": "TFT15_Darius",
+        "count": 870,
+        "place": 4.6
+      },
+      {
+        "unitId": "TFT15_Kobuko",
+        "count": 855,
+        "place": 5.11
+      },
+      {
+        "unitId": "TFT15_Seraphine",
+        "count": 686,
+        "place": 3.99
+      },
+      {
+        "unitId": "TFT15_Sett",
+        "count": 585,
+        "place": 4.14
+      },
+      {
+        "unitId": "TFT15_Jayce",
+        "count": 523,
+        "place": 4.11
+      },
+      {
+        "unitId": "TFT15_Vi",
+        "count": 309,
+        "place": 4.36
+      },
+      {
+        "unitId": "TFT15_Ryze",
+        "count": 308,
+        "place": 3.92
+      },
+      {
+        "unitId": "TFT15_DrMundo",
+        "count": 233,
+        "place": 5.18
+      },
+      {
+        "unitId": "TFT15_Rakan",
+        "count": 181,
+        "place": 4.56
+      },
+      {
+        "unitId": "TFT15_Syndra",
+        "count": 160,
+        "place": 4.59
+      },
+      {
+        "unitId": "TFT15_Naafiri",
+        "count": 157,
+        "place": 4.55
+      },
+      {
+        "unitId": "TFT15_Kennen",
+        "count": 125,
+        "place": 4.1
+      },
+      {
+        "unitId": "TFT15_Rell",
+        "count": 111,
+        "place": 4.73
+      },
+      {
+        "unitId": "TFT15_Gnar",
+        "count": 90,
+        "place": 4.69
+      },
+      {
+        "unitId": "TFT15_Ezreal",
+        "count": 71,
+        "place": 4.2
+      }
+    ],
+    "15BastionEmblemItem": [
+      {
+        "unitId": "TFT15_Yasuo",
+        "count": 5231,
+        "place": 4.31
+      },
+      {
+        "unitId": "TFT15_Seraphine",
+        "count": 3244,
+        "place": 4.78
+      },
+      {
+        "unitId": "TFT15_Volibear",
+        "count": 3225,
+        "place": 4.14
+      },
+      {
+        "unitId": "TFT15_KSante",
+        "count": 2067,
+        "place": 4.41
+      },
+      {
+        "unitId": "TFT15_Sett",
+        "count": 1850,
+        "place": 3.67
+      },
+      {
+        "unitId": "TFT15_JarvanIV",
+        "count": 1755,
+        "place": 3.99
+      },
+      {
+        "unitId": "TFT15_Gwen",
+        "count": 1738,
+        "place": 4.67
+      },
+      {
+        "unitId": "TFT15_Yone",
+        "count": 1587,
+        "place": 4.09
+      },
+      {
+        "unitId": "TFT15_Zyra",
+        "count": 1415,
+        "place": 4.29
+      },
+      {
+        "unitId": "TFT15_TwistedFate",
+        "count": 1253,
+        "place": 4.58
+      },
+      {
+        "unitId": "TFT15_Poppy",
+        "count": 1209,
+        "place": 4.58
+      },
+      {
+        "unitId": "TFT15_Udyr",
+        "count": 1116,
+        "place": 3.87
+      },
+      {
+        "unitId": "TFT15_Rakan",
+        "count": 847,
+        "place": 4.22
+      },
+      {
+        "unitId": "TFT15_Vi",
+        "count": 823,
+        "place": 4.48
+      },
+      {
+        "unitId": "TFT15_Syndra",
+        "count": 714,
+        "place": 5.26
+      },
+      {
+        "unitId": "TFT15_Malphite",
+        "count": 553,
+        "place": 4.57
+      },
+      {
+        "unitId": "TFT15_Neeko",
+        "count": 484,
+        "place": 4.52
+      },
+      {
+        "unitId": "TFT15_Yuumi",
+        "count": 404,
+        "place": 4.86
+      },
+      {
+        "unitId": "TFT15_DrMundo",
+        "count": 363,
+        "place": 4.2
+      },
+      {
+        "unitId": "TFT15_Kobuko",
+        "count": 240,
+        "place": 4.26
+      },
+      {
+        "unitId": "TFT15_Naafiri",
+        "count": 236,
+        "place": 3.69
+      },
+      {
+        "unitId": "TFT15_Xayah",
+        "count": 233,
+        "place": 5.34
+      },
+      {
+        "unitId": "TFT15_Aatrox",
+        "count": 184,
+        "place": 4.64
+      },
+      {
+        "unitId": "TFT15_Ezreal",
+        "count": 147,
+        "place": 5.12
+      },
+      {
+        "unitId": "TFT15_Gnar",
+        "count": 133,
+        "place": 4.68
+      },
+      {
+        "unitId": "TFT15_Kennen",
+        "count": 109,
+        "place": 5.17
+      },
+      {
+        "unitId": "TFT15_Jhin",
+        "count": 85,
+        "place": 4.41
+      },
+      {
+        "unitId": "TFT15_Caitlyn",
+        "count": 81,
+        "place": 4.95
+      }
+    ],
+    "15EdgelordEmblemItem": [
+      {
+        "unitId": "TFT15_Braum",
+        "count": 3627,
+        "place": 3.65
+      },
+      {
+        "unitId": "TFT15_Gwen",
+        "count": 2110,
+        "place": 4.02
+      },
+      {
+        "unitId": "TFT15_XinZhao",
+        "count": 1165,
+        "place": 4.63
+      },
+      {
+        "unitId": "TFT15_Sett",
+        "count": 899,
+        "place": 4.64
+      },
+      {
+        "unitId": "TFT15_Naafiri",
+        "count": 791,
+        "place": 4.4
+      },
+      {
+        "unitId": "TFT15_Senna",
+        "count": 769,
+        "place": 3.76
+      },
+      {
+        "unitId": "TFT15_Kalista",
+        "count": 365,
+        "place": 4.77
+      },
+      {
+        "unitId": "TFT15_Jinx",
+        "count": 359,
+        "place": 4.52
+      },
+      {
+        "unitId": "TFT15_Aatrox",
+        "count": 350,
+        "place": 4.33
+      },
+      {
+        "unitId": "TFT15_Gangplank",
+        "count": 346,
+        "place": 4.47
+      },
+      {
+        "unitId": "TFT15_DrMundo",
+        "count": 265,
+        "place": 5.44
+      },
+      {
+        "unitId": "TFT15_Lux",
+        "count": 229,
+        "place": 4.35
+      },
+      {
+        "unitId": "TFT15_Gnar",
+        "count": 172,
+        "place": 5.42
+      },
+      {
+        "unitId": "TFT15_Sivir",
+        "count": 169,
+        "place": 4.46
+      },
+      {
+        "unitId": "TFT15_Rell",
+        "count": 165,
+        "place": 5.35
+      },
+      {
+        "unitId": "TFT15_Lucian",
+        "count": 106,
+        "place": 4.66
+      }
+    ],
+    "15SniperEmblemItem": [
+      {
+        "unitId": "TFT15_Seraphine",
+        "count": 1425,
+        "place": 3.71
+      },
+      {
+        "unitId": "TFT15_Volibear",
+        "count": 1366,
+        "place": 4.11
+      },
+      {
+        "unitId": "TFT15_TwistedFate",
+        "count": 1011,
+        "place": 3.79
+      },
+      {
+        "unitId": "TFT15_Xayah",
+        "count": 576,
+        "place": 4.3
+      },
+      {
+        "unitId": "TFT15_Yuumi",
+        "count": 522,
+        "place": 3.64
+      },
+      {
+        "unitId": "TFT15_Gwen",
+        "count": 521,
+        "place": 3.75
+      },
+      {
+        "unitId": "TFT15_Janna",
+        "count": 473,
+        "place": 4.31
+      },
+      {
+        "unitId": "TFT15_Kayle",
+        "count": 355,
+        "place": 3.85
+      },
+      {
+        "unitId": "TFT15_Ziggs",
+        "count": 350,
+        "place": 4.2
+      },
+      {
+        "unitId": "TFT15_Syndra",
+        "count": 239,
+        "place": 4.79
+      },
+      {
+        "unitId": "TFT15_Ahri",
+        "count": 226,
+        "place": 4.31
+      },
+      {
+        "unitId": "TFT15_Ezreal",
+        "count": 171,
+        "place": 3.75
+      },
+      {
+        "unitId": "TFT15_Kalista",
+        "count": 28,
+        "place": 4.79
+      }
+    ],
+    "15JuggernautEmblemItem": [
+      {
+        "unitId": "TFT15_Braum",
+        "count": 15327,
+        "place": 3.91
+      },
+      {
+        "unitId": "TFT15_Swain",
+        "count": 2678,
+        "place": 4.85
+      },
+      {
+        "unitId": "TFT15_Volibear",
+        "count": 2418,
+        "place": 4.74
+      },
+      {
+        "unitId": "TFT15_KSante",
+        "count": 1955,
+        "place": 4.39
+      },
+      {
+        "unitId": "TFT15_Zac",
+        "count": 1671,
+        "place": 4.6
+      },
+      {
+        "unitId": "TFT15_JarvanIV",
+        "count": 1667,
+        "place": 4.11
+      },
+      {
+        "unitId": "TFT15_Zyra",
+        "count": 1105,
+        "place": 5.1
+      },
+      {
+        "unitId": "TFT15_Yone",
+        "count": 1007,
+        "place": 4.13
+      },
+      {
+        "unitId": "TFT15_Gwen",
+        "count": 876,
+        "place": 4.28
+      },
+      {
+        "unitId": "TFT15_XinZhao",
+        "count": 710,
+        "place": 3.91
+      },
+      {
+        "unitId": "TFT15_Viego",
+        "count": 599,
+        "place": 4.33
+      },
+      {
+        "unitId": "TFT15_Poppy",
+        "count": 547,
+        "place": 4.78
+      },
+      {
+        "unitId": "TFT15_Gnar",
+        "count": 460,
+        "place": 5.92
+      },
+      {
+        "unitId": "TFT15_Leona",
+        "count": 379,
+        "place": 4.5
+      },
+      {
+        "unitId": "TFT15_Janna",
+        "count": 323,
+        "place": 4.56
+      },
+      {
+        "unitId": "TFT15_Ashe",
+        "count": 312,
+        "place": 5.84
+      },
+      {
+        "unitId": "TFT15_Gangplank",
+        "count": 260,
+        "place": 4.45
+      },
+      {
+        "unitId": "TFT15_Kobuko",
+        "count": 233,
+        "place": 4.63
+      },
+      {
+        "unitId": "TFT15_Jhin",
+        "count": 135,
+        "place": 6.09
+      },
+      {
+        "unitId": "TFT15_Syndra",
+        "count": 103,
+        "place": 4.86
+      },
+      {
+        "unitId": "TFT15_Rell",
+        "count": 102,
+        "place": 5.28
+      },
+      {
+        "unitId": "TFT15_Lucian",
+        "count": 74,
+        "place": 4.69
+      }
+    ],
+    "15BattleAcademiaEmblemItem": [
+      {
+        "unitId": "TFT15_Ryze",
+        "count": 5148,
+        "place": 4.07
+      },
+      {
+        "unitId": "TFT15_Seraphine",
+        "count": 2757,
+        "place": 3.54
+      },
+      {
+        "unitId": "TFT15_Malzahar",
+        "count": 2022,
+        "place": 4.45
+      },
+      {
+        "unitId": "TFT15_KSante",
+        "count": 1968,
+        "place": 4.09
+      },
+      {
+        "unitId": "TFT15_Kobuko",
+        "count": 1590,
+        "place": 4.38
+      },
+      {
+        "unitId": "TFT15_Akali",
+        "count": 969,
+        "place": 4.2
+      },
+      {
+        "unitId": "TFT15_Poppy",
+        "count": 584,
+        "place": 3.87
+      },
+      {
+        "unitId": "TFT15_Varus",
+        "count": 489,
+        "place": 3.78
+      },
+      {
+        "unitId": "TFT15_Syndra",
+        "count": 398,
+        "place": 4.8
+      },
+      {
+        "unitId": "TFT15_Janna",
+        "count": 383,
+        "place": 4.29
+      },
+      {
+        "unitId": "TFT15_Jinx",
+        "count": 332,
+        "place": 4.18
+      },
+      {
+        "unitId": "TFT15_Rell",
+        "count": 241,
+        "place": 5.26
+      },
+      {
+        "unitId": "TFT15_Kalista",
+        "count": 239,
+        "place": 6.22
+      },
+      {
+        "unitId": "TFT15_Senna",
+        "count": 238,
+        "place": 4.99
+      },
+      {
+        "unitId": "TFT15_XinZhao",
+        "count": 206,
+        "place": 4.53
+      },
+      {
+        "unitId": "TFT15_Jhin",
+        "count": 58,
+        "place": 4.91
+      }
+    ],
+    "15ShotcallerEmblemItem": [
+      {
+        "unitId": "TFT15_Swain",
+        "count": 14797,
+        "place": 3.25
+      },
+      {
+        "unitId": "TFT15_Braum",
+        "count": 11032,
+        "place": 2.75
+      },
+      {
+        "unitId": "TFT15_Udyr",
+        "count": 10940,
+        "place": 3.36
+      },
+      {
+        "unitId": "TFT15_KSante",
+        "count": 8369,
+        "place": 3.46
+      },
+      {
+        "unitId": "TFT15_Vi",
+        "count": 7617,
+        "place": 2.84
+      },
+      {
+        "unitId": "TFT15_Zyra",
+        "count": 6617,
+        "place": 2.99
+      },
+      {
+        "unitId": "TFT15_Shen",
+        "count": 5575,
+        "place": 4.12
+      },
+      {
+        "unitId": "TFT15_LeeSin",
+        "count": 4680,
+        "place": 2.86
+      },
+      {
+        "unitId": "TFT15_Syndra",
+        "count": 2735,
+        "place": 3.4
+      },
+      {
+        "unitId": "TFT15_Sivir",
+        "count": 2471,
+        "place": 4.36
+      },
+      {
+        "unitId": "TFT15_TwistedFate",
+        "count": 2252,
+        "place": 3.05
+      },
+      {
+        "unitId": "TFT15_Malphite",
+        "count": 2037,
+        "place": 4.35
+      },
+      {
+        "unitId": "TFT15_Aatrox",
+        "count": 1780,
+        "place": 3.98
+      },
+      {
+        "unitId": "TFT15_Sett",
+        "count": 1382,
+        "place": 3.34
+      },
+      {
+        "unitId": "TFT15_Yone",
+        "count": 1125,
+        "place": 3.38
+      },
+      {
+        "unitId": "TFT15_Senna",
+        "count": 1110,
+        "place": 3.79
+      },
+      {
+        "unitId": "TFT15_Leona",
+        "count": 1009,
+        "place": 3.82
+      },
+      {
+        "unitId": "TFT15_Gangplank",
+        "count": 936,
+        "place": 3.79
+      },
+      {
+        "unitId": "TFT15_Kobuko",
+        "count": 933,
+        "place": 4.18
+      },
+      {
+        "unitId": "TFT15_Ashe",
+        "count": 588,
+        "place": 3.19
+      },
+      {
+        "unitId": "TFT15_Rakan",
+        "count": 482,
+        "place": 4.2
+      },
+      {
+        "unitId": "TFT15_Neeko",
+        "count": 473,
+        "place": 4.37
+      },
+      {
+        "unitId": "TFT15_Lucian",
+        "count": 428,
+        "place": 3.79
+      },
+      {
+        "unitId": "TFT15_Kennen",
+        "count": 397,
+        "place": 3.96
+      },
+      {
+        "unitId": "TFT15_DrMundo",
+        "count": 376,
+        "place": 3.26
+      },
+      {
+        "unitId": "TFT15_Karma",
+        "count": 320,
+        "place": 3.73
+      },
+      {
+        "unitId": "TFT15_Garen",
+        "count": 257,
+        "place": 3.87
+      },
+      {
+        "unitId": "TFT15_XinZhao",
+        "count": 248,
+        "place": 4.19
+      },
+      {
+        "unitId": "TFT15_Yasuo",
+        "count": 241,
+        "place": 4.5
+      },
+      {
+        "unitId": "TFT15_Rell",
+        "count": 228,
+        "place": 4.55
+      },
+      {
+        "unitId": "TFT15_Gnar",
+        "count": 184,
+        "place": 4.23
+      },
+      {
+        "unitId": "TFT15_Ezreal",
+        "count": 178,
+        "place": 3.27
+      },
+      {
+        "unitId": "TFT15_Naafiri",
+        "count": 176,
+        "place": 3.61
+      },
+      {
+        "unitId": "TFT15_Lux",
+        "count": 155,
+        "place": 3.83
+      },
+      {
+        "unitId": "TFT15_Ahri",
+        "count": 107,
+        "place": 4.07
+      },
+      {
+        "unitId": "TFT15_Jhin",
+        "count": 60,
+        "place": 4.88
+      }
+    ],
+    "15DestroyerEmblemItem": [
+      {
+        "unitId": "TFT15_Yuumi",
+        "count": 3866,
+        "place": 3.69
+      },
+      {
+        "unitId": "TFT15_Darius",
+        "count": 3185,
+        "place": 4.09
+      },
+      {
+        "unitId": "TFT15_Yone",
+        "count": 1212,
+        "place": 3.55
+      },
+      {
+        "unitId": "TFT15_Karma",
+        "count": 1066,
+        "place": 3.99
+      },
+      {
+        "unitId": "TFT15_Janna",
+        "count": 718,
+        "place": 4.17
+      },
+      {
+        "unitId": "TFT15_Jayce",
+        "count": 690,
+        "place": 3.98
+      },
+      {
+        "unitId": "TFT15_Ezreal",
+        "count": 593,
+        "place": 4.26
+      },
+      {
+        "unitId": "TFT15_KaiSa",
+        "count": 498,
+        "place": 4.33
+      },
+      {
+        "unitId": "TFT15_Lucian",
+        "count": 478,
+        "place": 3.92
+      },
+      {
+        "unitId": "TFT15_Yasuo",
+        "count": 467,
+        "place": 4.36
+      },
+      {
+        "unitId": "TFT15_Caitlyn",
+        "count": 374,
+        "place": 4.21
+      },
+      {
+        "unitId": "TFT15_Samira",
+        "count": 349,
+        "place": 3.82
+      },
+      {
+        "unitId": "TFT15_Aatrox",
+        "count": 343,
+        "place": 4.16
+      },
+      {
+        "unitId": "TFT15_Gangplank",
+        "count": 326,
+        "place": 4.37
+      },
+      {
+        "unitId": "TFT15_Kennen",
+        "count": 171,
+        "place": 4.57
+      },
+      {
+        "unitId": "TFT15_Syndra",
+        "count": 144,
+        "place": 4.56
+      },
+      {
+        "unitId": "TFT15_Sivir",
+        "count": 126,
+        "place": 4.04
+      },
+      {
+        "unitId": "TFT15_Lux",
+        "count": 101,
+        "place": 3.93
+      }
+    ],
+    "15RingKingsEmblemItem": [
+      {
+        "unitId": "TFT15_LeeSin",
+        "count": 4240,
+        "place": 3.5
+      },
+      {
+        "unitId": "TFT15_Sett",
+        "count": 2040,
+        "place": 3.97
+      },
+      {
+        "unitId": "TFT15_Yone",
+        "count": 1651,
+        "place": 3.78
+      },
+      {
+        "unitId": "TFT15_Udyr",
+        "count": 1606,
+        "place": 4.02
+      },
+      {
+        "unitId": "TFT15_JarvanIV",
+        "count": 1285,
+        "place": 3.28
+      },
+      {
+        "unitId": "TFT15_Swain",
+        "count": 1041,
+        "place": 3.46
+      },
+      {
+        "unitId": "TFT15_Vi",
+        "count": 850,
+        "place": 3.84
+      },
+      {
+        "unitId": "TFT15_Leona",
+        "count": 830,
+        "place": 3.61
+      },
+      {
+        "unitId": "TFT15_Samira",
+        "count": 725,
+        "place": 4.5
+      },
+      {
+        "unitId": "TFT15_Poppy",
+        "count": 647,
+        "place": 4.15
+      },
+      {
+        "unitId": "TFT15_Gwen",
+        "count": 628,
+        "place": 3.59
+      },
+      {
+        "unitId": "TFT15_Viego",
+        "count": 586,
+        "place": 3.99
+      },
+      {
+        "unitId": "TFT15_XinZhao",
+        "count": 491,
+        "place": 3.62
+      },
+      {
+        "unitId": "TFT15_Shen",
+        "count": 472,
+        "place": 3.94
+      },
+      {
+        "unitId": "TFT15_Yasuo",
+        "count": 444,
+        "place": 4.62
+      },
+      {
+        "unitId": "TFT15_Naafiri",
+        "count": 389,
+        "place": 4.29
+      },
+      {
+        "unitId": "TFT15_Jinx",
+        "count": 318,
+        "place": 4.4
+      },
+      {
+        "unitId": "TFT15_Aatrox",
+        "count": 295,
+        "place": 4.48
+      },
+      {
+        "unitId": "TFT15_Kobuko",
+        "count": 255,
+        "place": 4.25
+      },
+      {
+        "unitId": "TFT15_Rell",
+        "count": 181,
+        "place": 4.27
+      },
+      {
+        "unitId": "TFT15_Neeko",
+        "count": 175,
+        "place": 4.05
+      },
+      {
+        "unitId": "TFT15_Xayah",
+        "count": 105,
+        "place": 4.18
+      }
+    ],
+    "15HeavyweightEmblemItem": [
+      {
+        "unitId": "TFT15_KSante",
+        "count": 2787,
+        "place": 4.09
+      },
+      {
+        "unitId": "TFT15_Akali",
+        "count": 1895,
+        "place": 4.17
+      },
+      {
+        "unitId": "TFT15_Malzahar",
+        "count": 1738,
+        "place": 4.75
+      },
+      {
+        "unitId": "TFT15_Seraphine",
+        "count": 1269,
+        "place": 3.75
+      },
+      {
+        "unitId": "TFT15_JarvanIV",
+        "count": 979,
+        "place": 3.75
+      },
+      {
+        "unitId": "TFT15_Udyr",
+        "count": 824,
+        "place": 4.3
+      },
+      {
+        "unitId": "TFT15_Leona",
+        "count": 700,
+        "place": 3.6
+      },
+      {
+        "unitId": "TFT15_Syndra",
+        "count": 591,
+        "place": 4.77
+      },
+      {
+        "unitId": "TFT15_Yuumi",
+        "count": 566,
+        "place": 4.28
+      },
+      {
+        "unitId": "TFT15_Sett",
+        "count": 553,
+        "place": 3.85
+      },
+      {
+        "unitId": "TFT15_Neeko",
+        "count": 550,
+        "place": 4.32
+      },
+      {
+        "unitId": "TFT15_Kennen",
+        "count": 411,
+        "place": 4.57
+      },
+      {
+        "unitId": "TFT15_Garen",
+        "count": 351,
+        "place": 3.93
+      },
+      {
+        "unitId": "TFT15_Senna",
+        "count": 301,
+        "place": 3.83
+      },
+      {
+        "unitId": "TFT15_DrMundo",
+        "count": 300,
+        "place": 4.58
+      },
+      {
+        "unitId": "TFT15_Rakan",
+        "count": 298,
+        "place": 3.63
+      },
+      {
+        "unitId": "TFT15_Vi",
+        "count": 290,
+        "place": 4.28
+      },
+      {
+        "unitId": "TFT15_KaiSa",
+        "count": 236,
+        "place": 5.03
+      },
+      {
+        "unitId": "TFT15_Gangplank",
+        "count": 179,
+        "place": 3.69
+      },
+      {
+        "unitId": "TFT15_Rell",
+        "count": 171,
+        "place": 4.4
+      },
+      {
+        "unitId": "TFT15_XinZhao",
+        "count": 145,
+        "place": 4.37
+      },
+      {
+        "unitId": "TFT15_Ezreal",
+        "count": 119,
+        "place": 4.78
+      },
+      {
+        "unitId": "TFT15_Jhin",
+        "count": 76,
+        "place": 5.18
+      }
+    ]
+  },
   "holders": {
     "s15-tft15yuumi-f70e50f5-15protectoremblemitem": [
       {
