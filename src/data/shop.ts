@@ -1,4 +1,5 @@
-import { CHAMPIONS, champion } from "./catalog.ts";
+import { CHAMPIONS } from "./catalog.ts";
+import { champion } from "./guide.ts";
 import type { Comp, Star } from "./types.ts";
 
 /**

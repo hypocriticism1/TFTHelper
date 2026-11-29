@@ -1,6 +1,4 @@
-import { champion, itemOf, traitOf } from "../data/catalog.ts";
-import { ITEM_SIDE, TRAIT_SIDE } from "../data/snapshot.ts";
-import { COMPS } from "../data/comps.ts";
+import { champion, comps, itemOf, itemSide, traitOf, traitSide } from "../data/guide.ts";
 import type { Comp } from "../data/types.ts";
 
 export type SideScore = {
@@ -36,7 +34,7 @@ export function scoreBoard(comp: Comp): SideScore {
 
   for (const id of comp.units) {
     const sides = new Set(
-      champion(id).traits.map((trait) => TRAIT_SIDE[trait]).filter((side): side is "damage" | "tank" => side === "damage" || side === "tank"),
+      champion(id).traits.map((trait) => traitSide()[trait]).filter((side): side is "damage" | "tank" => side === "damage" || side === "tank"),
     );
     if (sides.size === 0) {
       omittedUnits.push(id);
@@ -52,7 +50,7 @@ export function scoreBoard(comp: Comp): SideScore {
   }
 
   for (const id of [...comp.carryItems, ...comp.tankItems]) {
-    const side = ITEM_SIDE[id];
+    const side = itemSide()[id];
     if (side === "damage") damage += 1;
     else if (side === "tank") tank += 1;
     else omittedItems.push(id);
@@ -71,9 +69,9 @@ export function scoreBoard(comp: Comp): SideScore {
 }
 
 export function balanceReport(comp: Comp): BalanceReport {
-  const places = COMPS.map((entry) => entry.avgPlace).slice().sort((a, b) => a - b);
+  const places = comps().map((entry) => entry.avgPlace).slice().sort((a, b) => a - b);
   const medianPlace = places[Math.floor(places.length / 2)] ?? 0;
-  const better = COMPS.filter((entry) => entry.avgPlace <= medianPlace);
+  const better = comps().filter((entry) => entry.avgPlace <= medianPlace);
   let damage = 0;
   let tank = 0;
   let games = 0;
@@ -98,7 +96,7 @@ export function balanceReport(comp: Comp): BalanceReport {
 }
 
 export function traitLabel(id: string): string {
-  const side = TRAIT_SIDE[id];
+  const side = traitSide()[id];
   const name = traitOf(id).name;
   if (side === "damage") return `${name} · 피해`;
   if (side === "tank") return `${name} · 수비`;
@@ -106,7 +104,7 @@ export function traitLabel(id: string): string {
 }
 
 export function itemLabel(id: string): string {
-  const side = ITEM_SIDE[id];
+  const side = itemSide()[id];
   const name = itemOf(id).name;
   if (side === "damage") return `${name} · 피해`;
   if (side === "tank") return `${name} · 수비`;

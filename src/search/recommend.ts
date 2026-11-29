@@ -1,5 +1,4 @@
-import { champion } from "../data/catalog.ts";
-import { COMPS } from "../data/comps.ts";
+import { champion, comps } from "../data/guide.ts";
 import { THREE_STAR, TWO_STAR, copiesAtStar, levelFromBoard, rollStats, withinRollLimit } from "../data/shop.ts";
 import type { Comp, StageId, Star } from "../data/types.ts";
 import { buildRoute } from "./plan.ts";
@@ -141,7 +140,7 @@ function emblemFirst(comp: Comp, roster: Roster): boolean {
 
 /** Reroll comps follow units you own. Value comps follow completed items. Held emblems come first. */
 export function rankComps(roster: Roster): RankedComp[] {
-  return COMPS.map((comp) => ({ comp, breakdown: scoreComp(comp, roster) })).sort((a, b) => {
+  return comps().map((comp) => ({ comp, breakdown: scoreComp(comp, roster) })).sort((a, b) => {
     const byEmblem = Number(emblemFirst(b.comp, roster)) - Number(emblemFirst(a.comp, roster));
     if (byEmblem !== 0) return byEmblem;
     const byClosed = Number(chaseClosed(a.comp, roster)) - Number(chaseClosed(b.comp, roster));

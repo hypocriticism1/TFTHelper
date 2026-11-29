@@ -1,7 +1,5 @@
-import { champion, itemOf } from "../data/catalog.ts";
-import { emblemHolder } from "../data/emblemHolders.ts";
-import { EMBLEMS } from "../data/emblems.ts";
-import { COMP_ARTIFACTS, ITEM_SIDE, TRAIT_SIDE, UNIT_ITEMS, type ItemStat } from "../data/snapshot.ts";
+import { artifacts, champion, emblemHolder, emblems, itemOf, itemSide, traitSide, unitItems } from "../data/guide.ts";
+import type { ItemStat } from "../data/snapshot.ts";
 import type { Comp } from "../data/types.ts";
 
 export type GearRole = "carry-fallback" | "tank" | "holder";
@@ -16,7 +14,7 @@ export type Placement = {
 };
 
 function tankTrait(id: string): boolean {
-  return champion(id).traits.some((trait) => TRAIT_SIDE[trait] === "tank");
+  return champion(id).traits.some((trait) => traitSide()[trait] === "tank");
 }
 
 /**
@@ -52,10 +50,10 @@ export function finalBoardGear(comp: Comp, held: Readonly<Record<string, number>
   const tankUnit = tankItemUnit(comp);
   if (tankUnit) {
     for (const id of comp.tankItems) {
-      if (ITEM_SIDE[id] === "tank") add(tankUnit, id);
+      if (itemSide()[id] === "tank") add(tankUnit, id);
     }
   }
-  for (const emblem of EMBLEMS) {
+  for (const emblem of emblems()) {
     if ((held[emblem.id] ?? 0) <= 0) continue;
     const holder = emblemHolder(emblem.id);
     if (!holder) continue;
@@ -66,7 +64,7 @@ export function finalBoardGear(comp: Comp, held: Readonly<Record<string, number>
 
 export function fallbackItems(unitId: string, exclude: readonly string[], limit = 3): ItemStat[] {
   const skip = new Set(exclude);
-  return (UNIT_ITEMS[unitId] ?? []).filter((row) => !skip.has(row.itemId)).slice(0, limit);
+  return (unitItems()[unitId] ?? []).filter((row) => !skip.has(row.itemId)).slice(0, limit);
 }
 
 export function placeExtraItem(comp: Comp, itemId: string, holderId: string | null): Placement | null {
@@ -83,10 +81,10 @@ export function placeExtraItem(comp: Comp, itemId: string, holderId: string | nu
   pushTable(
     comp.tankId,
     "tank",
-    (UNIT_ITEMS[comp.tankId] ?? []).filter((row) => !comp.carryItems.includes(row.itemId) || comp.tankItems.includes(row.itemId)),
+    (unitItems()[comp.tankId] ?? []).filter((row) => !comp.carryItems.includes(row.itemId) || comp.tankItems.includes(row.itemId)),
   );
   if (comp.tankItems.includes(itemId) && !candidates.some((row) => row.unitId === comp.tankId && row.itemId === itemId)) {
-    const listed = (UNIT_ITEMS[comp.tankId] ?? []).find((row) => row.itemId === itemId);
+    const listed = (unitItems()[comp.tankId] ?? []).find((row) => row.itemId === itemId);
     candidates.push({
       itemId,
       unitId: comp.tankId,
@@ -100,7 +98,7 @@ export function placeExtraItem(comp: Comp, itemId: string, holderId: string | nu
     pushTable(holderId, "holder", fallbackItems(holderId, comp.carryItems, 8));
   }
 
-  for (const row of COMP_ARTIFACTS[comp.id] ?? []) {
+  for (const row of artifacts()[comp.id] ?? []) {
     if (row.itemId !== itemId) continue;
     const role: GearRole = row.unitId === comp.tankId ? "tank" : row.unitId === holderId ? "holder" : "carry-fallback";
     if (row.unitId !== comp.carryId && row.unitId !== comp.tankId && row.unitId !== holderId) continue;
@@ -154,7 +152,7 @@ export function itemAdvice(comp: Comp, held: Readonly<Record<string, number>>, h
       recipe = undefined;
     }
     if (!recipe) return;
-    const stat = (UNIT_ITEMS[unitId] ?? []).find((row) => row.itemId === itemId);
+    const stat = (unitItems()[unitId] ?? []).find((row) => row.itemId === itemId);
     ordered.push({
       itemId,
       components: recipe,
@@ -167,12 +165,12 @@ export function itemAdvice(comp: Comp, held: Readonly<Record<string, number>>, h
 
   for (const id of comp.carryItems) push(id, "carry", comp.carryId);
   for (const id of comp.tankItems) push(id, "tank", comp.tankId);
-  for (const row of UNIT_ITEMS[comp.carryId] ?? []) push(row.itemId, "carry-table", comp.carryId);
-  for (const row of UNIT_ITEMS[comp.tankId] ?? []) push(row.itemId, "tank-table", comp.tankId);
+  for (const row of unitItems()[comp.carryId] ?? []) push(row.itemId, "carry-table", comp.carryId);
+  for (const row of unitItems()[comp.tankId] ?? []) push(row.itemId, "tank-table", comp.tankId);
   if (holderId) {
-    for (const row of UNIT_ITEMS[holderId] ?? []) push(row.itemId, "holder-table", holderId);
+    for (const row of unitItems()[holderId] ?? []) push(row.itemId, "holder-table", holderId);
   }
-  for (const row of COMP_ARTIFACTS[comp.id] ?? []) wanted.add(row.itemId);
+  for (const row of artifacts()[comp.id] ?? []) wanted.add(row.itemId);
 
   const bag = new Map<string, number>();
   for (const [id, count] of Object.entries(held)) {
@@ -236,7 +234,7 @@ export function knownItemName(id: string): string {
   try {
     return itemOf(id).name;
   } catch {
-    const row = Object.values(COMP_ARTIFACTS).flat().find((artifact) => artifact.itemId === id);
+    const row = Object.values(artifacts()).flat().find((artifact) => artifact.itemId === id);
     return row?.name ?? id;
   }
 }

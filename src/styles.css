@@ -59,6 +59,17 @@ a { color: var(--gold); }
   background: rgba(24, 33, 27, 0.92);
 }
 .set-chip { margin: 0; padding: 8px 12px; border-radius: 999px; }
+.season-picker { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
+.season-picker button {
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: rgba(24, 33, 27, 0.92);
+  color: var(--muted);
+  cursor: pointer;
+}
+.season-picker button.is-on { border-color: var(--gold); color: var(--gold); }
 .mark {
   width: 18px; height: 18px; border-radius: 4px;
   background: conic-gradient(from 20deg, var(--gold), var(--moss), var(--gold));

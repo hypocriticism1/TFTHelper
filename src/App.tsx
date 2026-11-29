@@ -1,10 +1,10 @@
-import { useMemo, useState } from "react";
+import { useMemo, useState, useSyncExternalStore } from "react";
 import { ChampionTray } from "./components/ChampionTray.tsx";
 import { DeckView } from "./components/DeckView.tsx";
 import { HexBoard, ItemTray } from "./components/HexBoard.tsx";
-import { itemOf } from "./data/catalog.ts";
-import { COMPS, META_SOURCE } from "./data/comps.ts";
 import { emblemGapLine } from "./data/emblems.ts";
+import { comps, currentGuide, guideId, items, selectGuide, seasons, subscribeGuide } from "./data/guide.ts";
+import "./data/seasons/index.ts";
 import type { StageId, Star, UnitInstance, Zone } from "./data/types.ts";
 import { rankComps, type RankedComp } from "./search/recommend.ts";
 
@@ -37,6 +37,8 @@ type Built = {
 };
 
 export function App() {
+  const seasonId = useSyncExternalStore(subscribeGuide, guideId, guideId);
+  const guide = currentGuide();
   const [draft, setDraft] = useState<Draft>(INITIAL);
   const [armed, setArmed] = useState<string | null>(null);
   const [seq, setSeq] = useState(0);
@@ -83,8 +85,17 @@ export function App() {
     touch({ ...draft, itemSlots });
   }
 
+  function pickSeason(id: string) {
+    if (id === seasonId) return;
+    selectGuide(id);
+    setArmed(null);
+    setBuilt(null);
+    setPicked(null);
+    setDraft(INITIAL);
+  }
+
   function loadExample() {
-    const comp = COMPS.find((entry) => entry.pattern === "reroll") ?? COMPS[0];
+    const comp = comps().find((entry) => entry.pattern === "reroll") ?? comps()[0];
     if (!comp) return;
     const ids = [comp.carryId, ...comp.threeStar.filter((id) => id !== comp.carryId)].slice(0, 4);
     const board = blank(BOARD_SLOTS);
@@ -92,7 +103,7 @@ export function App() {
       board[index] = { uid: `ex${index + 1}`, championId: id, stars: 2 };
     });
     const itemSlots = blankItems();
-    const recipe = itemOf(comp.carryItems[0] ?? "").recipe;
+    const recipe = items().find((item) => item.id === comp.carryItems[0])?.recipe;
     if (recipe) {
       itemSlots[0] = recipe[0];
       itemSlots[1] = recipe[1];
@@ -130,9 +141,19 @@ export function App() {
             <h1>롤체 빌드업</h1>
           </div>
         </div>
-        <p className="set-chip">
-          {META_SOURCE.setLabel} · 패치 {META_SOURCE.patch}
-        </p>
+        <div className="season-picker" role="group" aria-label="시즌">
+          {seasons().map((entry) => (
+            <button
+              key={entry.id}
+              type="button"
+              className={entry.id === seasonId ? "is-on" : ""}
+              aria-pressed={entry.id === seasonId}
+              onClick={() => pickSeason(entry.id)}
+            >
+              {entry.source.setLabel}
+            </button>
+          ))}
+        </div>
       </header>
 
       <aside className="notice" aria-label="안내">
@@ -141,11 +162,11 @@ export function App() {
           아이템만 봅니다.
         </p>
         <p>
-          조합 {COMPS.length}개는{" "}
-          <a href={META_SOURCE.url} target="_blank" rel="noreferrer">
-            {META_SOURCE.name} 팀 구성
+          {guide.source.setLabel} 조합 {guide.comps.length}개는{" "}
+          <a href={guide.source.url} target="_blank" rel="noreferrer">
+            {guide.source.name} 팀 구성
           </a>
-          을 {META_SOURCE.readOn} ({META_SOURCE.zone})에 읽은 것입니다. 평균 등수는 그 페이지의 집계이며, 이 판의 결과가 아닙니다.
+          에서 읽었습니다. 패치 {guide.source.patch}, {guide.source.readOn} ({guide.source.zone}). 평균 등수는 그 페이지의 집계이며, 이 판의 결과가 아닙니다.
         </p>
       </aside>
 
@@ -224,11 +245,29 @@ export function App() {
 
       <footer className="foot">
         <p>
-          출처{" "}
-          <a href={META_SOURCE.url} target="_blank" rel="noreferrer">
-            {META_SOURCE.url}
+          {guide.source.setLabel} 출처{" "}
+          <a href={guide.source.url} target="_blank" rel="noreferrer">
+            {guide.source.url}
           </a>
-          . 읽은 날 {META_SOURCE.readOn} ({META_SOURCE.zone}). 메타 스냅샷이며 이 로비의 승률이 아니고, 라이브 게임을 읽지 않습니다.
+          {guide.source.compFeed ? (
+            <>
+              {" "}
+              · 피드{" "}
+              <a href={guide.source.compFeed} target="_blank" rel="noreferrer">
+                {guide.source.compFeed}
+              </a>
+            </>
+          ) : null}
+          {guide.source.names ? (
+            <>
+              {" "}
+              · 이름{" "}
+              <a href={guide.source.names} target="_blank" rel="noreferrer">
+                {guide.source.names}
+              </a>
+            </>
+          ) : null}
+          . 읽은 날 {guide.source.readOn} ({guide.source.zone}). 메타 스냅샷이며 이 로비의 승률이 아니고, 라이브 게임을 읽지 않습니다.
         </p>
       </footer>
     </div>

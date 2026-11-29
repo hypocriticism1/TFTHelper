@@ -1,5 +1,5 @@
-import { CHAMPIONS, champion } from "../data/catalog.ts";
-import { HOLDERS, TRAIT_SIDE, UNIT_ITEMS, type HolderCandidate, type ItemStat } from "../data/snapshot.ts";
+import { champion, champions, holders, traitSide, unitItems } from "../data/guide.ts";
+import type { HolderCandidate, ItemStat } from "../data/snapshot.ts";
 import type { Comp, Star } from "../data/types.ts";
 
 export type UnitRole = "carry" | "holder" | "tank" | "core" | "front" | "unit";
@@ -37,7 +37,7 @@ export function patternLabel(pattern: Comp["pattern"]): string {
 }
 
 export function isTankUnit(id: string): boolean {
-  return champion(id).traits.some((trait) => TRAIT_SIDE[trait] === "tank");
+  return champion(id).traits.some((trait) => traitSide()[trait] === "tank");
 }
 
 function holderSort(a: HolderCandidate, b: HolderCandidate): number {
@@ -47,7 +47,7 @@ function holderSort(a: HolderCandidate, b: HolderCandidate): number {
 /** A 1–3 cost unit whose own item table shows all three carry items in the top 12. */
 export function pickHolder(comp: Comp, owned: ReadonlySet<string>): HolderCandidate | null {
   if (comp.pattern !== "item-holder") return null;
-  const list = HOLDERS[comp.id] ?? [];
+  const list = holders()[comp.id] ?? [];
   if (list.length === 0) return null;
   const ownedHits = list.filter((holder) => owned.has(holder.championId)).slice().sort(holderSort);
   if (ownedHits[0]) return ownedHits[0];
@@ -65,7 +65,7 @@ function sharedTraits(comp: Comp, id: string): number {
 
 /** A cheap frontliner who shares a trait, used only when the stage has no tank trait yet. */
 export function pickFrontTemp(comp: Comp, owned: ReadonlySet<string>, banned: ReadonlySet<string>): string | null {
-  const tankTraits = new Set(champion(comp.tankId).traits.filter((trait) => TRAIT_SIDE[trait] === "tank"));
+  const tankTraits = new Set(champion(comp.tankId).traits.filter((trait) => traitSide()[trait] === "tank"));
   const ranked = championPool().filter((id) => {
     const unit = champion(id);
     return unit.cost <= 2 && !comp.units.includes(id) && !banned.has(id) && isTankUnit(id) && sharedTraits(comp, id) > 0;
@@ -79,7 +79,7 @@ export function pickFrontTemp(comp: Comp, owned: ReadonlySet<string>, banned: Re
 }
 
 function championPool(): string[] {
-  return CHAMPIONS.map((unit) => unit.id);
+  return champions().map((unit) => unit.id);
 }
 
 function canPlay(id: string, level: number, owned: ReadonlySet<string>): boolean {
@@ -137,11 +137,11 @@ function tempCap(stage: string): number {
  */
 function evidenceHolders(comp: Comp): HolderCandidate[] {
   if (comp.pattern !== "item-holder") return [];
-  const stored = HOLDERS[comp.id];
+  const stored = holders()[comp.id];
   if (stored && stored.length > 0) return [...stored];
   const found: HolderCandidate[] = [];
-  for (const [id, rows] of Object.entries(UNIT_ITEMS)) {
-    if (comp.units.includes(id) || !CHAMPIONS.some((unit) => unit.id === id)) continue;
+  for (const [id, rows] of Object.entries(unitItems())) {
+    if (comp.units.includes(id) || !champions().some((unit) => unit.id === id)) continue;
     const unit = champion(id);
     if (unit.cost > 3) continue;
     const hits: ItemStat[] = [];
@@ -170,8 +170,8 @@ function evidenceHolders(comp: Comp): HolderCandidate[] {
 function partialFillers(comp: Comp, holders: readonly HolderCandidate[]): { championId: string; hits: number; traitShare: number }[] {
   const taken = new Set(holders.map((holder) => holder.championId));
   const found: { championId: string; hits: number; traitShare: number }[] = [];
-  for (const [id, rows] of Object.entries(UNIT_ITEMS)) {
-    if (taken.has(id) || comp.units.includes(id) || !CHAMPIONS.some((unit) => unit.id === id)) continue;
+  for (const [id, rows] of Object.entries(unitItems())) {
+    if (taken.has(id) || comp.units.includes(id) || !champions().some((unit) => unit.id === id)) continue;
     if (champion(id).cost > 3) continue;
     const traitShare = sharedTraits(comp, id);
     if (traitShare <= 0) continue;
@@ -243,9 +243,9 @@ export function buildRoute(comp: Comp, ownedIds: readonly string[]): StageStep[]
       }
     }
     if (target > ids.length) {
-      const bodies = CHAMPIONS.filter((unit) => !ids.includes(unit.id) && !comp.units.includes(unit.id) && canPlay(unit.id, column.level, owned) && sharedTraits(comp, unit.id) > 0).sort((a, b) => {
+      const bodies = champions().filter((unit) => !ids.includes(unit.id) && !comp.units.includes(unit.id) && canPlay(unit.id, column.level, owned) && sharedTraits(comp, unit.id) > 0).sort((a, b) => {
         const own = Number(owned.has(b.id)) - Number(owned.has(a.id));
-        const documented = Number(Boolean(UNIT_ITEMS[b.id])) - Number(Boolean(UNIT_ITEMS[a.id]));
+        const documented = Number(Boolean(unitItems()[b.id])) - Number(Boolean(unitItems()[a.id]));
         return own || documented || sharedTraits(comp, b.id) - sharedTraits(comp, a.id) || a.cost - b.cost || a.id.localeCompare(b.id);
       });
       for (const unit of bodies) {

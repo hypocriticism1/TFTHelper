@@ -1,7 +1,5 @@
 import { useEffect, useState } from "react";
-import { CHAMPIONS, ITEMS, traitOf } from "../data/catalog.ts";
-import { EMBLEMS } from "../data/emblems.ts";
-import { COMP_ARTIFACTS } from "../data/snapshot.ts";
+import { artifacts, champions, emblems, items, traitOf } from "../data/guide.ts";
 import { warmIcon } from "../icons.ts";
 import { Portrait } from "./Portrait.tsx";
 
@@ -17,8 +15,6 @@ type ItemPage = (typeof PAGES)[number]["id"];
 
 type Pick = { id: string; name: string; icon: string };
 
-const ARTIFACTS: readonly Pick[] = uniqueArtifacts();
-
 export function ChampionTray({
   armedId,
   placed,
@@ -32,18 +28,19 @@ export function ChampionTray({
 }) {
   const [cost, setCost] = useState<(typeof COSTS)[number]>(1);
   const [page, setPage] = useState<ItemPage>("component");
-  const shown = CHAMPIONS.filter((champion) => champion.cost === cost);
+  const roster = champions();
+  const shown = roster.filter((champion) => champion.cost === cost);
   const picks = itemPage(page);
 
   useEffect(() => {
-    for (const champion of CHAMPIONS) {
+    for (const champion of roster) {
       if (champion.cost === cost) warmIcon(champion.icon, 48);
     }
-  }, [cost]);
+  }, [cost, roster]);
 
   useEffect(() => {
     for (const item of itemPage(page)) warmIcon(item.icon, 32);
-  }, [page]);
+  }, [page, roster]);
 
   return (
     <div className="tray">
@@ -103,14 +100,14 @@ export function ChampionTray({
 }
 
 function itemPage(page: ItemPage): readonly Pick[] {
-  if (page === "artifact") return ARTIFACTS;
-  if (page === "emblem") return EMBLEMS.map((emblem) => ({ id: emblem.id, name: emblem.name, icon: emblem.icon }));
-  return ITEMS.filter((item) => item.kind === page).map((item) => ({ id: item.id, name: item.name, icon: item.icon }));
+  if (page === "artifact") return uniqueArtifacts();
+  if (page === "emblem") return emblems().map((emblem) => ({ id: emblem.id, name: emblem.name, icon: emblem.icon }));
+  return items().filter((item) => item.kind === page).map((item) => ({ id: item.id, name: item.name, icon: item.icon }));
 }
 
 function uniqueArtifacts(): Pick[] {
   const seen = new Map<string, Pick>();
-  for (const rows of Object.values(COMP_ARTIFACTS)) {
+  for (const rows of Object.values(artifacts())) {
     for (const row of rows) {
       if (!seen.has(row.itemId)) seen.set(row.itemId, { id: row.itemId, name: row.name, icon: row.icon });
     }

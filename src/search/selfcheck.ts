@@ -1,6 +1,8 @@
 import { champion } from "../data/catalog.ts";
 import { COMPS, META_SOURCE } from "../data/comps.ts";
 import { EMBLEM_SOURCE, EMBLEMS, emblemGapLine } from "../data/emblems.ts";
+import { currentGuide, selectGuide, seasons } from "../data/guide.ts";
+import "../data/seasons/index.ts";
 import { EMBLEM_HOLDER_SOURCE, emblemHolder } from "../data/emblemHolders.ts";
 import { HOLDERS, UNIT_ITEMS } from "../data/snapshot.ts";
 import { HALF_THREE, HALF_TWO, SHOP_ODDS, catalogAgreesWithPool, deckRoll, formatRollCount, levelFromBoard, rollStats } from "../data/shop.ts";
@@ -486,3 +488,36 @@ for (const comp of COMPS) {
   const name = holder ? champion(holder.championId).name : "없음";
   console.log(`${comp.pattern} ${comp.name} holder ${name}${holder ? " " + holder.page : ""}`);
 }
+
+const saved = currentGuide().id;
+for (const guide of seasons()) {
+  selectGuide(guide.id);
+  assert(guide.source.url.startsWith("https://"), `${guide.source.setLabel} source url`);
+  assert(guide.source.readOn.length === 10, `${guide.source.setLabel} read date`);
+  assert(guide.comps.length > 0 && guide.champions.length > 0 && guide.emblems.length > 0, `${guide.source.setLabel} empty guide`);
+  assert(new Set(guide.comps.map((comp) => comp.id)).size === guide.comps.length, `${guide.source.setLabel} duplicate comp`);
+  const ids = new Set(guide.champions.map((unit) => unit.id));
+  for (const comp of guide.comps) {
+    assert(comp.units.length === 8, `${comp.name} board`);
+    assert(comp.carryItems.length === 3 && comp.tankItems.length === 2, `${comp.name} items`);
+    assert(comp.units.every((id) => ids.has(id)), `${comp.name} unknown unit`);
+    const route = buildRoute(comp, []);
+    assert(route.map((step) => step.units.length).join(",") === "4,6,8,8", `${comp.name} stage sizes ${route.map((step) => step.units.length).join(",")}`);
+    for (const step of route) {
+      assert(step.units.some((unit) => isTankUnit(unit.championId)), `${comp.name} tank ${step.stage}`);
+    }
+    if (comp.pattern === "reroll") {
+      assert(rerollClosed(comp, { units: [], items: {}, stage: "2-1", boardCount: 0 }), `${comp.name} zero copies`);
+    }
+  }
+  for (const emblem of guide.emblems) {
+    if (!emblem.compId) {
+      assert(!guide.comps.some((comp) => comp.emblems?.some((line) => line.itemId === emblem.id)), `${emblem.name} generic tag`);
+      continue;
+    }
+    const line = guide.comps.find((comp) => comp.id === emblem.compId);
+    assert(line?.emblems?.some((row) => row.itemId === emblem.id), `${emblem.name} board`);
+  }
+}
+selectGuide(saved);
+assert(currentGuide().id === "18", "set 18 stays the default after the season check");

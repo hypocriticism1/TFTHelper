@@ -1,3 +1,4 @@
+import { emblems } from "./guide.ts";
 import type { EmblemDef } from "./types.ts";
 
 /**
@@ -51,7 +52,7 @@ export const EMBLEMS: readonly EmblemDef[] = [
 
 /** One line for held emblems whose item page had no Emblem-tab board. */
 export function emblemGapLine(held: Readonly<Record<string, number>>): string {
-  const names = EMBLEMS.filter((emblem) => !emblem.compId && (held[emblem.id] ?? 0) > 0).map((emblem) => emblem.name);
+  const names = emblems().filter((emblem) => !emblem.compId && (held[emblem.id] ?? 0) > 0).map((emblem) => emblem.name);
   if (names.length === 0) return "";
   return `${names.join(", ")}은 전용 덱이 없습니다.`;
 }

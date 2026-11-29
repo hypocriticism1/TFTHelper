@@ -1,6 +1,4 @@
-import { champion, itemOf, traitOf } from "../data/catalog.ts";
-import { EMBLEMS } from "../data/emblems.ts";
-import { COMP_ARTIFACTS } from "../data/snapshot.ts";
+import { artifacts, champion, emblems, itemOf, traitOf } from "../data/guide.ts";
 import type { UnitInstance, Zone } from "../data/types.ts";
 import { Pips } from "./Pips.tsx";
 import { Portrait } from "./Portrait.tsx";
@@ -132,9 +130,9 @@ function itemFace(id: string): { name: string; icon: string } {
     const item = itemOf(id);
     return { name: item.name, icon: item.icon };
   } catch {
-    const emblem = EMBLEMS.find((entry) => entry.id === id);
+    const emblem = emblems().find((entry) => entry.id === id);
     if (emblem) return { name: emblem.name, icon: emblem.icon };
-    const artifact = Object.values(COMP_ARTIFACTS)
+    const artifact = Object.values(artifacts())
       .flat()
       .find((entry) => entry.itemId === id);
     return { name: artifact?.name ?? id, icon: artifact?.icon ?? "" };

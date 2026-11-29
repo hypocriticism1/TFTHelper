@@ -1,8 +1,6 @@
 import type { ReactNode } from "react";
-import { champion, itemOf, traitOf } from "../data/catalog.ts";
-import { EMBLEMS } from "../data/emblems.ts";
+import { artifacts, champion, emblems, itemOf, traitOf } from "../data/guide.ts";
 import { deckRoll, formatRollCount } from "../data/shop.ts";
-import { COMP_ARTIFACTS } from "../data/snapshot.ts";
 import type { Comp, Star } from "../data/types.ts";
 import { scoreBoard } from "../search/balance.ts";
 import { finalBoardGear, itemAdvice, knownItemName } from "../search/gear.ts";
@@ -27,9 +25,9 @@ export function DeckView({
   const back = comp.units.filter((id) => !isTankUnit(id));
   const front = comp.units.filter((id) => isTankUnit(id));
   const orderedBack = orderCarry(back, comp.carryId);
-  const artifacts = (COMP_ARTIFACTS[comp.id] ?? []).filter((row) => row.unitId === comp.carryId);
+  const carryArtifacts = (artifacts()[comp.id] ?? []).filter((row) => row.unitId === comp.carryId);
   const seenArtifact = new Set<string>();
-  const neededArtifacts = artifacts.filter((row) => {
+  const neededArtifacts = carryArtifacts.filter((row) => {
     if (seenArtifact.has(row.itemId)) return false;
     seenArtifact.add(row.itemId);
     return true;
@@ -207,9 +205,9 @@ function itemFace(id: string): { name: string; icon: string } {
     const item = itemOf(id);
     return { name: item.name, icon: item.icon };
   } catch {
-    const emblem = EMBLEMS.find((entry) => entry.id === id);
+    const emblem = emblems().find((entry) => entry.id === id);
     if (emblem) return { name: emblem.name, icon: emblem.icon };
-    const row = Object.values(COMP_ARTIFACTS).flat().find((artifact) => artifact.itemId === id);
+    const row = Object.values(artifacts()).flat().find((artifact) => artifact.itemId === id);
     return { name: row?.name ?? knownItemName(id), icon: row?.icon ?? "" };
   }
 }
