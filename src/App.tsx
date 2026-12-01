@@ -1,6 +1,7 @@
 import { useMemo, useState, useSyncExternalStore } from "react";
 import { ChampionTray } from "./components/ChampionTray.tsx";
 import { DeckView } from "./components/DeckView.tsx";
+import { StoredPaths } from "./components/StoredPaths.tsx";
 import { HexBoard, ItemTray } from "./components/HexBoard.tsx";
 import { emblemGapLine } from "./data/emblems.ts";
 import { comps, currentGuide, guideId, items, selectGuide, seasons, subscribeGuide } from "./data/guide.ts";
@@ -169,6 +170,8 @@ export function App() {
           에서 읽었습니다. 패치 {guide.source.patch}, {guide.source.readOn} ({guide.source.zone}). 평균 등수는 그 페이지의 집계이며, 이 판의 결과가 아닙니다.
         </p>
       </aside>
+
+      <StoredPaths />
 
       <div className="stage">
         <section className="panel board-panel">

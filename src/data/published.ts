@@ -1,0 +1,238 @@
+/**
+ * Set 18 numbers read 2026-12-01 KST from public pages.
+ * The shop simulation uses these tables and no others.
+ * A rate that was not on the page is not filled in here.
+ */
+
+export const ODDS_READ = { readOn: "2026-12-01", zone: "KST" } as const;
+
+export const ODDS_SOURCES = [
+  {
+    id: "shop",
+    name: "Shop odds and pool",
+    url: "https://topmeta.gg/en/tables/shop-odds/",
+    note: "Set 18. Level odds, 2 gold reroll, 5 slots, free shop each round, start at level 2, XP, pool 30/25/18/10/9 and 14/13/14/14/10.",
+  },
+  {
+    id: "shop-187",
+    name: "Little Buddy Bot shop odds",
+    url: "https://www.littlebuddybot.com/en/shop-odds/",
+    note: "Patch 18.7. Same pool and the same odds from level 3 up, including level 7 at 16/30/43/10/1.",
+  },
+  {
+    id: "rules",
+    name: "TFT Codex rules",
+    url: "https://tftcodex.com/tools/rules.html",
+    note: "Patch 18.3 game files, page dated 25 Sep 2026. XP per level, sell values, round types, augment tier patterns, encounter weights.",
+  },
+  {
+    id: "gold",
+    name: "OP.GG gold and XP",
+    url: "https://op.gg/tft/game-guide/gold-xp",
+    note: "Set 18. Base gold by round, +1 for a win, interest, and the same streak table.",
+  },
+  {
+    id: "carousel",
+    name: "Little Buddy Bot carousel",
+    url: "https://www.littlebuddybot.com/en/carousel-odds/",
+    note: "Patch 18.7. Stage 2/3/4 item layouts: 82% every component, 15% every component plus Pan/Spat, 3% random component plus Pan/Spat.",
+  },
+  {
+    id: "loot",
+    name: "Little Buddy Bot loot",
+    url: "https://www.littlebuddybot.com/en/loot-distribution/",
+    note: "Patch 18.7. The creep tables did not stay attached to their odds, so creep loot is not used.",
+  },
+  {
+    id: "portals",
+    name: "tactics.tools encounters",
+    url: "https://tactics.tools/info/portals",
+    note: "The visible list summed to 79% and left out encounters the Codex file lists. Weights are not taken from this page.",
+  },
+  {
+    id: "augments",
+    name: "tactics.tools augment text",
+    url: "https://tactics.tools/info/augments",
+    note: "Gold augments whose immediate gold, XP, reroll, or item grant is a number. No per-augment offer rate.",
+  },
+] as const;
+
+/** Percent per shop slot. Level 7 is the patch 18.7 row, 16/30/43/10/1. */
+export const SHOP_ODDS_18: Readonly<Record<number, readonly [number, number, number, number, number]>> = {
+  1: [100, 0, 0, 0, 0],
+  2: [100, 0, 0, 0, 0],
+  3: [75, 25, 0, 0, 0],
+  4: [55, 30, 15, 0, 0],
+  5: [45, 33, 20, 2, 0],
+  6: [30, 40, 25, 5, 0],
+  7: [16, 30, 43, 10, 1],
+  8: [15, 20, 32, 30, 3],
+  9: [10, 17, 25, 33, 15],
+  10: [5, 10, 20, 40, 25],
+};
+
+export const POOL_COPIES_18: Readonly<Record<number, number>> = { 1: 30, 2: 25, 3: 18, 4: 10, 5: 9 };
+export const POOL_CHAMPIONS_18: Readonly<Record<number, number>> = { 1: 14, 2: 13, 3: 14, 4: 14, 5: 10 };
+
+export const REROLL_GOLD = 2;
+export const SHOP_SLOTS_18 = 5;
+export const XP_PER_ROUND = 2;
+export const XP_BUY_GOLD = 4;
+export const XP_BUY_AMOUNT = 4;
+export const START_LEVEL = 2;
+
+/** XP to reach this level from the one before it, starting at level 2. */
+export const XP_TO_REACH: Readonly<Record<number, number>> = {
+  3: 2,
+  4: 6,
+  5: 10,
+  6: 20,
+  7: 36,
+  8: 56,
+  9: 68,
+  10: 68,
+};
+
+/** Base gold. 1-1 is not on the OP.GG table. 2-2 onward is 5. */
+export function baseGold(stage: number, round: number): number {
+  if (stage === 1 && round === 2) return 2;
+  if (stage === 1 && round === 3) return 2;
+  if (stage === 1 && round === 4) return 3;
+  if (stage === 2 && round === 1) return 4;
+  if (stage === 1 && round === 1) return 0;
+  return 5;
+}
+
+export const WIN_GOLD = 1;
+
+export function interestGold(held: number): number {
+  if (held >= 50) return 5;
+  if (held >= 40) return 4;
+  if (held >= 30) return 3;
+  if (held >= 20) return 2;
+  if (held >= 10) return 1;
+  return 0;
+}
+
+/** Same bonus for a win streak or a loss streak. */
+export function streakGold(length: number): number {
+  if (length >= 6) return 3;
+  if (length >= 5) return 2;
+  if (length >= 2) return 1;
+  return 0;
+}
+
+/** Sell price by cost and star. */
+export const SELL_GOLD: Readonly<Record<number, readonly [number, number, number, number]>> = {
+  1: [0, 1, 3, 9],
+  2: [0, 2, 5, 17],
+  3: [0, 3, 8, 26],
+  4: [0, 4, 11, 35],
+  5: [0, 5, 14, 44],
+};
+
+export type RoundKind = "encounter" | "intro" | "augment" | "combat" | "carousel" | "creep";
+
+const STAGE_1: readonly RoundKind[] = ["encounter", "intro", "intro", "intro"];
+const STAGE_2: readonly RoundKind[] = ["augment", "combat", "combat", "carousel", "combat", "combat", "creep"];
+const STAGE_3: readonly RoundKind[] = ["combat", "augment", "combat", "carousel", "combat", "combat", "creep"];
+const STAGE_4: readonly RoundKind[] = ["combat", "augment", "combat", "carousel", "combat", "combat", "creep"];
+const STAGE_LATER: readonly RoundKind[] = ["combat", "combat", "combat", "carousel", "combat", "combat", "creep"];
+
+export type RoundStep = { stage: number; round: number; id: string; kind: RoundKind };
+
+export function roundList(): readonly RoundStep[] {
+  const steps: RoundStep[] = [];
+  const push = (stage: number, kinds: readonly RoundKind[]) => {
+    kinds.forEach((kind, index) => {
+      const round = index + 1;
+      steps.push({ stage, round, id: `${stage}-${round}`, kind });
+    });
+  };
+  push(1, STAGE_1);
+  push(2, STAGE_2);
+  push(3, STAGE_3);
+  push(4, STAGE_4);
+  push(5, STAGE_LATER);
+  push(6, STAGE_LATER);
+  push(7, STAGE_LATER);
+  return steps;
+}
+
+export type AugmentTier = "Silver" | "Gold" | "Prismatic";
+
+/** The 18 patterns on the Codex page. Weights are the published shares times 10. */
+export const AUGMENT_PATTERNS: readonly { tiers: readonly [AugmentTier, AugmentTier, AugmentTier]; weight: number }[] = [
+  { tiers: ["Gold", "Gold", "Gold"], weight: 202 },
+  { tiers: ["Gold", "Silver", "Gold"], weight: 165 },
+  { tiers: ["Gold", "Gold", "Prismatic"], weight: 110 },
+  { tiers: ["Silver", "Gold", "Gold"], weight: 110 },
+  { tiers: ["Gold", "Prismatic", "Gold"], weight: 92 },
+  { tiers: ["Gold", "Prismatic", "Silver"], weight: 55 },
+  { tiers: ["Silver", "Gold", "Prismatic"], weight: 46 },
+  { tiers: ["Silver", "Silver", "Gold"], weight: 46 },
+  { tiers: ["Silver", "Silver", "Prismatic"], weight: 46 },
+  { tiers: ["Prismatic", "Silver", "Gold"], weight: 37 },
+  { tiers: ["Gold", "Silver", "Prismatic"], weight: 18 },
+  { tiers: ["Prismatic", "Gold", "Gold"], weight: 18 },
+  { tiers: ["Gold", "Prismatic", "Prismatic"], weight: 9 },
+  { tiers: ["Prismatic", "Gold", "Prismatic"], weight: 9 },
+  { tiers: ["Prismatic", "Prismatic", "Gold"], weight: 9 },
+  { tiers: ["Prismatic", "Prismatic", "Prismatic"], weight: 9 },
+  { tiers: ["Prismatic", "Silver", "Prismatic"], weight: 9 },
+  { tiers: ["Silver", "Prismatic", "Prismatic"], weight: 9 },
+];
+
+export type EncounterDef = { id: string; name: string; weight: number; kind: "units" | "cheaper" | "tier" | "none" };
+
+/**
+ * Codex encounter weights. They sum to 103 because the page rounds each share.
+ * The draw uses these weights, not a rescaled percent that the page did not print.
+ */
+export const ENCOUNTERS: readonly EncounterDef[] = [
+  { id: "two-cost", name: "2 Cost Start", weight: 7, kind: "units" },
+  { id: "completed-anvil", name: "Completed Item Anvil", weight: 7, kind: "none" },
+  { id: "component-anvils", name: "Component Anvils", weight: 7, kind: "none" },
+  { id: "final-showdown", name: "Final Showdown", weight: 7, kind: "none" },
+  { id: "golden-gala", name: "Golden Gala", weight: 7, kind: "tier" },
+  { id: "howling", name: "Howling Abyss", weight: 7, kind: "units" },
+  { id: "upgraded", name: "Upgraded Start", weight: 7, kind: "none" },
+  { id: "three-cost", name: "3 Cost Start", weight: 6, kind: "units" },
+  { id: "cheaper", name: "Cheaper Levels", weight: 5, kind: "cheaper" },
+  { id: "gold-sub", name: "Gold Subscription", weight: 5, kind: "none" },
+  { id: "golden-finale", name: "Golden Finale", weight: 5, kind: "tier" },
+  { id: "golden-prelude", name: "Golden Prelude", weight: 5, kind: "tier" },
+  { id: "prismatic-finisher", name: "Prismatic Finisher", weight: 5, kind: "tier" },
+  { id: "prismatic-opener", name: "Prismatic Opener", weight: 5, kind: "tier" },
+  { id: "scouting", name: "Scouting Party", weight: 5, kind: "none" },
+  { id: "item-forge", name: "Item Forge", weight: 3, kind: "none" },
+  { id: "none", name: "No Encounter", weight: 3, kind: "none" },
+  { id: "reroll-sub", name: "Reroll Subscription", weight: 3, kind: "none" },
+  { id: "emblems", name: "Emblem Ensemble", weight: 2, kind: "none" },
+  { id: "prismatic-party", name: "Prismatic Party", weight: 2, kind: "tier" },
+];
+
+/** Stage 2/3/4 carousel. Choice rows let the path pick one component. */
+export const CAROUSEL_STAGE_2_TO_4 = [
+  { weight: 82, grant: "choose" },
+  { weight: 15, grant: "choose" },
+  { weight: 3, grant: "random" },
+] as const;
+
+export const OMITTED = [
+  { id: "spells", name: "주문(Wisp)의 종류별 확률, 가격, 효과" },
+  { id: "creep", name: "크립 라운드 전리품 구성" },
+  { id: "augment-rate", name: "등급 안에서 특정 증강이 나오는 확률" },
+  { id: "anvil", name: "완성 아이템 모루와 재료 모루의 내용" },
+  { id: "gold-sub", name: "골드 구독이 주는 골드의 양" },
+  { id: "reroll-sub", name: "리롤 구독이 주는 리롤 수" },
+  { id: "upgraded", name: "업그레이드 시작의 2성 기물 비용" },
+  { id: "emblem-roll", name: "무작위 상징이 어떤 상징인지" },
+  { id: "showdown", name: "최종 결전 70골드. 상위 2명에게만 가고, 등수는 전투를 굴리지 않아 모른다" },
+  { id: "carousel-late", name: "5단계 이후 돌림판의 완성 아이템 종류" },
+  { id: "spat", name: "돌림판의 팬과 스패튤라 종류" },
+  { id: "contest", name: "다른 플레이어가 들고 있는 기물 장수" },
+  { id: "bench", name: "대기석 칸 수" },
+  { id: "start-gold", name: "시작 골드" },
+  { id: "round-1-1", name: "1-1 기본 골드. 읽은 라운드 표에 없다" },
+] as const;

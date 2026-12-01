@@ -569,3 +569,41 @@ for (const guide of seasons()) {
 }
 selectGuide(saved);
 assert(currentGuide().id === "18", "set 18 stays the default after the season check");
+
+const { OMITTED } = await import("../data/published.ts");
+const { STORED_PATHS } = await import("../data/storedPaths.ts");
+const { boardIsStrong, fieldScore } = await import("./fieldStrength.ts");
+const { pathSignature, poolCountsMatch, publishedTablesHold, simulateBuildups, topSampledComps } = await import("./buildupSim.ts");
+assert(publishedTablesHold(), "published odds tables");
+assert(poolCountsMatch(), "pool counts");
+assert(OMITTED.some((row) => row.id === "spells"), "spells left out");
+assert(OMITTED.some((row) => row.id === "creep"), "creep loot left out");
+assert(OMITTED.some((row) => row.id === "augment-rate"), "augment offer rates left out");
+const sampled = topSampledComps();
+assert(sampled.length === 3 && sampled.every((comp) => comp.games >= 200), "three sampled comps");
+assert(STORED_PATHS.length === 6, "two stored paths for each comp");
+const fresh = simulateBuildups();
+assert(JSON.stringify(pathSignature(fresh)) === JSON.stringify(pathSignature(STORED_PATHS)), "stored paths are the seeded simulation");
+for (const path of STORED_PATHS) {
+  const comp = COMPS.find((entry) => entry.id === path.compId);
+  assert(comp, path.compId);
+  if (!comp) continue;
+  const finalStep = path.milestones[path.milestones.length - 1];
+  assert(finalStep && finalStep.units.map((unit) => unit.championId).join(",") === comp.units.join(","), `${comp.name} final units`);
+  let previous = 0;
+  for (const step of path.milestones) {
+    const score = fieldScore(step.units, step.goalItemId ? [step.goalItemId] : [], comp);
+    assert(boardIsStrong(score), `${comp.name} ${step.stage} strength`);
+    assert(Math.round(score.strength * 1000) === Math.round(step.strength * 1000), `${comp.name} ${step.stage} score`);
+    assert(score.strength + 1e-9 >= previous, `${comp.name} ${step.stage} fell`);
+    previous = score.strength;
+    assert(step.hits >= 0 && step.hits <= path.trials, "hits");
+    for (const unit of step.units) {
+      if (!unit.temporary) continue;
+      const traits = new Set(comp.units.flatMap((id) => champion(id).traits));
+      assert(champion(unit.championId).traits.some((trait) => traits.has(trait)), `${unit.championId} shares no trait`);
+    }
+  }
+  assert(path.chainHits <= Math.min(...path.milestones.map((step) => step.hits)), "chain");
+}
+console.log(STORED_PATHS.map((path) => `${path.compName} ${path.label} ${path.chainHits}/${path.trials}`).join(" · "));
