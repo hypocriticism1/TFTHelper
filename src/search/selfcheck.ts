@@ -570,40 +570,109 @@ for (const guide of seasons()) {
 selectGuide(saved);
 assert(currentGuide().id === "18", "set 18 stays the default after the season check");
 
-const { OMITTED } = await import("../data/published.ts");
+const { OMITTED, GUIDE_FINISHES, GUIDE_READ } = await import("../data/published.ts");
 const { STORED_PATHS } = await import("../data/storedPaths.ts");
-const { boardIsStrong, fieldScore } = await import("./fieldStrength.ts");
-const { pathSignature, poolCountsMatch, publishedTablesHold, simulateBuildups, topSampledComps } = await import("./buildupSim.ts");
+const { fieldScore, milestoneBoardOk } = await import("./fieldStrength.ts");
+const { actionsCover, pathSignature, poolCountsMatch, publishedTablesHold, simulateBuildups, topSampledComps } = await import("./buildupSim.ts");
 assert(publishedTablesHold(), "published odds tables");
 assert(poolCountsMatch(), "pool counts");
+assert(GUIDE_READ.readOn === "2026-12-02" && GUIDE_READ.zone === "KST", "guide read date");
 assert(OMITTED.some((row) => row.id === "spells"), "spells left out");
 assert(OMITTED.some((row) => row.id === "creep"), "creep loot left out");
 assert(OMITTED.some((row) => row.id === "augment-rate"), "augment offer rates left out");
+assert(OMITTED.some((row) => row.id === "riftbeast-shop"), "riftbeast shop left out");
+assert(OMITTED.some((row) => row.id === "unit-slots"), "unit slots left out");
+assert(OMITTED.some((row) => row.id === "player-hp"), "player hp left out");
+
+function copies(ids: readonly string[], count: number) {
+  return ids.map((championId) => ({ championId, copies: count }));
+}
+const guideBramble = COMPS.find((comp) => comp.id === "da-brambleback18-12222be6");
+const guideAhri = COMPS.find((comp) => comp.id === "da-18-ahri-21947260");
+const guideAlune = COMPS.find((comp) => comp.id === "da-18-alune");
+assert(guideBramble && guideAhri && guideAlune, "guide comps");
+if (guideBramble && guideAhri && guideAlune) {
+  const one = fieldScore([{ championId: "DA_Murkwolf18", copies: 1 }], []);
+  const two = fieldScore([{ championId: "DA_Murkwolf18", copies: 3 }], []);
+  assert(two.strength === one.strength * 2, "2-star doubles the cost weight");
+  const damageOnly = copies(["DA_Cinderling18", "DA_18_Sentry", "DA_Murkwolf18", "DA_18_Akali_AD"], 3);
+  assert(!milestoneBoardOk(guideBramble, damageOnly, [], 4), "damage-only board");
+  assert(!milestoneBoardOk(guideBramble, damageOnly, ["DA_Component_NeedlesslyLargeRod"], 4), "a component is not on the ratio");
+  assert(milestoneBoardOk(guideBramble, damageOnly, ["DA_ProtectorsVow"], 4), "a tank item on the board");
+  assert(fieldScore(damageOnly, ["DA_ProtectorsVow"]).tank === fieldScore(damageOnly, []).tank + 1, "equipped tank item");
+  const brambleMixes = [
+    copies(["DA_Cinderling18", "DA_18_Sentry", "DA_Murkwolf18", "DA_18_RekSai"], 3),
+    copies(["DA_18_Sentry", "DA_Murkwolf18", "DA_Krug18", "DA_18_Rakan"], 3),
+    copies(["DA_18_Akali_AD", "DA_18_Camille", "DA_18_RekSai", "DA_18_Kobuko"], 3),
+  ];
+  const ahriMixes = [
+    copies(["DA_Karma18", "DA_18_Yorick", "DA_18_Yunara", "DA_18_Rakan"], 3),
+    copies(["DA_Karma18", "DA_18_Veigar", "DA_18_Rakan", "DA_18_Yorick"], 3),
+    copies(["DA_Karma18", "DA_18_Yunara", "DA_18_Yorick", "DA_18_Sett"], 3),
+  ];
+  const aluneMixes = [
+    copies(["DA_18_Rakan", "DA_18_Xayah", "DA_18_Leona", "DA_18_Ornn"], 3),
+    copies(["DA_18_Rakan", "DA_18_Xayah", "DA_Karma18", "DA_18_LeBlanc"], 3),
+    copies(["DA_18_Rakan", "DA_18_Xayah", "DA_18_Leona", "DA_Karma18"], 3),
+  ];
+  for (const [comp, mixes] of [
+    [guideBramble, brambleMixes],
+    [guideAhri, ahriMixes],
+    [guideAlune, aluneMixes],
+  ] as const) {
+    const names = mixes.map((mix) => mix.map((unit) => unit.championId).sort().join());
+    assert(new Set(names).size === mixes.length, `${comp.name} mixes differ`);
+    for (const mix of mixes) {
+      assert(milestoneBoardOk(comp, mix, [], 4), `${comp.name} 2-star mix`);
+      assert(milestoneBoardOk(comp, mix.map((unit) => ({ ...unit, copies: 1 })), [], 4), `${comp.name} 1-star mix`);
+    }
+    assert(fieldScore(mixes[0] ?? [], []).strength > fieldScore((mixes[0] ?? []).map((unit) => ({ ...unit, copies: 1 })), []).strength, `${comp.name} stars`);
+  }
+  assert(
+    !milestoneBoardOk(guideBramble, copies(["DA_18_Rakan", "DA_18_RekSai", "DA_18_Akali_AD", "DA_18_Sentry"], 3), [], 4),
+    "no breakpoint",
+  );
+  assert(!milestoneBoardOk(guideBramble, brambleMixes[0] ?? [], [], 5), "short of the level");
+  assert(!milestoneBoardOk(guideBramble, copies(["DA_18_Leona", "DA_18_Ornn", "DA_18_Xayah", "DA_18_Varus"], 3), [], 4), "unrelated board");
+}
+
 const sampled = topSampledComps();
 assert(sampled.length === 3 && sampled.every((comp) => comp.games >= 200), "three sampled comps");
-assert(STORED_PATHS.length === 6, "two stored paths for each comp");
+assert(sampled.map((comp) => comp.id).join() === GUIDE_FINISHES.map((row) => row.compId).join(), "guide comps are the sampled three");
+assert(STORED_PATHS.length === 3, "one stored path for each comp");
 const fresh = simulateBuildups();
 assert(JSON.stringify(pathSignature(fresh)) === JSON.stringify(pathSignature(STORED_PATHS)), "stored paths are the seeded simulation");
 for (const path of STORED_PATHS) {
   const comp = COMPS.find((entry) => entry.id === path.compId);
-  assert(comp, path.compId);
-  if (!comp) continue;
+  const finish = GUIDE_FINISHES.find((row) => row.compId === path.compId);
+  assert(comp && finish, path.compId);
+  if (!comp || !finish) continue;
+  assert(path.guide.stage === finish.stage && path.guide.level === finish.level, `${comp.name} guide stage`);
+  assert(path.guide.readOn === "2026-12-02" && path.guide.url === finish.url, `${comp.name} guide source`);
+  assert(actionsCover(comp.id, path.actions), `${comp.name} actions`);
+  assert(!path.actions.some((row) => !["reroll", "level", "save"].includes(row.action)), `${comp.name} action`);
+  assert(!path.milestones.some((step) => step.stage === "7-7"), `${comp.name} still ends at 7-7`);
   const finalStep = path.milestones[path.milestones.length - 1];
-  assert(finalStep && finalStep.units.map((unit) => unit.championId).join(",") === comp.units.join(","), `${comp.name} final units`);
-  let previous = 0;
+  assert(finalStep?.kind === "final" && finalStep.stage === finish.stage, `${comp.name} final stage`);
+  assert(path.chainHits > 0 && path.chainHits === finalStep?.hitsGivenPrior, `${comp.name} chain`);
+  const boardLevels = path.milestones.filter((step) => step.kind === "board").map((step) => step.level);
+  assert(boardLevels.join() === Array.from({ length: finish.level - 4 }, (_, index) => index + 4).join(), `${comp.name} levels`);
   for (const step of path.milestones) {
-    const score = fieldScore(step.units, step.goalItemId ? [step.goalItemId] : [], comp);
-    assert(boardIsStrong(score), `${comp.name} ${step.stage} strength`);
-    assert(Math.round(score.strength * 1000) === Math.round(step.strength * 1000), `${comp.name} ${step.stage} score`);
-    assert(score.strength + 1e-9 >= previous, `${comp.name} ${step.stage} fell`);
-    previous = score.strength;
-    assert(step.hits >= 0 && step.hits <= path.trials, "hits");
+    const score = fieldScore(step.units, step.itemIds);
+    assert(Math.round(score.strength * 1000) === Math.round(step.strength * 1000), `${comp.name} ${step.level} score`);
+    assert(step.hits >= 0 && step.hits <= path.trials && step.hitsGivenPrior <= step.priorHits, "hits");
+    if (step.units.length === 0) continue;
+    const slots = step.kind === "final" ? finish.level : step.level;
+    assert(milestoneBoardOk(comp, step.units, step.itemIds, slots), `${comp.name} ${step.level} example`);
     for (const unit of step.units) {
       if (!unit.temporary) continue;
       const traits = new Set(comp.units.flatMap((id) => champion(id).traits));
       assert(champion(unit.championId).traits.some((trait) => traits.has(trait)), `${unit.championId} shares no trait`);
     }
   }
-  assert(path.chainHits <= Math.min(...path.milestones.map((step) => step.hits)), "chain");
+  const carry = finalStep?.units.find((unit) => unit.championId === comp.carryId);
+  assert(carry && carry.copies >= finish.carryCopies, `${comp.name} carry copies ${carry?.copies}`);
 }
-console.log(STORED_PATHS.map((path) => `${path.compName} ${path.label} ${path.chainHits}/${path.trials}`).join(" · "));
+console.log(
+  STORED_PATHS.map((path) => `${path.compName} ${path.guide.stage} ${path.chainHits}/${path.trials}`).join(" · "),
+);

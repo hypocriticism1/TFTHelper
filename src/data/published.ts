@@ -235,4 +235,52 @@ export const OMITTED = [
   { id: "bench", name: "대기석 칸 수" },
   { id: "start-gold", name: "시작 골드" },
   { id: "round-1-1", name: "1-1 기본 골드. 읽은 라운드 표에 없다" },
+  { id: "riftbeast-shop", name: "협곡야수 단계가 다음 상점을 협곡야수로 바꾸는 규칙" },
+  { id: "unit-slots", name: "기물 하나가 차지하는 보드 칸 수" },
+  { id: "player-hp", name: "체력과 전투 피해. 그 단계 전에 탈락하는지는 넣지 않는다" },
 ] as const;
+
+/** Guide pages read 2026-12-02 KST. The comp is complete at this stage, not at 7-7. */
+export const GUIDE_READ = { readOn: "2026-12-02", zone: "KST" } as const;
+
+export type GuideFinish = {
+  compId: string;
+  stage: "4-2" | "5-1";
+  level: number;
+  /** Copies of the comp carry required on the deadline board. 3 is a 2-star. */
+  carryCopies: number;
+  /** Gold still held at the end of the deadline round. Blitz stabilize keeps 20. */
+  minGold: number;
+  url: string;
+  text: string;
+};
+
+export const GUIDE_FINISHES: readonly GuideFinish[] = [
+  {
+    compId: "da-brambleback18-12222be6",
+    stage: "4-2",
+    level: 8,
+    carryCopies: 3,
+    minGold: 0,
+    url: "https://hexcomps.com/ko/comps/riftbeast-brambleback",
+    text: "4-2에 8레벨과 2성 덩굴정령",
+  },
+  {
+    compId: "da-18-ahri-21947260",
+    stage: "4-2",
+    level: 8,
+    carryCopies: 1,
+    minGold: 0,
+    url: "https://hexcomps.com/ko/comps/spellweaver-ahri-zyra",
+    text: "4-2에 8레벨과 아리",
+  },
+  {
+    compId: "da-18-alune",
+    stage: "5-1",
+    level: 9,
+    carryCopies: 1,
+    minGold: 20,
+    url: "https://blitz.gg/ko/tft/comps/c_26dtcqqd",
+    text: "5-1에 9레벨, 알룬, 20골드 이상",
+  },
+];

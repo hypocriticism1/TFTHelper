@@ -1,9 +1,12 @@
-import { CHAMPIONS, ITEMS } from "../data/catalog.ts";
+import { CHAMPIONS, ITEMS, TRAITS } from "../data/catalog.ts";
 import { COMPS } from "../data/comps.ts";
+import { BEST_ACTIONS } from "../data/bestActions.ts";
 import {
   AUGMENT_PATTERNS,
   CAROUSEL_STAGE_2_TO_4,
   ENCOUNTERS,
+  GUIDE_FINISHES,
+  GUIDE_READ,
   POOL_CHAMPIONS_18,
   POOL_COPIES_18,
   REROLL_GOLD,
@@ -20,59 +23,34 @@ import {
   interestGold,
   roundList,
   streakGold,
-  type AugmentTier,
-  type EncounterDef,
+  type GuideFinish,
 } from "../data/published.ts";
-import { ITEM_SIDE } from "../data/snapshot.ts";
+import { TRAIT_SIDE } from "../data/snapshot.ts";
 import type { Comp } from "../data/types.ts";
-import { boardIsStrong, fieldScore } from "./fieldStrength.ts";
+import { fieldScore, milestoneBoardOk, starFactor } from "./fieldStrength.ts";
 
 export const TRIALS = 400;
 
+export type ShopAction = "reroll" | "level" | "save";
+
+export type RoundAction = { stage: string; action: ShopAction };
+
 const ROUNDS = roundList();
-const FINAL_STAGE = "7-7";
-
-type Milestone = {
-  stage: string;
-  title: string;
-  itemRule: "none" | "any" | "comp";
-  units: { championId: string; copies: number; temporary: boolean }[];
-  goalItemId: string | null;
-};
-
-type PathDef = {
-  id: string;
-  label: string;
-  summary: string;
-  augments: readonly { stage: string; tier: AugmentTier; name: string; effect: string }[];
-};
-
-const PATHS: readonly PathDef[] = [
-  {
-    id: "econ",
-    label: "경제",
-    summary: "2-1에 골드 21, 3-2에 경험치와 무료 리롤, 4-2에 8레벨 리롤 20.",
-    augments: [
-      { stage: "2-1", tier: "Gold", name: "Gain 21 Gold", effect: "골드 21" },
-      { stage: "3-2", tier: "Gold", name: "Epoch", effect: "지금과 이후 스테이지 시작마다 경험치 4, 무료 리롤 2" },
-      { stage: "4-2", tier: "Gold", name: "Epic Rolldown", effect: "8레벨에 무료 리롤 20" },
-    ],
-  },
-  {
-    id: "item",
-    label: "아이템",
-    summary: "2-1에 대천사의 지팡이, 3-2에 경험치와 무료 리롤, 4-2에 8레벨 리롤 20.",
-    augments: [
-      { stage: "2-1", tier: "Gold", name: "Seraphim's Staff", effect: "대천사의 지팡이" },
-      { stage: "3-2", tier: "Gold", name: "Epoch", effect: "지금과 이후 스테이지 시작마다 경험치 4, 무료 리롤 2" },
-      { stage: "4-2", tier: "Gold", name: "Epic Rolldown", effect: "8레벨에 무료 리롤 20" },
-    ],
-  },
-];
+const ACTIONS: readonly ShopAction[] = ["reroll", "level", "save"];
 
 const champById = new Map(CHAMPIONS.map((unit) => [unit.id, unit]));
+const traitById = new Map(TRAITS.map((trait) => [trait.id, trait]));
 const itemById = new Map(ITEMS.map((item) => [item.id, item]));
 const COMPONENTS = ITEMS.filter((item) => item.kind === "component").map((item) => item.id).sort();
+const compTraits = new Map<string, Set<string>>();
+
+function traitsOf(comp: Comp): Set<string> {
+  const cached = compTraits.get(comp.id);
+  if (cached) return cached;
+  const traits = new Set(comp.units.flatMap((id) => champById.get(id)?.traits ?? []));
+  compTraits.set(comp.id, traits);
+  return traits;
+}
 
 function poolKey(id: string): string {
   return id.includes("Lux") ? "DA_Lux18_Base" : id;
@@ -82,6 +60,21 @@ function costOf(id: string): number {
   const unit = champById.get(id);
   if (!unit) throw new Error(`unknown champion ${id}`);
   return unit.cost;
+}
+
+function shares(comp: Comp, id: string): boolean {
+  return champById.get(id)?.traits.some((trait) => traitsOf(comp).has(trait)) ?? false;
+}
+
+function unitSides(id: string): { damage: boolean; tank: boolean } {
+  let damage = false;
+  let tank = false;
+  for (const trait of champById.get(id)?.traits ?? []) {
+    const side = TRAIT_SIDE[trait];
+    if (side === "damage") damage = true;
+    if (side === "tank") tank = true;
+  }
+  return { damage, tank };
 }
 
 const poolIdsByCost: Record<number, string[]> = { 1: [], 2: [], 3: [], 4: [], 5: [] };
@@ -136,127 +129,74 @@ function sellValue(cost: number, copies: number): number {
   const table = SELL_GOLD[cost];
   if (!table) return 0;
   let left = copies;
-  let gold = 0;
   const threes = Math.floor(left / 9);
   left -= threes * 9;
   const twos = Math.floor(left / 3);
   left -= twos * 3;
-  gold += threes * (table[3] ?? 0) + twos * (table[2] ?? 0) + left * (table[1] ?? 0);
-  return gold;
+  return threes * (table[3] ?? 0) + twos * (table[2] ?? 0) + left * (table[1] ?? 0);
 }
 
-function compItemIds(comp: Comp): string[] {
-  return [...comp.carryItems, ...comp.tankItems];
+export function shopRounds(until: string): string[] {
+  const start = ROUNDS.findIndex((step) => step.id === "2-1");
+  const end = ROUNDS.findIndex((step) => step.id === until);
+  if (start < 0 || end < start) throw new Error(`bad span ${until}`);
+  return ROUNDS.slice(start, end + 1)
+    .filter((step) => step.kind !== "carousel")
+    .map((step) => step.id);
 }
 
-function goalItem(comp: Comp): string | null {
-  return compItemIds(comp).find((id) => ITEM_SIDE[id]) ?? null;
+export function guideFor(compId: string): GuideFinish {
+  const guide = GUIDE_FINISHES.find((row) => row.compId === compId);
+  if (!guide) throw new Error(`no guide finish for ${compId}`);
+  return guide;
 }
 
-function recipesFor(comp: Comp): [string, string][] {
-  const recipes: [string, string][] = [];
-  for (const id of compItemIds(comp)) {
-    const recipe = itemById.get(id)?.recipe;
-    if (recipe) recipes.push([recipe[0], recipe[1]]);
+const FAST8: Readonly<Record<string, ShopAction>> = {
+  "2-5": "level",
+  "3-2": "level",
+  "3-5": "level",
+  "4-1": "level",
+  "4-2": "reroll",
+};
+
+const ALUNE: Readonly<Record<string, ShopAction>> = {
+  "2-5": "level",
+  "3-2": "level",
+  "3-5": "level",
+  "4-2": "level",
+  "4-5": "reroll",
+  "4-6": "reroll",
+  "5-1": "level",
+};
+
+export function guideSeed(compId: string): RoundAction[] {
+  const guide = guideFor(compId);
+  const marks = compId === "da-18-alune" ? ALUNE : FAST8;
+  return shopRounds(guide.stage).map((stage) => ({ stage, action: marks[stage] ?? "save" }));
+}
+
+export function actionsCover(compId: string, actions: readonly RoundAction[]): boolean {
+  const rounds = shopRounds(guideFor(compId).stage);
+  if (actions.length !== rounds.length) return false;
+  return actions.every((row, index) => row.stage === rounds[index] && ACTIONS.includes(row.action));
+}
+
+function actionLabel(action: ShopAction): string {
+  if (action === "reroll") return "리롤";
+  if (action === "level") return "레벨";
+  return "50골드 이자";
+}
+
+export function summarizeActions(actions: readonly RoundAction[]): string {
+  const groups: { start: string; end: string; action: ShopAction }[] = [];
+  for (const row of actions) {
+    const last = groups[groups.length - 1];
+    if (last && last.action === row.action) last.end = row.stage;
+    else groups.push({ start: row.stage, end: row.stage, action: row.action });
   }
-  return recipes;
-}
-
-type ScoreKey = [number, number, number, number, string];
-
-function better(a: ScoreKey, b: ScoreKey): boolean {
-  for (let index = 0; index < 4; index += 1) {
-    if (a[index] !== b[index]) return a[index] > b[index];
-  }
-  return a[4] < b[4];
-}
-
-function sharedPool(comp: Comp, maxCost: number): string[] {
-  const traits = new Set(comp.units.flatMap((id) => champById.get(id)?.traits ?? []));
-  return CHAMPIONS.filter((unit) => unit.cost <= maxCost && unit.traits.some((trait) => traits.has(trait))).map((unit) => unit.id);
-}
-
-function replaceTemp(comp: Comp, ids: string[], incoming: string): string[] {
-  const temps = ids.filter((id) => !comp.units.includes(id));
-  if (!temps.length || ids.includes(incoming)) return ids;
-  let best = ids;
-  let bestScore = -1;
-  for (const temp of temps) {
-    const next = ids.map((id) => (id === temp ? incoming : id));
-    const score = fieldScore(next.map((id) => ({ championId: id, copies: 1 })), [], comp);
-    if (!boardIsStrong(score)) continue;
-    if (score.strength > bestScore) {
-      best = next;
-      bestScore = score.strength;
-    }
-  }
-  return best;
-}
-
-function grow(comp: Comp, chosen: string[], slots: number, maxCost: number): string[] {
-  const next = [...chosen];
-  while (next.length < slots) {
-    const score = fieldScore(next.map((id) => ({ championId: id, copies: 1 })), [], comp);
-    if (next.length >= 2 && boardIsStrong(score) && next.length >= chosen.length) break;
-    const pool = sharedPool(comp, maxCost).filter((id) => !next.includes(id));
-    let best: string | null = null;
-    let bestKey: ScoreKey | null = null;
-    for (const id of pool) {
-      const added = fieldScore([...next, id].map((unit) => ({ championId: unit, copies: 1 })), [], comp);
-      const sides = (added.damage > 0 ? 1 : 0) + (added.tank > 0 ? 1 : 0);
-      const key: ScoreKey = [sides, added.breakpoints, comp.units.includes(id) ? 1 : 0, -costOf(id), id];
-      if (!bestKey || better(key, bestKey)) {
-        best = id;
-        bestKey = key;
-      }
-    }
-    if (!best) break;
-    next.push(best);
-    const now = fieldScore(next.map((id) => ({ championId: id, copies: 1 })), [], comp);
-    if (boardIsStrong(now)) break;
-  }
-  return next;
-}
-
-function copiesFor(comp: Comp, id: string, stage: string): number {
-  if (!comp.units.includes(id) || costOf(id) > 1) return 1;
-  if (stage === "2-1") return 1;
-  return 3;
-}
-
-export function milestonesFor(comp: Comp): Milestone[] {
-  const ones = comp.units.filter((id) => costOf(id) === 1);
-  const opening = grow(comp, ones, 4, 1);
-  let mid = [...opening];
-  for (const id of comp.units.filter((unit) => costOf(unit) === 2)) {
-    if (mid.length >= 5 || mid.includes(id)) continue;
-    mid.push(id);
-  }
-  if (mid.length < 2) mid = grow(comp, mid, 4, 2);
-  let late = [...mid];
-  for (const id of comp.units.filter((unit) => costOf(unit) === 3)) {
-    if (late.includes(id)) continue;
-    if (late.length < 6) late.push(id);
-    else late = replaceTemp(comp, late, id);
-  }
-  const goal = goalItem(comp);
-  const boards = [
-    { stage: "2-1", title: "2-1 임시 보드", itemRule: "none" as const, ids: opening },
-    { stage: "3-2", title: "3-2 1코스트 2성", itemRule: "any" as const, ids: mid },
-    { stage: "4-2", title: "4-2 3코스트와 완성 아이템", itemRule: "comp" as const, ids: late },
-    { stage: FINAL_STAGE, title: "7-7 최종 덱", itemRule: "comp" as const, ids: [...comp.units] },
-  ];
-  return boards.map((board) => {
-    const units = board.ids.map((id) => ({
-      championId: id,
-      copies: copiesFor(comp, id, board.stage),
-      temporary: !comp.units.includes(id),
-    }));
-    const items = board.itemRule === "comp" && goal ? [goal] : [];
-    const score = fieldScore(units, items, comp);
-    if (!boardIsStrong(score)) throw new Error(`${comp.id} ${board.stage} is not a strong board`);
-    return { stage: board.stage, title: board.title, itemRule: board.itemRule, units, goalItemId: items[0] ?? null };
-  });
+  return groups
+    .map((group) => `${group.start === group.end ? group.start : `${group.start}~${group.end}`} ${actionLabel(group.action)}`)
+    .join(", ");
 }
 
 type SimState = {
@@ -270,11 +210,7 @@ type SimState = {
   completed: string[];
   winStreak: number;
   lossStreak: number;
-  freeRerolls: number;
-  epoch: { xp: number; rerolls: number } | null;
-  epochStage: number;
-  rolldown: boolean;
-  rolldownGiven: boolean;
+  kept: string[];
 };
 
 function freshState(): SimState {
@@ -289,11 +225,7 @@ function freshState(): SimState {
     completed: [],
     winStreak: 0,
     lossStreak: 0,
-    freeRerolls: 0,
-    epoch: null,
-    epochStage: 0,
-    rolldown: false,
-    rolldownGiven: false,
+    kept: [],
   };
 }
 
@@ -315,21 +247,6 @@ function levelUp(state: SimState) {
     if (need > 0) state.xp -= need;
     state.level += 1;
   }
-  if (state.level >= 8 && state.rolldown && !state.rolldownGiven) {
-    state.freeRerolls += 20;
-    state.rolldownGiven = true;
-  }
-}
-
-function applyPattern(encounter: string, tiers: AugmentTier[]): AugmentTier[] {
-  const next = [...tiers] as AugmentTier[];
-  if (encounter === "golden-gala") return ["Gold", "Gold", "Gold"];
-  if (encounter === "prismatic-party") return ["Prismatic", "Prismatic", "Prismatic"];
-  if (encounter === "golden-prelude") next[0] = "Gold";
-  if (encounter === "golden-finale") next[2] = "Gold";
-  if (encounter === "prismatic-opener") next[0] = "Prismatic";
-  if (encounter === "prismatic-finisher") next[2] = "Prismatic";
-  return next;
 }
 
 function randomOfCost(state: SimState, rng: () => number, cost: number): string | null {
@@ -339,17 +256,17 @@ function randomOfCost(state: SimState, rng: () => number, cost: number): string 
   return ids[index] ?? null;
 }
 
-function openEncounter(state: SimState, encounter: EncounterDef, rng: () => number) {
-  if (encounter.id === "cheaper") state.cheaper = true;
-  if (encounter.id === "two-cost") {
+function openEncounter(state: SimState, encounterId: string, rng: () => number) {
+  if (encounterId === "cheaper") state.cheaper = true;
+  if (encounterId === "two-cost") {
     const id = randomOfCost(state, rng, 2);
     if (id) gainUnit(state, id);
   }
-  if (encounter.id === "three-cost") {
+  if (encounterId === "three-cost") {
     const id = randomOfCost(state, rng, 3);
     if (id) gainUnit(state, id);
   }
-  if (encounter.id === "howling") {
+  if (encounterId === "howling") {
     for (let copy = 0; copy < 5; copy += 1) {
       const id = randomOfCost(state, rng, 1);
       if (id) gainUnit(state, id);
@@ -357,16 +274,19 @@ function openEncounter(state: SimState, encounter: EncounterDef, rng: () => numb
   }
 }
 
-function liquidateUnwanted(state: SimState, milestones: readonly Milestone[]) {
+function sellJunk(state: SimState, comp: Comp) {
   for (const id of Object.keys(state.owned)) {
-    const wanted = milestones.some((milestone) => milestone.units.some((unit) => unit.championId === id));
-    if (wanted) continue;
+    if (shares(comp, id)) continue;
     const copies = state.owned[id] ?? 0;
     state.gold += sellValue(costOf(id), copies);
     const key = poolKey(id);
     state.pool[key] = (state.pool[key] ?? 0) + copies;
     delete state.owned[id];
   }
+}
+
+function compItemIds(comp: Comp): string[] {
+  return [...comp.carryItems, ...comp.tankItems];
 }
 
 function craft(state: SimState, comp: Comp) {
@@ -390,6 +310,15 @@ function craft(state: SimState, comp: Comp) {
       break;
     }
   }
+}
+
+function recipesFor(comp: Comp): [string, string][] {
+  const recipes: [string, string][] = [];
+  for (const id of compItemIds(comp)) {
+    const recipe = itemById.get(id)?.recipe;
+    if (recipe) recipes.push([recipe[0], recipe[1]]);
+  }
+  return recipes;
 }
 
 function chooseComponent(bag: readonly string[], recipes: readonly [string, string][]): string {
@@ -417,26 +346,129 @@ function giveCarousel(state: SimState, comp: Comp, rng: () => number) {
   craft(state, comp);
 }
 
-function targetCopies(milestones: readonly Milestone[], phase: number, id: string): number {
-  const row = milestones[phase]?.units.find((unit) => unit.championId === id);
-  let target = row?.copies ?? 0;
-  if (costOf(id) >= 4) {
-    const final = milestones[milestones.length - 1]?.units.find((unit) => unit.championId === id);
-    if (final) target = Math.max(target, final.copies);
+type FieldUnit = { championId: string; copies: number };
+
+function bestHolder(units: readonly FieldUnit[], side: "damage" | "tank"): string | null {
+  let best: string | null = null;
+  let bestWeight = -1;
+  for (const unit of units) {
+    const sides = unitSides(unit.championId);
+    if (side === "damage" && !sides.damage) continue;
+    if (side === "tank" && !sides.tank) continue;
+    const weight = costOf(unit.championId) * starFactor(unit.copies);
+    if (weight > bestWeight) {
+      best = unit.championId;
+      bestWeight = weight;
+    }
   }
-  return target;
+  return best;
 }
 
-function missingIds(state: SimState, milestones: readonly Milestone[], phase: number): string[] {
-  const wanted = new Set<string>();
-  for (const unit of milestones[phase]?.units ?? []) {
-    if ((state.owned[unit.championId] ?? 0) < targetCopies(milestones, phase, unit.championId)) wanted.add(unit.championId);
+function equipItems(comp: Comp, units: readonly FieldUnit[], completed: readonly string[]): string[] {
+  const fielded = new Set(units.map((unit) => unit.championId));
+  const load = new Map<string, number>();
+  const placed: string[] = [];
+  const place = (itemId: string, holder: string | null) => {
+    if (!holder || !fielded.has(holder) || !completed.includes(itemId)) return;
+    if ((load.get(holder) ?? 0) >= 3) return;
+    load.set(holder, (load.get(holder) ?? 0) + 1);
+    placed.push(itemId);
+  };
+  const carryHolder = fielded.has(comp.carryId) ? comp.carryId : bestHolder(units, "damage");
+  for (const itemId of comp.carryItems) place(itemId, carryHolder);
+  const tankHolder = fielded.has(comp.tankId) ? comp.tankId : bestHolder(units, "tank");
+  for (const itemId of comp.tankItems) place(itemId, tankHolder);
+  return placed;
+}
+
+function betterKey(left: readonly number[], right: readonly number[]): boolean {
+  for (let index = 0; index < left.length; index += 1) {
+    if (left[index] !== right[index]) return (left[index] ?? 0) > (right[index] ?? 0);
   }
-  for (const unit of milestones[milestones.length - 1]?.units ?? []) {
-    if (costOf(unit.championId) < 4) continue;
-    if ((state.owned[unit.championId] ?? 0) < unit.copies) wanted.add(unit.championId);
+  return false;
+}
+
+function fieldBoard(state: SimState, comp: Comp): { units: FieldUnit[]; items: string[] } {
+  const slots = state.level;
+  const candidates = Object.keys(state.owned).filter((id) => (state.owned[id] ?? 0) > 0 && shares(comp, id));
+  const chosen: string[] = [];
+  if ((state.owned[comp.carryId] ?? 0) > 0 && candidates.includes(comp.carryId)) chosen.push(comp.carryId);
+  while (chosen.length < slots) {
+    let best: string | null = null;
+    let bestKey: number[] | null = null;
+    for (const id of candidates) {
+      if (chosen.includes(id)) continue;
+      const next = [...chosen, id];
+      const units = next.map((unit) => ({ championId: unit, copies: state.owned[unit] ?? 0 }));
+      const items = equipItems(comp, units, state.completed);
+      const score = fieldScore(units, items);
+      const key = [
+        score.damage > 0 && score.tank > 0 ? 1 : 0,
+        score.activeTraits.some((trait) => traitsOf(comp).has(trait)) ? 1 : 0,
+        score.breakpoints,
+        Math.round(score.strength * 10),
+        comp.units.includes(id) ? 1 : 0,
+        (state.owned[id] ?? 0) >= 3 ? 1 : 0,
+        state.kept.includes(id) ? 1 : 0,
+        -costOf(id),
+      ];
+      if (!best || !bestKey || betterKey(key, bestKey) || (key.every((value, index) => value === bestKey?.[index]) && id < best)) {
+        best = id;
+        bestKey = key;
+      }
+    }
+    if (!best) break;
+    chosen.push(best);
   }
-  return [...wanted];
+  const units = chosen.map((id) => ({ championId: id, copies: state.owned[id] ?? 0 }));
+  return { units, items: equipItems(comp, units, state.completed) };
+}
+
+function copyCap(comp: Comp, guide: GuideFinish, id: string): number {
+  if (id === comp.carryId) return guide.carryCopies;
+  return 3;
+}
+
+function completesTrait(comp: Comp, ownedIds: readonly string[], id: string): boolean {
+  if (ownedIds.includes(id)) return false;
+  const counts = new Map<string, number>();
+  for (const owned of ownedIds) {
+    for (const trait of champById.get(owned)?.traits ?? []) counts.set(trait, (counts.get(trait) ?? 0) + 1);
+  }
+  const traits = traitsOf(comp);
+  for (const trait of champById.get(id)?.traits ?? []) {
+    if (!traits.has(trait)) continue;
+    const have = counts.get(trait) ?? 0;
+    const def = traitById.get(trait);
+    if (def?.breakpoints.some((point) => have < point && have + 1 >= point)) return true;
+  }
+  return false;
+}
+
+function offerValue(
+  state: SimState,
+  comp: Comp,
+  guide: GuideFinish,
+  id: string,
+  action: ShopAction,
+  board: { full: boolean; strong: boolean; needDamage: boolean; needTank: boolean },
+): number {
+  if (!shares(comp, id)) return 0;
+  const have = state.owned[id] ?? 0;
+  if (have >= copyCap(comp, guide, id)) return 0;
+  const needCarry = id === comp.carryId && have < guide.carryCopies;
+  const needFinal = comp.units.includes(id) && have < 1;
+  if (board.strong && board.full && !needCarry && !(action !== "reroll" && needFinal)) return 0;
+  const sides = unitSides(id);
+  let value = 1;
+  if (needCarry) value += 500;
+  if (needFinal) value += 200;
+  if (!board.full && have < 1) value += 80;
+  if (completesTrait(comp, Object.keys(state.owned), id)) value += 70;
+  if (board.needDamage && sides.damage) value += 50;
+  if (board.needTank && sides.tank) value += 50;
+  if (have > 0) value += 30;
+  return value;
 }
 
 function rollShop(state: SimState, rng: () => number): string[] {
@@ -446,76 +478,82 @@ function rollShop(state: SimState, rng: () => number): string[] {
   for (let slot = 0; slot < SHOP_SLOTS_18; slot += 1) {
     const cost = pickWeighted(rng, odds) + 1;
     const id = randomOfCost(state, rng, cost);
-    if (id) slots.push(id);
+    if (!id) continue;
+    state.pool[id] = (state.pool[id] ?? 0) - 1;
+    slots.push(id);
   }
   return slots;
 }
 
-function buyFrom(state: SimState, slots: readonly string[], milestones: readonly Milestone[], phase: number) {
-  for (const id of slots) {
-    const need = targetCopies(milestones, phase, id);
-    if ((state.owned[id] ?? 0) >= need) continue;
-    const price = costOf(id);
+function buyShop(state: SimState, slots: readonly string[], comp: Comp, guide: GuideFinish, action: ShopAction) {
+  const field = fieldBoard(state, comp);
+  const score = fieldScore(field.units, field.items);
+  const board = {
+    full: field.units.length >= state.level,
+    strong: milestoneBoardOk(comp, field.units, field.items, state.level),
+    needDamage: score.damage <= 0,
+    needTank: score.tank <= 0,
+  };
+  const bought = slots.map(() => false);
+  const order = slots
+    .map((id, index) => ({ id, index, value: offerValue(state, comp, guide, id, action, board) }))
+    .sort((left, right) => right.value - left.value || left.index - right.index);
+  for (const row of order) {
+    if (bought[row.index]) continue;
+    const have = state.owned[row.id] ?? 0;
+    if (have >= copyCap(comp, guide, row.id)) continue;
+    const value = offerValue(state, comp, guide, row.id, action, board);
+    if (value <= 0) continue;
+    const price = costOf(row.id);
     if (state.gold < price) continue;
+    if (action === "save" && state.gold >= 50 && state.gold - price < 50) continue;
     state.gold -= price;
-    gainUnit(state, id);
+    state.owned[row.id] = have + 1;
+    bought[row.index] = true;
   }
+  slots.forEach((id, index) => {
+    if (!bought[index]) state.pool[id] = (state.pool[id] ?? 0) + 1;
+  });
 }
 
-function buyXp(state: SimState, wantLevel: number, floor: number) {
-  while (state.level < wantLevel && state.gold - XP_BUY_GOLD >= floor) {
+function buyOneLevel(state: SimState) {
+  const target = Math.min(10, state.level + 1);
+  let guard = 0;
+  while (state.level < target && state.gold >= XP_BUY_GOLD && guard < 30) {
+    guard += 1;
     state.gold -= XP_BUY_GOLD;
     state.xp += XP_BUY_AMOUNT;
     levelUp(state);
   }
 }
 
-function spendShop(state: SimState, rng: () => number, milestones: readonly Milestone[], phase: number, pressing: boolean, rush: boolean, roundsLeft: number) {
+function carryReady(state: SimState, comp: Comp, guide: GuideFinish): boolean {
+  const have = state.owned[comp.carryId] ?? 0;
+  const odds = SHOP_ODDS_18[state.level]?.[costOf(comp.carryId) - 1] ?? 0;
+  return have >= guide.carryCopies || odds <= 0;
+}
+
+function rerollRound(state: SimState, rng: () => number, comp: Comp, guide: GuideFinish) {
   let slots = rollShop(state, rng);
-  buyFrom(state, slots, milestones, phase);
-  const missingFive = (milestones[milestones.length - 1]?.units ?? []).some((unit) => costOf(unit.championId) === 5 && (state.owned[unit.championId] ?? 0) < unit.copies);
-  if (rush && missingFive && state.level < 9 && roundsLeft > 4) buyXp(state, 9, 0);
-  const hunt = rush && state.level >= 8 && (!missingFive || state.level >= 9 || roundsLeft <= 4);
+  buyShop(state, slots, comp, guide, "reroll");
   let guard = 0;
-  while (guard < 60 && missingIds(state, milestones, phase).length > 0) {
+  while (guard < 36) {
+    const field = fieldBoard(state, comp);
+    if (milestoneBoardOk(comp, field.units, field.items, state.level) && carryReady(state, comp, guide)) break;
+    if (state.gold < REROLL_GOLD) break;
     guard += 1;
-    if (state.freeRerolls > 0) state.freeRerolls -= 1;
-    else if ((pressing || hunt) && state.gold >= REROLL_GOLD) state.gold -= REROLL_GOLD;
-    else break;
+    state.gold -= REROLL_GOLD;
     slots = rollShop(state, rng);
-    buyFrom(state, slots, milestones, phase);
+    buyShop(state, slots, comp, guide, "reroll");
   }
 }
 
-function applyAugment(state: SimState, name: string) {
-  if (name === "Gain 21 Gold") state.gold += 21;
-  if (name === "Epoch") {
-    state.xp += 4;
-    state.freeRerolls += 2;
-    levelUp(state);
-    state.epoch = { xp: 4, rerolls: 2 };
-  }
-  if (name === "Epic Rolldown") {
-    state.rolldown = true;
-    levelUp(state);
-  }
-  if (name === "Seraphim's Staff" && !state.completed.includes("DA_ArchangelsStaff")) {
-    state.completed.push("DA_ArchangelsStaff");
-  }
-}
-
-function reached(state: SimState, milestone: Milestone, comp: Comp): boolean {
-  if (state.level < milestone.units.length) return false;
-  for (const unit of milestone.units) {
-    if ((state.owned[unit.championId] ?? 0) < unit.copies) return false;
-  }
-  if (milestone.itemRule === "any" && state.components.length + state.completed.length === 0) return false;
-  if (milestone.itemRule === "comp" && !compItemIds(comp).some((id) => state.completed.includes(id))) return false;
-  return true;
+function remember(state: SimState, comp: Comp) {
+  state.kept = fieldBoard(state, comp).units.map((unit) => unit.championId);
 }
 
 const POLICY =
-  "전투·증강 라운드의 승패는 각각 반반이다. 조우자는 파일 가중치로 뽑고, 기물을 주는 조우만 보드에 넣는다. 증강은 그 판의 등급이 같을 때만 적용한다. 2·3·4단계 돌림판에서 조합 아이템에 맞는 재료를 고른다. 필요한 기물은 보이면 산다. 3-2 다음부터 5코스트가 비어 있으면 9레벨까지 경험치를 사고, 그 뒤에 리롤한다.";
+  "라운드마다 리롤, 레벨, 50골드 이자 중 하나만 고른다. 레벨을 지날 때마다 조합 특성이 켜지고 피해와 수비가 모두 있는 보드면 통과다. 2성과 특성이 맞는 다른 구성도 통과한다. 2성은 비용의 2배, 3성은 3배이며 이 배수는 상점 확률이 아니다. 전투 승패는 반반이다. 조우 가중치, 상점, 이자, 경험치, 2·3·4단계 돌림판만 공개된 표를 쓴다. 특정 증강, 협곡야수 상점, 기물이 쓰는 칸 수, 체력은 넣지 않는다.";
 
 export type BuildPath = {
   compId: string;
@@ -528,14 +566,17 @@ export type BuildPath = {
   policy: string;
   trials: number;
   seed: number;
-  augments: { stage: string; tier: string; name: string; effect: string }[];
+  guide: { stage: string; level: number; url: string; readOn: string; text: string };
+  actions: RoundAction[];
   chainHits: number;
   milestones: {
     stage: string;
+    level: number;
     title: string;
-    itemRule: string;
-    goalItemId: string | null;
+    kind: "board" | "final";
+    note: string;
     units: { championId: string; copies: number; temporary: boolean }[];
+    itemIds: string[];
     strength: number;
     damage: number;
     tank: number;
@@ -547,105 +588,135 @@ export type BuildPath = {
   }[];
 };
 
-function runPath(comp: Comp, path: PathDef, milestones: readonly Milestone[], trials: number): BuildPath {
-  const seed = hashSeed(`${comp.id}:${path.id}`);
-  const hits = milestones.map(() => 0);
-  const priorHits = milestones.map(() => 0);
-  const hitsGivenPrior = milestones.map(() => 0);
+type Snap = { stage: string; level: number; units: FieldUnit[]; itemIds: string[] };
+
+type Play = {
+  chain: boolean;
+  levelOk: boolean[];
+  finalOk: boolean;
+  snaps: Map<number, Snap>;
+  deadline: Snap | null;
+};
+
+function boardLevels(guide: GuideFinish): number[] {
+  const levels: number[] = [];
+  for (let level = 4; level < guide.level; level += 1) levels.push(level);
+  return levels;
+}
+
+function playTrial(comp: Comp, guide: GuideFinish, actions: readonly RoundAction[], rng: () => number, record: boolean): Play {
+  const state = freshState();
+  const encounter = ENCOUNTERS[pickWeighted(rng, ENCOUNTERS.map((row) => row.weight))] ?? ENCOUNTERS[0];
+  if (!encounter) throw new Error("encounter table is empty");
+  openEncounter(state, encounter.id, rng);
+  sellJunk(state, comp);
+  const actionAt = new Map(actions.map((row) => [row.stage, row.action]));
+  const start = ROUNDS.findIndex((step) => step.id === "2-1");
+  const end = ROUNDS.findIndex((step) => step.id === guide.stage);
+  const levels = boardLevels(guide);
+  const seen = new Set<number>();
+  const lastOk = new Map<number, boolean>();
+  const snaps = new Map<number, Snap>();
+  let deadline: Snap | null = null;
+  for (let index = 0; index < ROUNDS.length; index += 1) {
+    const step = ROUNDS[index];
+    if (!step) break;
+    state.gold += baseGold(step.stage, step.round);
+    const levelAtStart = state.level;
+    state.xp += XP_PER_ROUND;
+    levelUp(state);
+    const leveledNaturally = state.level > levelAtStart;
+    sellJunk(state, comp);
+    if (step.kind === "carousel" && step.stage >= 2 && step.stage <= 4) giveCarousel(state, comp, rng);
+    else if (step.kind !== "carousel") {
+      const action = actionAt.get(step.id) ?? "save";
+      if (action === "level") {
+        if (!leveledNaturally) buyOneLevel(state);
+        buyShop(state, rollShop(state, rng), comp, guide, "level");
+      } else if (action === "reroll") rerollRound(state, rng, comp, guide);
+      else buyShop(state, rollShop(state, rng), comp, guide, "save");
+      remember(state, comp);
+    }
+    if (step.kind === "combat" || step.kind === "augment") {
+      const win = rng() < 0.5;
+      if (win) {
+        state.winStreak += 1;
+        state.lossStreak = 0;
+      } else {
+        state.lossStreak += 1;
+        state.winStreak = 0;
+      }
+      state.gold += (win ? WIN_GOLD : 0) + streakGold(win ? state.winStreak : state.lossStreak);
+    }
+    state.gold += interestGold(state.gold);
+    if (index >= start && index <= end) {
+      const field = fieldBoard(state, comp);
+      const ok = milestoneBoardOk(comp, field.units, field.items, state.level);
+      if (state.level >= 4 && state.level < guide.level) {
+        seen.add(state.level);
+        lastOk.set(state.level, ok);
+        if (record) snaps.set(state.level, { stage: step.id, level: state.level, units: field.units, itemIds: field.items });
+      }
+      if (index === end) {
+        const carry = state.owned[comp.carryId] ?? 0;
+        const onBoard = field.units.some((unit) => unit.championId === comp.carryId);
+        const finalOk = state.level >= guide.level && state.gold >= guide.minGold && carry >= guide.carryCopies && onBoard && ok;
+        if (record) deadline = { stage: step.id, level: state.level, units: field.units, itemIds: field.items };
+        const levelOk = levels.map((level) => seen.has(level) && lastOk.get(level) === true);
+        return { chain: levelOk.every(Boolean) && finalOk, levelOk, finalOk, snaps, deadline };
+      }
+    }
+  }
+  throw new Error(`${comp.id} missed ${guide.stage}`);
+}
+
+function scored(units: readonly FieldUnit[], itemIds: readonly string[]) {
+  return fieldScore(units, itemIds);
+}
+
+export function runPath(comp: Comp, actions: readonly RoundAction[], trials = TRIALS): BuildPath {
+  const guide = guideFor(comp.id);
+  if (!actionsCover(comp.id, actions)) throw new Error(`${comp.id} actions do not cover ${guide.stage}`);
+  const levels = boardLevels(guide);
+  const count = levels.length + 1;
+  const hits = Array.from({ length: count }, () => 0);
+  const priorHits = Array.from({ length: count }, () => 0);
+  const hitsGivenPrior = Array.from({ length: count }, () => 0);
   let chainHits = 0;
+  let example: Play | null = null;
+  const seed = hashSeed(comp.id);
   for (let trial = 0; trial < trials; trial += 1) {
     const rng = mulberry32(seed + trial * 997);
-    const state = freshState();
-    const encounter = ENCOUNTERS[pickWeighted(rng, ENCOUNTERS.map((row) => row.weight))] ?? ENCOUNTERS[0];
-    if (!encounter) throw new Error("encounter table is empty");
-    openEncounter(state, encounter, rng);
-    liquidateUnwanted(state, milestones);
-    const pattern = applyPattern(
-      encounter.id,
-      (AUGMENT_PATTERNS[pickWeighted(rng, AUGMENT_PATTERNS.map((row) => row.weight))] ?? AUGMENT_PATTERNS[0]).tiers.slice() as AugmentTier[],
-    );
-    let augmentSlot = 0;
-    let phase = 0;
-    const got = milestones.map(() => false);
-    for (const step of ROUNDS) {
-      if (state.epoch && step.round === 1 && step.stage > state.epochStage) {
-        state.xp += state.epoch.xp;
-        state.freeRerolls += state.epoch.rerolls;
-        levelUp(state);
-      }
-      state.gold += baseGold(step.stage, step.round);
-      state.xp += XP_PER_ROUND;
-      levelUp(state);
-      const deadlineIndex = ROUNDS.findIndex((round) => round.id === milestones[phase]?.stage);
-      const roundIndex = ROUNDS.indexOf(step);
-      const pressing = deadlineIndex >= 0 && roundIndex >= deadlineIndex - 1 && roundIndex <= deadlineIndex;
-      const finalPush = phase === milestones.length - 1;
-      const rush = finalPush || step.stage > 3 || (step.stage === 3 && step.round >= 3);
-      if (step.kind === "augment") {
-        const planned = path.augments.find((augment) => augment.stage === step.id);
-        if (planned && pattern[augmentSlot] === planned.tier) applyAugment(state, planned.name);
-        augmentSlot += 1;
-        craft(state, comp);
-      }
-      if (step.kind === "carousel" && step.stage >= 2 && step.stage <= 4) giveCarousel(state, comp, rng);
-      else if (step.kind !== "carousel") {
-        const roundsLeft = deadlineIndex - roundIndex;
-        spendShop(state, rng, milestones, phase, pressing, rush, roundsLeft);
-      }
-      if (step.kind === "combat" || step.kind === "augment") {
-        const win = rng() < 0.5;
-        if (win) {
-          state.winStreak += 1;
-          state.lossStreak = 0;
-        } else {
-          state.lossStreak += 1;
-          state.winStreak = 0;
-        }
-        state.gold += (win ? WIN_GOLD : 0) + streakGold(win ? state.winStreak : state.lossStreak);
-      }
-      state.gold += interestGold(state.gold);
-      if (step.id === milestones[phase]?.stage) {
-        const milestone = milestones[phase];
-        if (milestone) {
-          got[phase] = reached(state, milestone, comp);
-        }
-        if (phase < milestones.length - 1) {
-          phase += 1;
-          liquidateUnwanted(state, milestones.slice(phase));
-        }
-      }
-    }
+    const played = playTrial(comp, guide, actions, rng, example === null);
+    if (played.chain) chainHits += 1;
+    if (played.chain && !example) example = played;
     let prior = true;
-    for (let index = 0; index < milestones.length; index += 1) {
+    for (let index = 0; index < levels.length; index += 1) {
+      const got = played.levelOk[index] === true;
       if (prior) priorHits[index] = (priorHits[index] ?? 0) + 1;
-      if (got[index]) hits[index] = (hits[index] ?? 0) + 1;
-      if (prior && got[index]) hitsGivenPrior[index] = (hitsGivenPrior[index] ?? 0) + 1;
-      if (!got[index]) prior = false;
+      if (got) hits[index] = (hits[index] ?? 0) + 1;
+      if (prior && got) hitsGivenPrior[index] = (hitsGivenPrior[index] ?? 0) + 1;
+      if (!got) prior = false;
     }
-    if (got.every(Boolean)) chainHits += 1;
+    const finalIndex = levels.length;
+    if (prior) priorHits[finalIndex] = (priorHits[finalIndex] ?? 0) + 1;
+    if (played.finalOk) hits[finalIndex] = (hits[finalIndex] ?? 0) + 1;
+    if (prior && played.finalOk) hitsGivenPrior[finalIndex] = (hitsGivenPrior[finalIndex] ?? 0) + 1;
   }
-  return {
-    compId: comp.id,
-    compName: comp.name,
-    avgPlace: comp.avgPlace,
-    games: comp.games,
-    pathId: path.id,
-    label: path.label,
-    summary: path.summary,
-    policy: POLICY,
-    trials,
-    seed,
-    augments: path.augments.map((augment) => ({ ...augment })),
-    chainHits,
-    milestones: milestones.map((milestone, index) => {
-      const items = milestone.goalItemId ? [milestone.goalItemId] : [];
-      const score = fieldScore(milestone.units, items, comp);
+  const milestones = [
+    ...levels.map((level, index) => {
+      const snap = example?.snaps.get(level);
+      const units = snap?.units ?? [];
+      const itemIds = snap?.itemIds ?? [];
+      const score = scored(units, itemIds);
       return {
-        stage: milestone.stage,
-        title: milestone.title,
-        itemRule: milestone.itemRule,
-        goalItemId: milestone.goalItemId,
-        units: milestone.units.map((unit) => ({ ...unit })),
+        stage: snap?.stage ?? "",
+        level,
+        title: `레벨 ${level} 강한 보드`,
+        kind: "board" as const,
+        note: "조합 특성이 켜지고 피해와 수비가 있으면 통과한다. 아래는 그 보드 중 하나이다.",
+        units: units.map((unit) => ({ ...unit, temporary: !comp.units.includes(unit.championId) })),
+        itemIds: [...itemIds],
         strength: score.strength,
         damage: score.damage,
         tank: score.tank,
@@ -656,7 +727,57 @@ function runPath(comp: Comp, path: PathDef, milestones: readonly Milestone[], tr
         hitsGivenPrior: hitsGivenPrior[index] ?? 0,
       };
     }),
+    (() => {
+      const units = example?.deadline?.units ?? [];
+      const itemIds = example?.deadline?.itemIds ?? [];
+      const score = scored(units, itemIds);
+      return {
+        stage: guide.stage,
+        level: guide.level,
+        title: `${guide.stage} 최종 덱`,
+        kind: "final" as const,
+        note: guide.text,
+        units: units.map((unit) => ({ ...unit, temporary: !comp.units.includes(unit.championId) })),
+        itemIds: [...itemIds],
+        strength: score.strength,
+        damage: score.damage,
+        tank: score.tank,
+        ratio: score.ratio,
+        breakpoints: score.breakpoints,
+        hits: hits[levels.length] ?? 0,
+        priorHits: priorHits[levels.length] ?? 0,
+        hitsGivenPrior: hitsGivenPrior[levels.length] ?? 0,
+      };
+    })(),
+  ];
+  return {
+    compId: comp.id,
+    compName: comp.name,
+    avgPlace: comp.avgPlace,
+    games: comp.games,
+    pathId: "best",
+    label: "최고 확률",
+    summary: summarizeActions(actions),
+    policy: POLICY,
+    trials,
+    seed,
+    guide: { stage: guide.stage, level: guide.level, url: guide.url, readOn: GUIDE_READ.readOn, text: guide.text },
+    actions: actions.map((row) => ({ ...row })),
+    chainHits,
+    milestones,
   };
+}
+
+export function countChain(comp: Comp, actions: readonly RoundAction[], trials: number): number {
+  const guide = guideFor(comp.id);
+  if (!actionsCover(comp.id, actions)) throw new Error(`${comp.id} actions do not cover ${guide.stage}`);
+  const seed = hashSeed(comp.id);
+  let hits = 0;
+  for (let trial = 0; trial < trials; trial += 1) {
+    const rng = mulberry32(seed + trial * 997);
+    if (playTrial(comp, guide, actions, rng, false).chain) hits += 1;
+  }
+  return hits;
 }
 
 export function topSampledComps(): Comp[] {
@@ -673,13 +794,17 @@ export function pathSignature(paths: readonly BuildPath[]) {
     trials: path.trials,
     seed: path.seed,
     chainHits: path.chainHits,
+    actions: path.actions.map((row) => `${row.stage}:${row.action}`).join(","),
     milestones: path.milestones.map((step) => ({
       stage: step.stage,
+      level: step.level,
+      kind: step.kind,
       hits: step.hits,
       priorHits: step.priorHits,
       hitsGivenPrior: step.hitsGivenPrior,
       strength: Math.round(step.strength * 1000),
       units: step.units.map((unit) => `${unit.championId}:${unit.copies}`).join(","),
+      items: step.itemIds.join(","),
     })),
   }));
 }
@@ -688,15 +813,9 @@ export function simulateBuildups(trials = TRIALS): BuildPath[] {
   if (!poolCountsMatch()) throw new Error("pool champion counts do not match the published table");
   const results: BuildPath[] = [];
   for (const comp of topSampledComps()) {
-    const milestones = milestonesFor(comp);
-    let previous = 0;
-    for (const milestone of milestones) {
-      const items = milestone.goalItemId ? [milestone.goalItemId] : [];
-      const score = fieldScore(milestone.units, items, comp);
-      if (score.strength + 1e-9 < previous) throw new Error(`${comp.id} ${milestone.stage} strength fell`);
-      previous = score.strength;
-    }
-    for (const path of PATHS) results.push(runPath(comp, path, milestones, trials));
+    const actions = BEST_ACTIONS[comp.id];
+    if (!actions) throw new Error(`no stored actions for ${comp.id}`);
+    results.push(runPath(comp, actions, trials));
   }
   return results;
 }

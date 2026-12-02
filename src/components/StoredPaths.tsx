@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from "react";
-import { ODDS_READ, ODDS_SOURCES, OMITTED } from "../data/published.ts";
+import { GUIDE_READ, ODDS_READ, ODDS_SOURCES, OMITTED } from "../data/published.ts";
 import { STORED_PATHS } from "../data/storedPaths.ts";
 import { champion, guideId, itemOf, subscribeGuide } from "../data/guide.ts";
 import { Pips } from "./Pips.tsx";
@@ -26,8 +26,9 @@ export function StoredPaths() {
     <section className="panel stored" aria-label="저장된 빌드업">
       <h2>저장된 빌드업</h2>
       <p>
-        200게임 이상인 세트 18 보드 중 평균 등수가 가장 좋은 조합입니다. 중간 보드를 미리 정해 두고, 그 보드를 목표로 상점을 {STORED_PATHS[0]?.trials ?? 0}판 굴린 도달
-        비율입니다. 지금 올려 둔 기물에서 최종 덱을 다시 찾지 않습니다.
+        200게임 이상인 세트 18 보드 중 평균 등수가 가장 좋은 조합입니다. 가이드를 읽은 날은 {GUIDE_READ.readOn} ({GUIDE_READ.zone})이고, 그 단계까지{" "}
+        {STORED_PATHS[0]?.trials ?? 0}판을 굴린 도달 비율입니다. 레벨마다 미리 정한 보드 하나가 아니라, 특성이 켜지고 피해와 수비가 있는 강한 보드면 통과입니다. 지금 올려 둔
+        기물에서 최종 덱을 다시 찾지 않습니다.
       </p>
       <p className="muted">{policy}</p>
       {compIds.map((compId) => {
@@ -43,6 +44,11 @@ export function StoredPaths() {
                 <small>{head.games}게임</small>
               </p>
             </div>
+            <p>
+              <a href={head.guide.url} target="_blank" rel="noreferrer">
+                {head.guide.text}
+              </a>
+            </p>
             {paths.map((path) => (
               <div key={path.pathId} className="stored-path">
                 <h4>
@@ -52,17 +58,11 @@ export function StoredPaths() {
                   </small>
                 </h4>
                 <p>{path.summary}</p>
-                <ul className="stored-augments">
-                  {path.augments.map((augment) => (
-                    <li key={augment.stage}>
-                      {augment.stage} {augment.name} · {augment.effect}
-                    </li>
-                  ))}
-                </ul>
                 <ol className="route">
                   {path.milestones.map((step) => (
                     <li key={step.stage}>
                       <div className="route-stage">{step.title}</div>
+                      <p className="muted">{step.note}</p>
                       <p className="stored-odds">
                         {percent(step.hits, path.trials)}
                         <small>
@@ -95,7 +95,11 @@ export function StoredPaths() {
                           );
                         })}
                       </div>
-                      {step.goalItemId ? <ItemLine id={step.goalItemId} /> : <p className="muted">{itemText(step.itemRule)}</p>}
+                      {step.itemIds.length > 0 ? (
+                        step.itemIds.map((id) => <ItemLine key={id} id={id} />)
+                      ) : (
+                        <p className="muted">이 예시에 올라간 완성 아이템 없음</p>
+                      )}
                     </li>
                   ))}
                 </ol>
@@ -135,12 +139,6 @@ function costColor(cost: number): string {
   if (cost === 3) return "#3d8bfd";
   if (cost === 4) return "#c15cff";
   return "#f0b429";
-}
-
-function itemText(rule: string): string {
-  if (rule === "any") return "재료나 완성 아이템이 하나 붙어 있어야 한다";
-  if (rule === "comp") return "캐리·탱커 완성 아이템이 하나 있어야 한다";
-  return "아이템 조건 없음";
 }
 
 function ItemLine({ id }: { id: string }) {
