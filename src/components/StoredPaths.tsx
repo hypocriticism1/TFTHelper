@@ -1,6 +1,8 @@
 import { useSyncExternalStore } from "react";
 import { GUIDE_READ, ODDS_READ, ODDS_SOURCES, OMITTED } from "../data/published.ts";
 import { STORED_PATHS } from "../data/storedPaths.ts";
+import { STORED_PATHS_19 } from "../data/storedPaths19.ts";
+import type { BuildPath } from "../search/buildupSim.ts";
 import { champion, guideId, itemOf, subscribeGuide } from "../data/guide.ts";
 import { Pips } from "./Pips.tsx";
 import { Portrait } from "./Portrait.tsx";
@@ -18,22 +20,26 @@ function starsOf(copies: number): 1 | 2 | 3 {
 
 export function StoredPaths() {
   const seasonId = useSyncExternalStore(subscribeGuide, guideId, guideId);
-  if (seasonId !== "18") return null;
-  const policy = STORED_PATHS[0]?.policy ?? "";
-  const compIds = [...new Set(STORED_PATHS.map((path) => path.compId))];
+  const paths: readonly BuildPath[] | null = seasonId === "18" ? STORED_PATHS : seasonId === "19" ? STORED_PATHS_19 : null;
+  if (!paths) return null;
+  const policy = paths[0]?.policy ?? "";
+  const compIds = [...new Set(paths.map((path) => path.compId))];
+  const readOn = seasonId === "19" ? (paths[0]?.guide.readOn ?? GUIDE_READ.readOn) : GUIDE_READ.readOn;
 
   return (
     <section className="panel stored" aria-label="저장된 빌드업">
       <h2>저장된 빌드업</h2>
       <p>
-        200게임 이상인 세트 18 보드 중 평균 등수가 가장 좋은 조합입니다. 가이드를 읽은 날은 {GUIDE_READ.readOn} ({GUIDE_READ.zone})이고, 그 단계까지{" "}
-        {STORED_PATHS[0]?.trials ?? 0}판을 굴린 도달 비율입니다. 레벨마다 미리 정한 보드 하나가 아니라, 특성이 켜지고 피해와 수비가 있는 강한 보드면 통과입니다. 지금 올려 둔
-        기물에서 최종 덱을 다시 찾지 않습니다.
+        {seasonId === "19"
+          ? "세트 19에서 마무리 단계가 공개된 보드입니다. 게임 수와 평균 등수는 그 8인 보드의 표이고, "
+          : "200게임 이상인 세트 18 보드 중 평균 등수가 가장 좋은 조합입니다. "}
+        가이드를 읽은 날은 {readOn} ({GUIDE_READ.zone})이고, 그 단계까지 {paths[0]?.trials ?? 0}판을 굴린 도달 비율입니다. 레벨마다 미리 정한 보드
+        하나가 아니라, 특성이 켜지고 피해와 수비가 있는 강한 보드면 통과입니다. 지금 올려 둔 기물에서 최종 덱을 다시 찾지 않습니다.
       </p>
       <p className="muted">{policy}</p>
       {compIds.map((compId) => {
-        const paths = STORED_PATHS.filter((path) => path.compId === compId);
-        const head = paths[0];
+        const pathsForComp = paths.filter((path) => path.compId === compId);
+        const head = pathsForComp[0];
         if (!head) return null;
         return (
           <article key={compId} className="stored-comp">
@@ -49,7 +55,7 @@ export function StoredPaths() {
                 {head.guide.text}
               </a>
             </p>
-            {paths.map((path) => (
+            {pathsForComp.map((path) => (
               <div key={path.pathId} className="stored-path">
                 <h4>
                   {path.label} · 최종까지 {percent(path.chainHits, path.trials)}

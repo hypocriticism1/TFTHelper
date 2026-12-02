@@ -253,6 +253,8 @@ export type GuideFinish = {
   minGold: number;
   url: string;
   text: string;
+  /** When the guide page was read. Set 18 paths use GUIDE_READ. */
+  readOn?: string;
 };
 
 export const GUIDE_FINISHES: readonly GuideFinish[] = [

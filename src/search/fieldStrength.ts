@@ -21,8 +21,27 @@ export type FieldScore = {
   activeTraits: readonly string[];
 };
 
-const byId = new Map(CHAMPIONS.map((unit) => [unit.id, unit]));
-const traitById = new Map(TRAITS.map((trait) => [trait.id, trait]));
+let byId = new Map<string, { id: string; cost: number; traits: readonly string[] }>(CHAMPIONS.map((unit) => [unit.id, unit]));
+let traitById = new Map<string, { id: string; breakpoints: readonly number[] }>(TRAITS.map((trait) => [trait.id, trait]));
+let traitSides: Readonly<Record<string, "damage" | "tank">> = TRAIT_SIDE;
+let itemSides: Readonly<Record<string, "damage" | "tank">> = ITEM_SIDE;
+
+/** Point the board check at one set. The default is the Set 18 catalog. */
+export function bindField(next: {
+  champions: readonly { id: string; cost: number; traits: readonly string[] }[];
+  traits: readonly { id: string; breakpoints: readonly number[] }[];
+  traitSide: Readonly<Record<string, "damage" | "tank">>;
+  itemSide: Readonly<Record<string, "damage" | "tank">>;
+}) {
+  byId = new Map(next.champions.map((unit) => [unit.id, unit]));
+  traitById = new Map(next.traits.map((trait) => [trait.id, trait]));
+  traitSides = next.traitSide;
+  itemSides = next.itemSide;
+}
+
+export function resetField() {
+  bindField({ champions: CHAMPIONS, traits: TRAITS, traitSide: TRAIT_SIDE, itemSide: ITEM_SIDE });
+}
 
 export function starFactor(copies: number): number {
   if (copies >= 9) return 3;
@@ -39,7 +58,7 @@ export function fieldScore(units: readonly { championId: string; copies: number 
     if (!champ || unit.copies <= 0) continue;
     for (const trait of champ.traits) counts.set(trait, (counts.get(trait) ?? 0) + 1);
     const sides = new Set(
-      champ.traits.map((trait) => TRAIT_SIDE[trait]).filter((side): side is "damage" | "tank" => side === "damage" || side === "tank"),
+      champ.traits.map((trait) => traitSides[trait]).filter((side): side is "damage" | "tank" => side === "damage" || side === "tank"),
     );
     if (sides.size === 0) continue;
     const weight = champ.cost * starFactor(unit.copies);
@@ -48,7 +67,7 @@ export function fieldScore(units: readonly { championId: string; copies: number 
     if (sides.has("tank")) tank += share;
   }
   for (const id of itemIds) {
-    const side = ITEM_SIDE[id];
+    const side = itemSides[id];
     if (side === "damage") damage += 1;
     else if (side === "tank") tank += 1;
   }

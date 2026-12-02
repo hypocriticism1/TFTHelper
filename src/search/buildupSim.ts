@@ -27,7 +27,7 @@ import {
 } from "../data/published.ts";
 import { TRAIT_SIDE } from "../data/snapshot.ts";
 import type { Comp } from "../data/types.ts";
-import { fieldScore, milestoneBoardOk, starFactor } from "./fieldStrength.ts";
+import { bindField, fieldScore, milestoneBoardOk, resetField, starFactor } from "./fieldStrength.ts";
 
 export const TRIALS = 400;
 
@@ -38,11 +38,33 @@ export type RoundAction = { stage: string; action: ShopAction };
 const ROUNDS = roundList();
 const ACTIONS: readonly ShopAction[] = ["reroll", "level", "save"];
 
-const champById = new Map(CHAMPIONS.map((unit) => [unit.id, unit]));
-const traitById = new Map(TRAITS.map((trait) => [trait.id, trait]));
-const itemById = new Map(ITEMS.map((item) => [item.id, item]));
-const COMPONENTS = ITEMS.filter((item) => item.kind === "component").map((item) => item.id).sort();
-const compTraits = new Map<string, Set<string>>();
+type SimChampion = { id: string; cost: number; traits: readonly string[] };
+type SimTrait = { id: string; breakpoints: readonly number[] };
+type SimItem = { id: string; kind: string; recipe?: readonly [string, string] };
+
+export type SimRoster = {
+  champions: readonly SimChampion[];
+  traits: readonly SimTrait[];
+  items: readonly SimItem[];
+  traitSide: Readonly<Record<string, "damage" | "tank">>;
+  itemSide: Readonly<Record<string, "damage" | "tank">>;
+  /** Units that roll in the shop. Unlock-only units stay out when this list leaves them out. */
+  poolChampions: readonly SimChampion[];
+  comps: readonly Comp[];
+  guides: readonly GuideFinish[];
+  actions: Readonly<Record<string, readonly RoundAction[]>>;
+  poolKey: (id: string) => string;
+  marks: (compId: string) => Readonly<Record<string, ShopAction>>;
+};
+
+let champById = new Map<string, SimChampion>(CHAMPIONS.map((unit) => [unit.id, unit]));
+let traitById = new Map<string, SimTrait>(TRAITS.map((trait) => [trait.id, trait]));
+let itemById = new Map<string, SimItem>(ITEMS.map((item) => [item.id, item]));
+let COMPONENTS = ITEMS.filter((item) => item.kind === "component" && !item.id.includes("Spatula") && !item.id.includes("FryingPan")).map((item) => item.id).sort();
+let compTraits = new Map<string, Set<string>>();
+let poolIdsByCost: Record<number, string[]> = { 1: [], 2: [], 3: [], 4: [], 5: [] };
+let initialPool: Record<string, number> = {};
+let activeRoster: SimRoster | null = null;
 
 function traitsOf(comp: Comp): Set<string> {
   const cached = compTraits.get(comp.id);
@@ -53,7 +75,7 @@ function traitsOf(comp: Comp): Set<string> {
 }
 
 function poolKey(id: string): string {
-  return id.includes("Lux") ? "DA_Lux18_Base" : id;
+  return activeRoster?.poolKey(id) ?? (id.includes("Lux") ? "DA_Lux18_Base" : id);
 }
 
 function costOf(id: string): number {
@@ -70,18 +92,18 @@ function unitSides(id: string): { damage: boolean; tank: boolean } {
   let damage = false;
   let tank = false;
   for (const trait of champById.get(id)?.traits ?? []) {
-    const side = TRAIT_SIDE[trait];
+    const side = (activeRoster?.traitSide ?? TRAIT_SIDE)[trait];
     if (side === "damage") damage = true;
     if (side === "tank") tank = true;
   }
   return { damage, tank };
 }
 
-const poolIdsByCost: Record<number, string[]> = { 1: [], 2: [], 3: [], 4: [], 5: [] };
-const initialPool: Record<string, number> = {};
-{
+function fillPool(units: readonly SimChampion[]) {
+  poolIdsByCost = { 1: [], 2: [], 3: [], 4: [], 5: [] };
+  initialPool = {};
   const seen = new Set<string>();
-  for (const unit of CHAMPIONS) {
+  for (const unit of units) {
     const key = poolKey(unit.id);
     if (seen.has(key)) continue;
     seen.add(key);
@@ -91,7 +113,41 @@ const initialPool: Record<string, number> = {};
   for (const cost of [1, 2, 3, 4, 5]) poolIdsByCost[cost]?.sort();
 }
 
+function applyRoster(roster: SimRoster | null) {
+  activeRoster = roster;
+  compTraits = new Map();
+  const champions = roster?.champions ?? CHAMPIONS;
+  const traits = roster?.traits ?? TRAITS;
+  const items = roster?.items ?? ITEMS;
+  champById = new Map(champions.map((unit) => [unit.id, unit]));
+  traitById = new Map(traits.map((trait) => [trait.id, trait]));
+  itemById = new Map(items.map((item) => [item.id, item]));
+  COMPONENTS = items
+    .filter((item) => item.kind === "component" && !item.id.includes("Spatula") && !item.id.includes("FryingPan"))
+    .map((item) => item.id)
+    .sort();
+  fillPool(roster?.poolChampions ?? CHAMPIONS);
+  if (roster) {
+    bindField({ champions, traits, traitSide: roster.traitSide, itemSide: roster.itemSide });
+  } else {
+    resetField();
+  }
+}
+
+applyRoster(null);
+
+/** Run `fn` against one set, then put the Set 18 roster back. */
+export function withRoster<T>(roster: SimRoster, fn: () => T): T {
+  applyRoster(roster);
+  try {
+    return fn();
+  } finally {
+    applyRoster(null);
+  }
+}
+
 export function poolCountsMatch(): boolean {
+  if (activeRoster) return [1, 2, 3, 4, 5].every((cost) => (poolIdsByCost[cost]?.length ?? 0) > 0);
   return [1, 2, 3, 4, 5].every((cost) => poolIdsByCost[cost]?.length === POOL_CHAMPIONS_18[cost]);
 }
 
@@ -146,7 +202,8 @@ export function shopRounds(until: string): string[] {
 }
 
 export function guideFor(compId: string): GuideFinish {
-  const guide = GUIDE_FINISHES.find((row) => row.compId === compId);
+  const guides = activeRoster?.guides ?? GUIDE_FINISHES;
+  const guide = guides.find((row) => row.compId === compId);
   if (!guide) throw new Error(`no guide finish for ${compId}`);
   return guide;
 }
@@ -171,7 +228,7 @@ const ALUNE: Readonly<Record<string, ShopAction>> = {
 
 export function guideSeed(compId: string): RoundAction[] {
   const guide = guideFor(compId);
-  const marks = compId === "da-18-alune" ? ALUNE : FAST8;
+  const marks = activeRoster?.marks(compId) ?? (compId === "da-18-alune" ? ALUNE : FAST8);
   return shopRounds(guide.stage).map((stage) => ({ stage, action: marks[stage] ?? "save" }));
 }
 
@@ -761,7 +818,7 @@ export function runPath(comp: Comp, actions: readonly RoundAction[], trials = TR
     policy: POLICY,
     trials,
     seed,
-    guide: { stage: guide.stage, level: guide.level, url: guide.url, readOn: GUIDE_READ.readOn, text: guide.text },
+    guide: { stage: guide.stage, level: guide.level, url: guide.url, readOn: guide.readOn ?? GUIDE_READ.readOn, text: guide.text },
     actions: actions.map((row) => ({ ...row })),
     chainHits,
     milestones,
@@ -781,7 +838,9 @@ export function countChain(comp: Comp, actions: readonly RoundAction[], trials: 
 }
 
 export function topSampledComps(): Comp[] {
-  return COMPS.filter((comp) => comp.games >= 200)
+  const comps = activeRoster?.comps ?? COMPS;
+  return comps
+    .filter((comp) => comp.games >= 200)
     .slice()
     .sort((a, b) => a.avgPlace - b.avgPlace || b.games - a.games || a.id.localeCompare(b.id))
     .slice(0, 3);
@@ -813,7 +872,7 @@ export function simulateBuildups(trials = TRIALS): BuildPath[] {
   if (!poolCountsMatch()) throw new Error("pool champion counts do not match the published table");
   const results: BuildPath[] = [];
   for (const comp of topSampledComps()) {
-    const actions = BEST_ACTIONS[comp.id];
+    const actions = (activeRoster?.actions ?? BEST_ACTIONS)[comp.id];
     if (!actions) throw new Error(`no stored actions for ${comp.id}`);
     results.push(runPath(comp, actions, trials));
   }

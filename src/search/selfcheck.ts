@@ -1,7 +1,7 @@
 import { champion } from "../data/catalog.ts";
 import { COMPS, META_SOURCE } from "../data/comps.ts";
 import { EMBLEM_SOURCE, EMBLEMS, emblemGapLine } from "../data/emblems.ts";
-import { champions, currentGuide, emblemHolderOnBoard, selectGuide, seasons } from "../data/guide.ts";
+import { champion as seasonUnit, champions, currentGuide, emblemHolderOnBoard, selectGuide, seasons } from "../data/guide.ts";
 import "../data/seasons/index.ts";
 import { EMBLEM_HOLDER_SOURCE, emblemHolder } from "../data/emblemHolders.ts";
 import { HOLDERS, UNIT_ITEMS } from "../data/snapshot.ts";
@@ -573,7 +573,7 @@ assert(currentGuide().id === "18", "set 18 stays the default after the season ch
 const { OMITTED, GUIDE_FINISHES, GUIDE_READ } = await import("../data/published.ts");
 const { STORED_PATHS } = await import("../data/storedPaths.ts");
 const { fieldScore, milestoneBoardOk } = await import("./fieldStrength.ts");
-const { actionsCover, pathSignature, poolCountsMatch, publishedTablesHold, simulateBuildups, topSampledComps } = await import("./buildupSim.ts");
+const { actionsCover, pathSignature, poolCountsMatch, publishedTablesHold, simulateBuildups, topSampledComps, withRoster } = await import("./buildupSim.ts");
 assert(publishedTablesHold(), "published odds tables");
 assert(poolCountsMatch(), "pool counts");
 assert(GUIDE_READ.readOn === "2026-12-02" && GUIDE_READ.zone === "KST", "guide read date");
@@ -675,4 +675,66 @@ for (const path of STORED_PATHS) {
 }
 console.log(
   STORED_PATHS.map((path) => `${path.compName} ${path.guide.stage} ${path.chainHits}/${path.trials}`).join(" · "),
+);
+
+const { SET19 } = await import("../data/seasons/set19.ts");
+const { SET19_FINISHES, SET19_MARKS, SET19_UNLOCKS } = await import("../data/set19Guides.ts");
+const { BEST_ACTIONS_19 } = await import("../data/bestActions19.ts");
+const { STORED_PATHS_19 } = await import("../data/storedPaths19.ts");
+const unlocks = new Set(SET19_UNLOCKS);
+selectGuide("19");
+withRoster(
+  {
+    champions: SET19.champions,
+    traits: SET19.traits,
+    items: SET19.items,
+    traitSide: SET19.traitSide,
+    itemSide: SET19.itemSide,
+    poolChampions: SET19.champions.filter((unit) => !unlocks.has(unit.id)),
+    comps: SET19.comps.filter((comp) => SET19_FINISHES.some((row) => row.compId === comp.id)),
+    guides: SET19_FINISHES,
+    actions: BEST_ACTIONS_19,
+    poolKey: (id) => id,
+    marks: (compId) => SET19_MARKS[compId] ?? {},
+  },
+  () => {
+    const fresh = simulateBuildups();
+    assert(JSON.stringify(pathSignature(fresh)) === JSON.stringify(pathSignature(STORED_PATHS_19)), "set 19 stored paths are the seeded simulation");
+    assert(STORED_PATHS_19.length === SET19_FINISHES.length, "one set 19 path per published finish");
+    for (const path of STORED_PATHS_19) {
+      const comp = SET19.comps.find((entry) => entry.id === path.compId);
+      const finish = SET19_FINISHES.find((row) => row.compId === path.compId);
+      assert(comp && finish, path.compId);
+      if (!comp || !finish) continue;
+      assert(path.guide.stage === finish.stage && path.guide.level === finish.level, `${comp.name} guide stage`);
+      assert(path.guide.readOn === "2026-12-03" && path.guide.url === finish.url, `${comp.name} guide source`);
+      assert(actionsCover(comp.id, path.actions), `${comp.name} actions`);
+      assert(!path.actions.some((row) => !["reroll", "level", "save"].includes(row.action)), `${comp.name} action`);
+      const finalStep = path.milestones[path.milestones.length - 1];
+      assert(finalStep?.kind === "final" && finalStep.stage === finish.stage, `${comp.name} final stage`);
+      assert(path.chainHits > 0 && path.chainHits === finalStep?.hitsGivenPrior, `${comp.name} chain`);
+      const boardLevels = path.milestones.filter((step) => step.kind === "board").map((step) => step.level);
+      assert(boardLevels.join() === Array.from({ length: finish.level - 4 }, (_, index) => index + 4).join(), `${comp.name} levels`);
+      for (const step of path.milestones) {
+        const score = fieldScore(step.units, step.itemIds);
+        assert(Math.round(score.strength * 1000) === Math.round(step.strength * 1000), `${comp.name} ${step.level} score`);
+        if (step.units.length === 0) continue;
+        const slots = step.kind === "final" ? finish.level : step.level;
+        assert(milestoneBoardOk(comp, step.units, step.itemIds, slots), `${comp.name} ${step.level} example`);
+        for (const unit of step.units) {
+          if (!unit.temporary) continue;
+          const traits = new Set(comp.units.flatMap((id) => seasonUnit(id).traits));
+          assert(seasonUnit(unit.championId).traits.some((trait) => traits.has(trait)), `${unit.championId} shares no trait`);
+        }
+      }
+      const carry = finalStep?.units.find((unit) => unit.championId === comp.carryId);
+      assert(carry && carry.copies >= finish.carryCopies, `${comp.name} carry copies ${carry?.copies}`);
+    }
+  },
+);
+selectGuide("18");
+assert(poolCountsMatch(), "set 18 pool restored");
+assert(currentGuide().id === "18", "set 18 stays the default after set 19");
+console.log(
+  STORED_PATHS_19.map((path) => `${path.compName} ${path.guide.stage} ${path.chainHits}/${path.trials}`).join(" · "),
 );
