@@ -36,8 +36,7 @@ export type ShopAction = "reroll" | "level" | "save";
 export type RoundAction = { stage: string; action: ShopAction };
 
 /**
- * State the shop loop can see when it picks reroll, level, or save.
- * Features use the roster, gold, board, and published odds already in the sim.
+ * 상점이 고를 때 보는 상태. 특징은 이미 시뮬레이터에 있는 골드, 보드, 공개 확률만 쓴다.
  */
 export type DecisionView = {
   features: readonly number[];
@@ -55,6 +54,44 @@ const ACTION_SET: ReadonlySet<string> = new Set(["reroll", "level", "save"]);
 function asAction(value: ShopAction): ShopAction {
   return ACTION_SET.has(value) ? value : "save";
 }
+
+/** A published unlock the shop trial can actually see. Anything else stays a quoted step. */
+export type UnlockCheck =
+  | { kind: "holder"; unitId: string; copies: number; items: number }
+  | { kind: "trait-items"; traits: readonly string[]; items: number }
+  | { kind: "component"; componentId: string; holders: readonly string[] }
+  | { kind: "gold"; gold: number }
+  | { kind: "front" };
+
+export type UnlockDef = {
+  championId: string;
+  /** Exact Korean sentence from the set 19 locale file. */
+  text: string;
+  textUrl: string;
+  /** Exact English sentence from the champion page, when that page states one. */
+  english: string;
+  englishUrl: string;
+  /** Minimum level from a page that states one. Null when that page does not. */
+  level: number | null;
+  levelText: string | null;
+  readOn: string;
+  note: string;
+  check: UnlockCheck | null;
+};
+
+export type UnlockStep = {
+  championId: string;
+  text: string;
+  textUrl: string;
+  english: string;
+  englishUrl: string;
+  level: number | null;
+  levelText: string | null;
+  readOn: string;
+  note: string;
+  /** Null when this trial does not roll the condition. */
+  hits: number | null;
+};
 
 const ROUNDS = roundList();
 const ACTIONS: readonly ShopAction[] = ["reroll", "level", "save"];
@@ -76,6 +113,8 @@ export type SimRoster = {
   actions: Readonly<Record<string, readonly RoundAction[]>>;
   poolKey: (id: string) => string;
   marks: (compId: string) => Readonly<Record<string, ShopAction>>;
+  /** Published unlock lines. Units here are not added to the shop. */
+  unlocks?: readonly UnlockDef[];
 };
 
 let champById = new Map<string, SimChampion>(CHAMPIONS.map((unit) => [unit.id, unit]));
@@ -664,6 +703,8 @@ export type BuildPath = {
     priorHits: number;
     hitsGivenPrior: number;
   }[];
+  /** Set 19 only. Set 18 paths leave this off. */
+  unlocks?: UnlockStep[];
 };
 
 type Snap = { stage: string; level: number; units: FieldUnit[]; itemIds: string[] };
@@ -674,7 +715,49 @@ type Play = {
   finalOk: boolean;
   snaps: Map<number, Snap>;
   deadline: Snap | null;
+  granted: string[];
 };
+
+function unlocksFor(comp: Comp): UnlockDef[] {
+  const defs = activeRoster?.unlocks ?? [];
+  return comp.units.flatMap((id) => {
+    const def = defs.find((row) => row.championId === id);
+    return def ? [def] : [];
+  });
+}
+
+function placeableItems(state: SimState): number {
+  return state.components.length + state.completed.length;
+}
+
+function meetsUnlock(state: SimState, check: UnlockCheck, combatGold: number | null): boolean {
+  if (check.kind === "front") return true;
+  if (check.kind === "gold") return combatGold != null && combatGold >= check.gold;
+  if (check.kind === "holder") {
+    return (state.owned[check.unitId] ?? 0) >= check.copies && placeableItems(state) >= check.items;
+  }
+  if (check.kind === "trait-items") {
+    if (placeableItems(state) < check.items) return false;
+    return Object.entries(state.owned).some(([id, copies]) => {
+      if (copies <= 0) return false;
+      return champById.get(id)?.traits.some((trait) => check.traits.includes(trait)) ?? false;
+    });
+  }
+  if (!state.components.includes(check.componentId)) return false;
+  return Object.entries(state.owned).some(([id, copies]) => copies > 0 && check.holders.includes(id));
+}
+
+/** Grant one copy outside the shop. The pool is unchanged. */
+function applyUnlocks(state: SimState, comp: Comp, combatGold: number | null, got: Set<string>) {
+  for (const def of unlocksFor(comp)) {
+    if (!def.check || got.has(def.championId)) continue;
+    if ((state.owned[def.championId] ?? 0) > 0) continue;
+    if (def.level != null && state.level < def.level) continue;
+    if (!meetsUnlock(state, def.check, combatGold)) continue;
+    state.owned[def.championId] = 1;
+    got.add(def.championId);
+  }
+}
 
 function boardLevels(guide: GuideFinish): number[] {
   const levels: number[] = [];
@@ -771,6 +854,7 @@ function playTrial(
   const seen = new Set<number>();
   const lastOk = new Map<number, boolean>();
   const snaps = new Map<number, Snap>();
+  const granted = new Set<string>();
   let deadline: Snap | null = null;
   for (let index = 0; index < ROUNDS.length; index += 1) {
     const step = ROUNDS[index];
@@ -806,8 +890,10 @@ function playTrial(
       }
       state.gold += (win ? WIN_GOLD : 0) + streakGold(win ? state.winStreak : state.lossStreak);
     }
+    const combatGold = step.kind === "combat" ? state.gold : null;
     state.gold += interestGold(state.gold);
     if (index >= start && index <= end) {
+      applyUnlocks(state, comp, combatGold, granted);
       const field = fieldBoard(state, comp);
       const ok = milestoneBoardOk(comp, field.units, field.items, state.level);
       if (state.level >= 4 && state.level < guide.level) {
@@ -821,7 +907,7 @@ function playTrial(
         const finalOk = state.level >= guide.level && state.gold >= guide.minGold && carry >= guide.carryCopies && onBoard && ok;
         if (record) deadline = { stage: step.id, level: state.level, units: field.units, itemIds: field.items };
         const levelOk = levels.map((level) => seen.has(level) && lastOk.get(level) === true);
-        return { chain: levelOk.every(Boolean) && finalOk, levelOk, finalOk, snaps, deadline };
+        return { chain: levelOk.every(Boolean) && finalOk, levelOk, finalOk, snaps, deadline, granted: [...granted] };
       }
     }
   }
@@ -842,12 +928,27 @@ export function runPath(comp: Comp, actions: readonly RoundAction[], trials = TR
   const hitsGivenPrior = Array.from({ length: count }, () => 0);
   let chainHits = 0;
   let example: Play | null = null;
+  const fallback = new Map<number, Snap>();
+  const unlockDefs = unlocksFor(comp);
+  const unlockHits = new Map<string, number>();
+  for (const def of unlockDefs) {
+    if (def.check) unlockHits.set(def.championId, 0);
+  }
   const seed = hashSeed(comp.id);
   for (let trial = 0; trial < trials; trial += 1) {
     const rng = mulberry32(seed + trial * 997);
     const played = playTrial(comp, guide, actions, rng, example === null);
     if (played.chain) chainHits += 1;
     if (played.chain && !example) example = played;
+    for (const id of played.granted) unlockHits.set(id, (unlockHits.get(id) ?? 0) + 1);
+    if (!example) {
+      for (let index = 0; index < levels.length; index += 1) {
+        const level = levels[index];
+        if (level == null || fallback.has(level) || played.levelOk[index] !== true) continue;
+        const snap = played.snaps.get(level);
+        if (snap) fallback.set(level, snap);
+      }
+    }
     let prior = true;
     for (let index = 0; index < levels.length; index += 1) {
       const got = played.levelOk[index] === true;
@@ -863,7 +964,7 @@ export function runPath(comp: Comp, actions: readonly RoundAction[], trials = TR
   }
   const milestones = [
     ...levels.map((level, index) => {
-      const snap = example?.snaps.get(level);
+      const snap = example?.snaps.get(level) ?? fallback.get(level);
       const units = snap?.units ?? [];
       const itemIds = snap?.itemIds ?? [];
       const score = scored(units, itemIds);
@@ -923,6 +1024,22 @@ export function runPath(comp: Comp, actions: readonly RoundAction[], trials = TR
     actions: actions.map((row) => ({ ...row })),
     chainHits,
     milestones,
+    ...(unlockDefs.length
+      ? {
+          unlocks: unlockDefs.map((def) => ({
+            championId: def.championId,
+            text: def.text,
+            textUrl: def.textUrl,
+            english: def.english,
+            englishUrl: def.englishUrl,
+            level: def.level,
+            levelText: def.levelText,
+            readOn: def.readOn,
+            note: def.note,
+            hits: def.check ? (unlockHits.get(def.championId) ?? 0) : null,
+          })),
+        }
+      : {}),
   };
 }
 
@@ -986,13 +1103,17 @@ export function pathSignature(paths: readonly BuildPath[]) {
       units: step.units.map((unit) => `${unit.championId}:${unit.copies}`).join(","),
       items: step.itemIds.join(","),
     })),
+    ...(path.unlocks?.length
+      ? { unlocks: path.unlocks.map((step) => `${step.championId}:${step.hits ?? "skip"}`).join(",") }
+      : {}),
   }));
 }
 
 export function simulateBuildups(trials = TRIALS): BuildPath[] {
   if (!poolCountsMatch()) throw new Error("pool champion counts do not match the published table");
   const results: BuildPath[] = [];
-  for (const comp of topSampledComps()) {
+  const comps = activeRoster ? activeRoster.comps : topSampledComps();
+  for (const comp of comps) {
     const actions = (activeRoster?.actions ?? BEST_ACTIONS)[comp.id];
     if (!actions) throw new Error(`no stored actions for ${comp.id}`);
     results.push(runPath(comp, actions, trials));

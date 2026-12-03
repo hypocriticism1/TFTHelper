@@ -13,7 +13,7 @@ export const BEST_ACTIONS_19: Readonly<Record<string, readonly RoundAction[]>> =
     },
     {
       "stage": "2-3",
-      "action": "save"
+      "action": "reroll"
     },
     {
       "stage": "2-5",
@@ -21,15 +21,15 @@ export const BEST_ACTIONS_19: Readonly<Record<string, readonly RoundAction[]>> =
     },
     {
       "stage": "2-6",
-      "action": "save"
+      "action": "reroll"
     },
     {
       "stage": "2-7",
-      "action": "save"
+      "action": "reroll"
     },
     {
       "stage": "3-1",
-      "action": "save"
+      "action": "reroll"
     },
     {
       "stage": "3-2",
@@ -49,7 +49,7 @@ export const BEST_ACTIONS_19: Readonly<Record<string, readonly RoundAction[]>> =
     },
     {
       "stage": "3-7",
-      "action": "level"
+      "action": "reroll"
     },
     {
       "stage": "4-1",
@@ -65,11 +65,11 @@ export const BEST_ACTIONS_19: Readonly<Record<string, readonly RoundAction[]>> =
     },
     {
       "stage": "4-5",
-      "action": "reroll"
+      "action": "save"
     },
     {
       "stage": "4-6",
-      "action": "level"
+      "action": "reroll"
     },
     {
       "stage": "4-7",
@@ -80,10 +80,10 @@ export const BEST_ACTIONS_19: Readonly<Record<string, readonly RoundAction[]>> =
       "action": "level"
     }
   ],
-  "s19-classical-jhin": [
+  "s19-da-mel19-254": [
     {
       "stage": "2-1",
-      "action": "save"
+      "action": "reroll"
     },
     {
       "stage": "2-2",
@@ -119,11 +119,69 @@ export const BEST_ACTIONS_19: Readonly<Record<string, readonly RoundAction[]>> =
     },
     {
       "stage": "3-5",
+      "action": "level"
+    },
+    {
+      "stage": "3-6",
+      "action": "level"
+    },
+    {
+      "stage": "3-7",
+      "action": "save"
+    },
+    {
+      "stage": "4-1",
+      "action": "save"
+    },
+    {
+      "stage": "4-2",
+      "action": "reroll"
+    }
+  ],
+  "s19-classical-jhin": [
+    {
+      "stage": "2-1",
+      "action": "reroll"
+    },
+    {
+      "stage": "2-2",
+      "action": "save"
+    },
+    {
+      "stage": "2-3",
+      "action": "reroll"
+    },
+    {
+      "stage": "2-5",
+      "action": "save"
+    },
+    {
+      "stage": "2-6",
+      "action": "save"
+    },
+    {
+      "stage": "2-7",
+      "action": "save"
+    },
+    {
+      "stage": "3-1",
+      "action": "save"
+    },
+    {
+      "stage": "3-2",
+      "action": "save"
+    },
+    {
+      "stage": "3-3",
+      "action": "save"
+    },
+    {
+      "stage": "3-5",
       "action": "save"
     },
     {
       "stage": "3-6",
-      "action": "save"
+      "action": "level"
     },
     {
       "stage": "3-7",
@@ -138,6 +196,64 @@ export const BEST_ACTIONS_19: Readonly<Record<string, readonly RoundAction[]>> =
       "action": "reroll"
     }
   ],
+  "s19-da-jinx19-1115": [
+    {
+      "stage": "2-1",
+      "action": "level"
+    },
+    {
+      "stage": "2-2",
+      "action": "save"
+    },
+    {
+      "stage": "2-3",
+      "action": "save"
+    },
+    {
+      "stage": "2-5",
+      "action": "level"
+    },
+    {
+      "stage": "2-6",
+      "action": "save"
+    },
+    {
+      "stage": "2-7",
+      "action": "save"
+    },
+    {
+      "stage": "3-1",
+      "action": "save"
+    },
+    {
+      "stage": "3-2",
+      "action": "level"
+    },
+    {
+      "stage": "3-3",
+      "action": "save"
+    },
+    {
+      "stage": "3-5",
+      "action": "level"
+    },
+    {
+      "stage": "3-6",
+      "action": "save"
+    },
+    {
+      "stage": "3-7",
+      "action": "save"
+    },
+    {
+      "stage": "4-1",
+      "action": "save"
+    },
+    {
+      "stage": "4-2",
+      "action": "level"
+    }
+  ],
   "s19-choreographer-ahri": [
     {
       "stage": "2-1",
@@ -145,7 +261,7 @@ export const BEST_ACTIONS_19: Readonly<Record<string, readonly RoundAction[]>> =
     },
     {
       "stage": "2-2",
-      "action": "reroll"
+      "action": "save"
     },
     {
       "stage": "2-3",
@@ -161,7 +277,7 @@ export const BEST_ACTIONS_19: Readonly<Record<string, readonly RoundAction[]>> =
     },
     {
       "stage": "2-7",
-      "action": "level"
+      "action": "save"
     },
     {
       "stage": "3-1",
@@ -189,7 +305,7 @@ export const BEST_ACTIONS_19: Readonly<Record<string, readonly RoundAction[]>> =
     },
     {
       "stage": "4-1",
-      "action": "save"
+      "action": "level"
     },
     {
       "stage": "4-2",
