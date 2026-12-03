@@ -4,9 +4,11 @@ import { BEST_ACTIONS } from "../data/bestActions.ts";
 import {
   AUGMENT_PATTERNS,
   CAROUSEL_STAGE_2_TO_4,
+  CREEP_PACKAGES,
   ENCOUNTERS,
   GUIDE_FINISHES,
   GUIDE_READ,
+  ORB_GRANTS,
   POOL_CHAMPIONS_18,
   POOL_COPIES_18,
   REROLL_GOLD,
@@ -21,8 +23,10 @@ import {
   XP_TO_REACH,
   baseGold,
   interestGold,
+  orbTable,
   roundList,
   streakGold,
+  type CreepOrb,
   type GuideFinish,
 } from "../data/published.ts";
 import { TRAIT_SIDE } from "../data/snapshot.ts";
@@ -308,6 +312,7 @@ type SimState = {
   winStreak: number;
   lossStreak: number;
   kept: string[];
+  componentPool: Record<string, number>;
 };
 
 function freshState(): SimState {
@@ -323,6 +328,7 @@ function freshState(): SimState {
     winStreak: 0,
     lossStreak: 0,
     kept: [],
+    componentPool: Object.fromEntries(COMPONENTS.map((id) => [id, 1])),
   };
 }
 
@@ -428,6 +434,47 @@ function chooseComponent(bag: readonly string[], recipes: readonly [string, stri
     if (!bag.includes(right)) return right;
   }
   return COMPONENTS[0] ?? "";
+}
+
+const GLOVES = "DA_ThiefsGloves";
+
+function drawComponent(state: SimState, rng: () => number): string | null {
+  const ids = COMPONENTS.filter((id) => (state.componentPool[id] ?? 0) > 0);
+  if (!ids.length) return null;
+  const index = pickWeighted(rng, ids.map((id) => state.componentPool[id] ?? 0));
+  const id = ids[index];
+  if (!id) return null;
+  state.componentPool[id] = (state.componentPool[id] ?? 0) - 1;
+  state.components.push(id);
+  return id;
+}
+
+function openOrb(state: SimState, stage: number, color: CreepOrb, rng: () => number) {
+  const table = orbTable(stage, color);
+  const row = table[pickWeighted(rng, table.map((entry) => entry.weight))];
+  if (!row) return;
+  state.gold += row.gold;
+  if (row.gloves && itemById.has(GLOVES)) state.completed.push(GLOVES);
+}
+
+/** Full clear of one creep stage. Stage 1 is granted once, on 1-4. */
+function giveCreep(state: SimState, comp: Comp, stage: number, rng: () => number) {
+  if (stage >= 2 && stage <= 4) {
+    for (const id of COMPONENTS) state.componentPool[id] = (state.componentPool[id] ?? 0) + 1;
+  }
+  if (stage >= 5) {
+    openOrb(state, stage, "silver", rng);
+    openOrb(state, stage, "blue", rng);
+    craft(state, comp);
+    return;
+  }
+  const table = CREEP_PACKAGES[stage];
+  if (!table) return;
+  const row = table[pickWeighted(rng, table.map((entry) => entry.weight))];
+  if (!row) return;
+  for (let copy = 0; copy < row.components; copy += 1) drawComponent(state, rng);
+  for (const color of row.orbs) openOrb(state, stage, color, rng);
+  craft(state, comp);
 }
 
 function giveCarousel(state: SimState, comp: Comp, rng: () => number) {
@@ -650,7 +697,10 @@ function remember(state: SimState, comp: Comp) {
 }
 
 const POLICY =
-  "라운드마다 리롤, 레벨, 50골드 이자 중 하나만 고른다. 레벨을 지날 때마다 조합 특성이 켜지고 피해와 수비가 모두 있는 보드면 통과다. 2성과 특성이 맞는 다른 구성도 통과한다. 2성은 비용의 2배, 3성은 3배이며 이 배수는 상점 확률이 아니다. 전투 승패는 반반이다. 조우 가중치, 상점, 이자, 경험치, 2·3·4단계 돌림판만 공개된 표를 쓴다. 특정 증강, 협곡야수 상점, 기물이 쓰는 칸 수, 체력은 넣지 않는다.";
+  "라운드마다 리롤, 레벨, 50골드 이자 중 하나만 고른다. 레벨을 지날 때마다 조합 특성이 켜지고 피해와 수비가 모두 있는 보드면 통과다. 2성과 특성이 맞는 다른 구성도 통과한다. 2성은 비용의 2배, 3성은 3배이며 이 배수는 상점 확률이 아니다. 전투 승패는 반반이다. 조우 가중치, 상점, 이자, 경험치, 2·3·4단계 돌림판, 크립 전멸 보상을 공개된 표로 쓴다. 크립 구슬의 기물, 모루, 뒤집개, 스패튤라는 넣지 않는다. 특정 증강, 협곡야수 상점, 기물이 쓰는 칸 수, 체력은 넣지 않는다.";
+
+const SET19_POLICY =
+  " 세트 19에서 해금 문장이 적힌 기물은 그 페이지에 상점 확률이 없어 풀에 넣지 않는다. 공개된 해금 문장은 빌드업의 단계다.";
 
 export type BuildPath = {
   compId: string;
@@ -790,6 +840,7 @@ function playTrial(comp: Comp, guide: GuideFinish, actions: readonly RoundAction
       }
       state.gold += (win ? WIN_GOLD : 0) + streakGold(win ? state.winStreak : state.lossStreak);
     }
+    if (step.kind === "creep" || step.id === "1-4") giveCreep(state, comp, step.stage, rng);
     const combatGold = step.kind === "combat" ? state.gold : null;
     state.gold += interestGold(state.gold);
     if (index >= start && index <= end) {
@@ -917,7 +968,7 @@ export function runPath(comp: Comp, actions: readonly RoundAction[], trials = TR
     pathId: "best",
     label: "최고 확률",
     summary: summarizeActions(actions),
-    policy: POLICY,
+    policy: POLICY + (unlockDefs.length ? SET19_POLICY : ""),
     trials,
     seed,
     guide: { stage: guide.stage, level: guide.level, url: guide.url, readOn: guide.readOn ?? GUIDE_READ.readOn, text: guide.text },
@@ -1007,5 +1058,11 @@ export function publishedTablesHold(): boolean {
   const encounterSum = ENCOUNTERS.reduce((sum, row) => sum + row.weight, 0);
   const carouselSum = CAROUSEL_STAGE_2_TO_4.reduce((sum, row) => sum + row.weight, 0);
   const xpToEight = [3, 4, 5, 6, 7, 8].reduce((sum, level) => sum + (XP_TO_REACH[level] ?? 0), 0);
-  return shopSums && patternSum === 999 && encounterSum === 103 && carouselSum === 100 && xpToEight === 130 && COMPONENTS.length === 8;
+  const packageSums = [10000, 10000, 10025, 10103];
+  const packagesHold = [1, 2, 3, 4].every((stage, index) => {
+    const rows = CREEP_PACKAGES[stage] ?? [];
+    return rows.reduce((sum, row) => sum + row.weight, 0) === packageSums[index];
+  });
+  const orbsHold = Object.values(ORB_GRANTS).every((rows) => rows.reduce((sum, row) => sum + row.weight, 0) === 100);
+  return shopSums && patternSum === 999 && encounterSum === 103 && carouselSum === 100 && packagesHold && orbsHold && xpToEight === 130 && COMPONENTS.length === 8;
 }

@@ -570,7 +570,7 @@ for (const guide of seasons()) {
 selectGuide(saved);
 assert(currentGuide().id === "18", "set 18 stays the default after the season check");
 
-const { OMITTED, GUIDE_FINISHES, GUIDE_READ } = await import("../data/published.ts");
+const { OMITTED, GUIDE_FINISHES, GUIDE_READ, LOOT_READ, CREEP_PACKAGES } = await import("../data/published.ts");
 const { STORED_PATHS } = await import("../data/storedPaths.ts");
 const { fieldScore, milestoneBoardOk } = await import("./fieldStrength.ts");
 const { actionsCover, pathSignature, poolCountsMatch, publishedTablesHold, simulateBuildups, topSampledComps, withRoster } = await import("./buildupSim.ts");
@@ -578,7 +578,9 @@ assert(publishedTablesHold(), "published odds tables");
 assert(poolCountsMatch(), "pool counts");
 assert(GUIDE_READ.readOn === "2026-12-02" && GUIDE_READ.zone === "KST", "guide read date");
 assert(OMITTED.some((row) => row.id === "spells"), "spells left out");
-assert(OMITTED.some((row) => row.id === "creep"), "creep loot left out");
+assert(LOOT_READ.readOn === "2026-12-03" && LOOT_READ.zone === "KST", "loot read date");
+assert(OMITTED.some((row) => row.id === "creep-orb-rest"), "unnamed creep orb drops left out");
+assert((CREEP_PACKAGES[4] ?? []).every((row) => row.components >= 1), "stage 4 keeps a random component after the anvil");
 assert(OMITTED.some((row) => row.id === "augment-rate"), "augment offer rates left out");
 assert(OMITTED.some((row) => row.id === "riftbeast-shop"), "riftbeast shop left out");
 assert(OMITTED.some((row) => row.id === "unit-slots"), "unit slots left out");

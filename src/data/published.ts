@@ -41,7 +41,7 @@ export const ODDS_SOURCES = [
     id: "loot",
     name: "Little Buddy Bot loot",
     url: "https://www.littlebuddybot.com/en/loot-distribution/",
-    note: "Patch 18.7. The creep tables did not stay attached to their odds, so creep loot is not used.",
+    note: "Patch 18.7, read 2026-12-03 KST. A full clear rolls that stage's package. Random components come from the eight-piece pool. Orb gold is the printed count on the loot-orb page. A component anvil, a finished-item anvil, a champion, a spatula, or a pan is not given an item name.",
   },
   {
     id: "portals",
@@ -219,9 +219,113 @@ export const CAROUSEL_STAGE_2_TO_4 = [
   { weight: 3, grant: "random" },
 ] as const;
 
+/**
+ * Creep loot read 2026-12-03 KST.
+ * Packages: https://www.littlebuddybot.com/en/loot-distribution/ (patch 18.7, page updated 26 August 2026).
+ * Orb gold: https://www.littlebuddybot.com/en/loot-orbs/ (same patch and update date).
+ * Component pool: https://www.tftclimb.com/en/tools/tft-item-drop-odds (page labeled Set 19 on that read; the eight-piece pool rule).
+ * Stage 5+ clear: https://www.tftclimb.com/en/cheatsheet/tft-loot-distribution (gray orb, blue orb, and a finished-item anvil on a win).
+ * Weights are the printed percents times 100. Stage 3 sums to 100.25 and stage 4 to 101.03, so those weights are not rescaled.
+ * Stage 4's printed component count includes one component anvil. That anvil has no item name, so the count here is the random components only.
+ */
+export const LOOT_READ = { readOn: "2026-12-03", zone: "KST" } as const;
+
+export const CREEP_LOOT_URLS = {
+  packages: "https://www.littlebuddybot.com/en/loot-distribution/",
+  orbs: "https://www.littlebuddybot.com/en/loot-orbs/",
+  pool: "https://www.tftclimb.com/en/tools/tft-item-drop-odds",
+  stage5: "https://www.tftclimb.com/en/cheatsheet/tft-loot-distribution",
+} as const;
+
+export type CreepOrb = "silver" | "blue" | "gold" | "prism";
+
+export type CreepPackage = {
+  weight: number;
+  components: number;
+  orbs: readonly CreepOrb[];
+};
+
+export type OrbGrant = { weight: number; gold: number; gloves: boolean };
+
+const pack = (weight: number, components: number, orbs: readonly CreepOrb[]): CreepPackage => ({ weight, components, orbs });
+const orb = (weight: number, gold: number, gloves = false): OrbGrant => ({ weight, gold, gloves });
+
+/** One package for the stage. Stage 1 is the 1-2 through 1-4 clear, not one package per minion round. */
+export const CREEP_PACKAGES: Readonly<Record<number, readonly CreepPackage[]>> = {
+  1: [
+    pack(3500, 3, ["silver", "silver", "silver"]),
+    pack(3500, 3, ["blue"]),
+    pack(800, 2, ["silver", "silver", "silver", "blue"]),
+    pack(800, 2, ["blue", "blue"]),
+    pack(300, 5, ["silver", "silver", "silver"]),
+    pack(300, 5, ["blue"]),
+    pack(300, 4, ["blue"]),
+    pack(200, 3, ["blue", "blue"]),
+    pack(200, 1, ["silver", "silver", "silver", "blue", "blue"]),
+    pack(100, 3, ["silver", "silver", "silver", "silver", "silver"]),
+  ],
+  2: [
+    pack(2000, 3, ["silver"]),
+    pack(1700, 2, ["silver"]),
+    pack(1700, 2, ["blue"]),
+    pack(1500, 3, ["blue"]),
+    pack(1300, 2, ["silver", "silver"]),
+    pack(500, 3, ["silver", "silver", "silver"]),
+    pack(400, 2, ["silver", "gold"]),
+    pack(400, 2, ["silver", "blue"]),
+    pack(400, 2, ["blue", "blue"]),
+    pack(100, 2, ["blue", "gold"]),
+  ],
+  3: [
+    pack(2000, 4, ["silver"]),
+    pack(2000, 4, ["silver", "silver"]),
+    pack(1700, 3, ["silver", "blue"]),
+    pack(1300, 3, ["silver", "silver", "silver"]),
+    pack(1300, 3, ["blue", "blue"]),
+    pack(500, 4, ["blue"]),
+    pack(400, 5, ["silver"]),
+    pack(300, 3, ["silver", "gold"]),
+    pack(200, 3, ["silver", "prism"]),
+    pack(200, 2, ["blue", "blue"]),
+    pack(100, 3, ["blue", "gold"]),
+    pack(25, 4, ["silver", "gold"]),
+  ],
+  4: [
+    pack(1800, 2, ["silver", "silver"]),
+    pack(1800, 2, ["silver", "blue"]),
+    pack(1800, 2, ["silver", "silver", "blue"]),
+    pack(1500, 3, ["silver"]),
+    pack(1300, 2, ["silver", "silver", "silver"]),
+    pack(500, 4, ["silver"]),
+    pack(400, 3, ["silver", "blue"]),
+    pack(400, 2, ["silver", "gold"]),
+    pack(300, 1, ["blue", "blue"]),
+    pack(200, 1, ["silver", "silver", "prism"]),
+    pack(100, 2, ["blue", "blue", "gold"]),
+    pack(3, 1, ["gold", "prism"]),
+  ],
+};
+
+export const ORB_GRANTS: Readonly<Record<string, readonly OrbGrant[]>> = {
+  "silver-1": [orb(48, 0), orb(47, 0), orb(3, 2), orb(1, 2), orb(1, 0)],
+  "silver-3": [orb(49, 0), orb(46, 1), orb(3, 3), orb(1, 3), orb(1, 0)],
+  "blue-1": [orb(33, 0), orb(31, 3), orb(31, 0), orb(2, 0), orb(2, 6), orb(1, 0)],
+  "blue-4": [orb(49, 4), orb(47, 2), orb(3, 8), orb(1, 3)],
+  "gold-2": [orb(20, 15), orb(18, 0), orb(15, 4), orb(15, 6), orb(13, 2), orb(10, 1, true), orb(3, 6), orb(3, 2), orb(3, 5)],
+  "gold-4": [orb(21, 13), orb(21, 2), orb(16, 10), orb(16, 2), orb(11, 3, true), orb(5, 8), orb(5, 7), orb(5, 1)],
+  prism: [orb(15, 0), orb(15, 0), orb(15, 24), orb(15, 10), orb(15, 18), orb(15, 18), orb(10, 25)],
+};
+
+export function orbTable(stage: number, color: CreepOrb): readonly OrbGrant[] {
+  if (color === "silver") return ORB_GRANTS[stage <= 2 ? "silver-1" : "silver-3"] ?? [];
+  if (color === "blue") return ORB_GRANTS[stage <= 3 ? "blue-1" : "blue-4"] ?? [];
+  if (color === "gold") return ORB_GRANTS[stage <= 3 ? "gold-2" : "gold-4"] ?? [];
+  return ORB_GRANTS.prism ?? [];
+}
+
 export const OMITTED = [
   { id: "spells", name: "주문(Wisp)의 종류별 확률, 가격, 효과" },
-  { id: "creep", name: "크립 라운드 전리품 구성" },
+  { id: "creep-orb-rest", name: "크립 구슬의 기물, 모루, 유물, 뒤집개, 스패튤라. 그 줄에 골드가 없으면 비운다" },
   { id: "augment-rate", name: "등급 안에서 특정 증강이 나오는 확률" },
   { id: "anvil", name: "완성 아이템 모루와 재료 모루의 내용" },
   { id: "gold-sub", name: "골드 구독이 주는 골드의 양" },
