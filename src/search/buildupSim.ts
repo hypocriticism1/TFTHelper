@@ -43,6 +43,8 @@ export type DecisionView = {
   roundIndex: number;
   roundCount: number;
   stage: string;
+  /** 지금 상점이 받쳐 주는 덱의 저장 행동. 네트워크가 비우면 이 행동을 쓴다. */
+  hint?: ShopAction;
 };
 
 export type DecisionPolicy = (view: DecisionView) => ShopAction;
@@ -1061,6 +1063,382 @@ export function countChainWithPolicy(comp: Comp, policy: DecisionPolicy, trials 
     if (chainAtTrial(comp, policy, trial)) hits += 1;
   }
   return hits;
+}
+
+export const ANY_DECK_SLOTS = 5;
+/** 슬롯 6개 × 5덱 + 공유 17개. 라운드 원-핫은 네트워크가 붙인다. */
+export const ANY_DECK_FEATURE_COUNT = 47;
+
+export type AnyDeckPlay = {
+  any: boolean;
+  /** Comp ids whose own finish line was met by their guide stage. */
+  finished: readonly string[];
+  /** Locked comp's own chain, when the target never switches. */
+  lockedChain: boolean;
+};
+
+export function storedTopIds(): string[] {
+  return storedTopComps().map((comp) => comp.id);
+}
+
+function storedTopComps(): Comp[] {
+  const comps = activeRoster?.comps ?? topSampledComps();
+  const guides = activeRoster?.guides ?? GUIDE_FINISHES;
+  return comps.filter((comp) => guides.some((row) => row.compId === comp.id));
+}
+
+function storedActionAt(compId: string, stage: string): ShopAction {
+  const list = (activeRoster?.actions ?? BEST_ACTIONS)[compId];
+  return list?.find((row) => row.stage === stage)?.action ?? "save";
+}
+
+function sellJunkAny(state: SimState, comps: readonly Comp[]) {
+  for (const id of Object.keys(state.owned)) {
+    if (comps.some((comp) => shares(comp, id))) continue;
+    const copies = state.owned[id] ?? 0;
+    state.gold += sellValue(costOf(id), copies);
+    const key = poolKey(id);
+    state.pool[key] = (state.pool[key] ?? 0) + copies;
+    delete state.owned[id];
+  }
+}
+
+function betterDeck(left: readonly number[], right: readonly number[]): boolean {
+  for (let index = 0; index < left.length; index += 1) {
+    if (left[index] !== right[index]) return (left[index] ?? 0) > (right[index] ?? 0);
+  }
+  return false;
+}
+
+type DeckTrack = {
+  comp: Comp;
+  guide: GuideFinish;
+  end: number;
+  judged: boolean;
+  chain: boolean;
+};
+
+function tracksFor(comps: readonly Comp[]): DeckTrack[] {
+  return comps.map((comp) => {
+    const guide = guideFor(comp.id);
+    const end = ROUNDS.findIndex((step) => step.id === guide.stage);
+    if (end < 0) throw new Error(`bad stage ${guide.stage}`);
+    return { comp, guide, end, judged: false, chain: false };
+  });
+}
+
+function deckScore(state: SimState, track: DeckTrack): { key: number[]; carryProgress: number; unitFraction: number; strong: boolean } {
+  const guide = track.guide;
+  const carry = state.owned[track.comp.carryId] ?? 0;
+  const carryProgress = Math.min(1, carry / Math.max(1, guide.carryCopies));
+  let found = 0;
+  for (const id of track.comp.units) {
+    if ((state.owned[id] ?? 0) > 0) found += 1;
+  }
+  const unitFraction = found / Math.max(1, track.comp.units.length);
+  const field = fieldBoard(state, track.comp);
+  const strong = milestoneBoardOk(track.comp, field.units, field.items, state.level);
+  const open = !track.judged;
+  const key = [open ? 1 : 0, carryProgress, unitFraction, strong ? 1 : 0];
+  return { key, carryProgress, unitFraction, strong };
+}
+
+function shopSupport(track: DeckTrack, slots: readonly string[]): number {
+  let score = 0;
+  for (const id of slots) {
+    if (id === track.comp.carryId) score += 3;
+    else if (track.comp.units.includes(id)) score += 2;
+    else if (shares(track.comp, id)) score += 1;
+  }
+  return score;
+}
+
+function buyerForShop(state: SimState, tracks: readonly DeckTrack[], slots: readonly string[], lastId: string | null): DeckTrack {
+  let best: DeckTrack | null = null;
+  let bestKey: number[] | null = null;
+  for (const track of tracks) {
+    if (track.judged) continue;
+    const ownedCarry = state.owned[track.comp.carryId] ?? 0;
+    const shopCarry = slots.filter((id) => id === track.comp.carryId).length;
+    const carrySignal = Math.min(1, (ownedCarry + shopCarry) / Math.max(1, track.guide.carryCopies));
+    const owned = deckScore(state, track);
+    const key = [owned.key[0] ?? 0, carrySignal, owned.unitFraction, owned.strong ? 1 : 0, track.comp.id === lastId ? 1 : 0, shopSupport(track, slots)];
+    const tied = bestKey !== null && key.every((value, index) => value === bestKey?.[index]);
+    if (!best || !bestKey || betterDeck(key, bestKey) || (tied && track.comp.id < best.comp.id)) {
+      best = track;
+      bestKey = key;
+    }
+  }
+  if (!best) throw new Error("no stored deck");
+  return best;
+}
+
+function majorityAction(tracks: readonly DeckTrack[], stage: string): ShopAction {
+  const votes: Record<ShopAction, number> = { reroll: 0, level: 0, save: 0 };
+  for (const track of tracks) {
+    if (track.judged) continue;
+    votes[storedActionAt(track.comp.id, stage)] += 1;
+  }
+  let best: ShopAction = "save";
+  let bestVotes = votes.save;
+  for (const action of ["level", "reroll"] as const) {
+    if (votes[action] > bestVotes) {
+      best = action;
+      bestVotes = votes[action];
+    }
+  }
+  return best;
+}
+
+function rerollAny(state: SimState, rng: () => number, tracks: readonly DeckTrack[], lastId: string | null): DeckTrack {
+  let slots = rollShop(state, rng);
+  let buyer = buyerForShop(state, tracks, slots, lastId);
+  buyShop(state, slots, buyer.comp, buyer.guide, "reroll");
+  let guard = 0;
+  while (guard < 36) {
+    const field = fieldBoard(state, buyer.comp);
+    if (milestoneBoardOk(buyer.comp, field.units, field.items, state.level) && carryReady(state, buyer.comp, buyer.guide)) break;
+    if (state.gold < REROLL_GOLD) break;
+    guard += 1;
+    state.gold -= REROLL_GOLD;
+    slots = rollShop(state, rng);
+    buyer = buyerForShop(state, tracks, slots, buyer.comp.id);
+    buyShop(state, slots, buyer.comp, buyer.guide, "reroll");
+  }
+  return buyer;
+}
+
+function chooseDeck(state: SimState, tracks: readonly DeckTrack[], lock: DeckTrack | null): DeckTrack {
+  if (lock) return lock;
+  let best: DeckTrack | null = null;
+  let bestKey: number[] | null = null;
+  for (const track of tracks) {
+    if (track.judged) continue;
+    const key = deckScore(state, track).key;
+    const tied = bestKey !== null && key.every((value, index) => value === bestKey?.[index]);
+    if (!best || !bestKey || betterDeck(key, bestKey) || (tied && track.comp.id < best.comp.id)) {
+      best = track;
+      bestKey = key;
+    }
+  }
+  if (!best) throw new Error("no stored deck");
+  return best;
+}
+
+function anyDeckFeatures(
+  state: SimState,
+  tracks: readonly DeckTrack[],
+  target: DeckTrack,
+  roundIndex: number,
+  roundCount: number,
+  leveledNaturally: boolean,
+  sharedSeen: ReadonlySet<number>,
+  sharedLast: ReadonlyMap<number, boolean>,
+): number[] {
+  const slots: number[] = [];
+  for (let slot = 0; slot < ANY_DECK_SLOTS; slot += 1) {
+    const track = tracks[slot];
+    if (!track) {
+      slots.push(0, 0, 0, 0, 0, 0);
+      continue;
+    }
+    const snap = deckScore(state, track);
+    slots.push(
+      1,
+      snap.carryProgress,
+      snap.unitFraction,
+      snap.strong ? 1 : 0,
+      Math.max(0, track.guide.level - state.level) / 8,
+      track.judged ? 0 : 1,
+    );
+  }
+  const nextLevel = Math.min(10, state.level + 1);
+  const baseNeed = state.level >= 10 ? 0 : (XP_TO_REACH[nextLevel] ?? 0);
+  const need = state.cheaper ? Math.max(0, baseNeed - 2) : baseNeed;
+  const xpProgress = need <= 0 ? 1 : Math.min(1, state.xp / need);
+  const missingXp = Math.max(0, need - state.xp);
+  const levelCost = state.level >= 10 ? 0 : Math.ceil(missingXp / XP_BUY_AMOUNT) * XP_BUY_GOLD;
+  const carryCost = costOf(target.comp.carryId);
+  const odds = (SHOP_ODDS_18[state.level] ?? SHOP_ODDS_18[10])?.[carryCost - 1] ?? 0;
+  let needLevels = 0;
+  let gotLevels = 0;
+  for (const level of sharedSeen) {
+    if (level >= target.guide.level) continue;
+    needLevels += 1;
+    if (sharedLast.get(level) === true) gotLevels += 1;
+  }
+  const features = [
+    Math.min(3, state.gold / 50),
+    state.level / 10,
+    xpProgress,
+    leveledNaturally ? 1 : 0,
+    state.cheaper ? 1 : 0,
+    !leveledNaturally && state.gold >= XP_BUY_GOLD && state.level < target.guide.level ? 1 : 0,
+    levelCost / 40,
+    state.gold >= 50 && state.gold - levelCost < 50 ? 1 : 0,
+    state.gold >= 50 ? 1 : 0,
+    state.gold >= 50 ? 1 : (state.gold % 10) / 10,
+    Math.min(1, state.winStreak / 6),
+    Math.min(1, state.lossStreak / 6),
+    roundCount <= 1 ? 0 : (roundCount - 1 - roundIndex) / (roundCount - 1),
+    Math.min(1, state.components.length / 8),
+    tracks.indexOf(target) / ANY_DECK_SLOTS,
+    needLevels === 0 ? 1 : gotLevels / needLevels,
+    odds / 100,
+    ...slots,
+  ];
+  if (features.length !== ANY_DECK_FEATURE_COUNT) throw new Error(`any-deck features ${features.length}`);
+  return features;
+}
+
+/**
+ * 한 판에서 저장된 상위 덱을 오간다.
+ * 레벨마다 그때 노리던 덱의 강한 보드를 이정표로 두고, 가이드 단계에 아무 덱이나 끝나면 성공이다.
+ * lockId가 있으면 그 덱만 산다.
+ */
+function playAnyDeck(rng: () => number, policy: DecisionPolicy | null, lockId: string | null): AnyDeckPlay {
+  const comps = storedTopComps();
+  if (comps.length === 0) throw new Error("no stored decks");
+  if (comps.length > ANY_DECK_SLOTS) throw new Error(`too many stored decks ${comps.length}`);
+  const tracks = tracksFor(comps);
+  const lock = lockId ? (tracks.find((track) => track.comp.id === lockId) ?? null) : null;
+  if (lockId && !lock) throw new Error(`unknown deck ${lockId}`);
+  const horizon = Math.max(...tracks.map((track) => (lock && track !== lock ? -1 : track.end)));
+  const horizonStage = ROUNDS[horizon]?.id;
+  if (!horizonStage) throw new Error("missing horizon");
+  const plan = shopRounds(horizonStage);
+  const planIndex = new Map(plan.map((id, index) => [id, index]));
+  const state = freshState();
+  const encounter = ENCOUNTERS[pickWeighted(rng, ENCOUNTERS.map((row) => row.weight))] ?? ENCOUNTERS[0];
+  if (!encounter) throw new Error("encounter table is empty");
+  openEncounter(state, encounter.id, rng);
+  const focus = lock ? [lock.comp] : comps;
+  if (lock) sellJunk(state, lock.comp);
+  else sellJunkAny(state, focus);
+  const start = ROUNDS.findIndex((step) => step.id === "2-1");
+  const sharedSeen = new Set<number>();
+  const sharedLast = new Map<number, boolean>();
+  const granted = new Set<string>();
+  let lockedChain = false;
+  let lastBuyer: DeckTrack | null = null;
+  for (let index = 0; index < ROUNDS.length; index += 1) {
+    const step = ROUNDS[index];
+    if (!step) break;
+    state.gold += baseGold(step.stage, step.round);
+    const levelAtStart = state.level;
+    state.xp += XP_PER_ROUND;
+    levelUp(state);
+    const leveledNaturally = state.level > levelAtStart;
+    if (lock) sellJunk(state, lock.comp);
+    else sellJunkAny(state, focus);
+    const target = chooseDeck(state, tracks, lock);
+    let pursued = target;
+    if (step.kind === "carousel" && step.stage >= 2 && step.stage <= 4) giveCarousel(state, target.comp, rng);
+    else if (step.kind !== "carousel") {
+      const planned = planIndex.get(step.id);
+      const hint = lock
+        ? storedActionAt(lock.comp.id, step.id)
+        : storedActionAt((lastBuyer ?? target).comp.id, step.id);
+      const hinted = lastBuyer || lock ? hint : majorityAction(tracks, step.id);
+      const action =
+        policy && planned !== undefined
+          ? asAction(
+              policy({
+                features: anyDeckFeatures(state, tracks, lastBuyer ?? target, planned, plan.length, leveledNaturally, sharedSeen, sharedLast),
+                roundIndex: planned,
+                roundCount: plan.length,
+                stage: step.id,
+                hint: hinted,
+              }),
+            )
+          : hinted;
+      const buyAs = (slots: readonly string[]) => (lock ? lock : buyerForShop(state, tracks, slots, lastBuyer?.comp.id ?? null));
+      if (action === "level") {
+        if (!leveledNaturally) buyOneLevel(state);
+        const slots = rollShop(state, rng);
+        pursued = buyAs(slots);
+        buyShop(state, slots, pursued.comp, pursued.guide, "level");
+      } else if (action === "reroll") {
+        if (lock) rerollRound(state, rng, lock.comp, lock.guide);
+        else pursued = rerollAny(state, rng, tracks, lastBuyer?.comp.id ?? null);
+      } else {
+        const slots = rollShop(state, rng);
+        pursued = buyAs(slots);
+        buyShop(state, slots, pursued.comp, pursued.guide, "save");
+      }
+      if (!lock) lastBuyer = pursued;
+      remember(state, pursued.comp);
+    }
+    if (step.kind === "combat" || step.kind === "augment") {
+      const win = rng() < 0.5;
+      if (win) {
+        state.winStreak += 1;
+        state.lossStreak = 0;
+      } else {
+        state.lossStreak += 1;
+        state.winStreak = 0;
+      }
+      state.gold += (win ? WIN_GOLD : 0) + streakGold(win ? state.winStreak : state.lossStreak);
+    }
+    const combatGold = step.kind === "combat" ? state.gold : null;
+    state.gold += interestGold(state.gold);
+    if (index >= start && index <= horizon) {
+      if (lock) applyUnlocks(state, lock.comp, combatGold, granted);
+      else {
+        for (const track of tracks) {
+          if (!track.judged) applyUnlocks(state, track.comp, combatGold, granted);
+        }
+      }
+      if (state.level >= 4 && tracks.some((track) => !track.judged && state.level < track.guide.level)) {
+        const field = fieldBoard(state, pursued.comp);
+        const ok = milestoneBoardOk(pursued.comp, field.units, field.items, state.level);
+        sharedSeen.add(state.level);
+        sharedLast.set(state.level, ok);
+      }
+      for (const track of tracks) {
+        if (track.judged || index !== track.end) continue;
+        if (lock && track !== lock && track.end > lock.end) continue;
+        const field = fieldBoard(state, track.comp);
+        const ok = milestoneBoardOk(track.comp, field.units, field.items, state.level);
+        const carry = state.owned[track.comp.carryId] ?? 0;
+        const onBoard = field.units.some((unit) => unit.championId === track.comp.carryId);
+        const finalOk = state.level >= track.guide.level && state.gold >= track.guide.minGold && carry >= track.guide.carryCopies && onBoard && ok;
+        const levels = boardLevels(track.guide);
+        const milestonesOk = levels.every((level) => sharedSeen.has(level) && sharedLast.get(level) === true);
+        track.chain = milestonesOk && finalOk;
+        track.judged = true;
+        if (lock && track === lock) lockedChain = track.chain;
+      }
+      if (index === horizon) {
+        return { any: tracks.some((track) => track.chain), finished: tracks.filter((track) => track.chain).map((track) => track.comp.id), lockedChain };
+      }
+    }
+  }
+  throw new Error("any-deck missed the horizon");
+}
+
+/** 세트 공용 시드. 고정 목표와 갈아타기 목표가 같은 400판을 본다. */
+export function anyDeckSeed(setId: string, trial: number): number {
+  return hashSeed(`any-deck:${setId}`) + trial * 997;
+}
+
+export function anyDeckAtTrial(setId: string, trial: number, policy: DecisionPolicy | null, lockId: string | null = null): AnyDeckPlay {
+  return playAnyDeck(mulberry32(anyDeckSeed(setId, trial)), policy, lockId);
+}
+
+export function countAnyDeck(setId: string, policy: DecisionPolicy | null, trials = TRIALS, lockId: string | null = null): number {
+  let hits = 0;
+  for (let trial = 0; trial < trials; trial += 1) {
+    if (anyDeckAtTrial(setId, trial, policy, lockId).any) hits += 1;
+  }
+  return hits;
+}
+
+export function chainAtSeed(comp: Comp, seed: number): boolean {
+  const guide = guideFor(comp.id);
+  const actions = (activeRoster?.actions ?? BEST_ACTIONS)[comp.id];
+  if (!actions) throw new Error(`no stored actions for ${comp.id}`);
+  return playTrial(comp, guide, actions, mulberry32(seed), false).chain;
 }
 
 export function countChain(comp: Comp, actions: readonly RoundAction[], trials: number): number {

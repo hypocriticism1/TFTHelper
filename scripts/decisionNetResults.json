@@ -1,79 +1,42 @@
 {
-  "metric": "chain hits on trials 0-399, seed hash(compId)+trial*997",
-  "architecture": "MLP 48-16-3, ReLU hidden, linear action scores",
-  "training": "100 seeds x 2 policy-iteration passes, Monte Carlo chain targets, margin chosen on trials 400-699",
-  "comps": [
+  "metric": "any stored top deck finished by its own guide stage, trials 0-399, seed hash('any-deck:' + setId) + trial * 997",
+  "note": "한 조합을 고정하지 않는다. 상점에 나온 기물로 목표 덱을 바꾸고, 레벨마다 그때 사던 덱의 강한 보드를 이정표로 본다. 강한 보드는 특성이 켜지고 피해와 수비가 모두 있는 보드이다. 행동은 리롤, 레벨, 50골드 이자뿐이다.",
+  "architecture": "MLP 66-16-3, ReLU hidden, linear action scores. 47 shared-and-slot features plus 19 round one-hot.",
+  "training": "36 seeds x 2 policy-iteration passes from seed 2000. One-step Monte Carlo of any-deck success. Margin chosen on trials 400-559. Official trials 0-399 scored once.",
+  "sets": [
     {
-      "compId": "da-brambleback18-12222be6",
-      "compName": "덩굴정령 · 파수꾼 · 조약돌",
-      "stored": 84,
-      "trained": 82,
+      "setId": "18",
       "trials": 400,
-      "margin": 0.04,
-      "heldOutScript": 66,
-      "heldOutTrained": 71,
-      "deviate": 0.15232142857142858,
-      "adopted": false
-    },
-    {
-      "compId": "da-18-ahri-21947260",
-      "compName": "아리 · 세트 · 라칸",
-      "stored": 350,
-      "trained": 350,
-      "trials": 400,
-      "margin": null,
-      "heldOutScript": 273,
-      "heldOutTrained": 273,
-      "deviate": 0,
-      "adopted": false
-    },
-    {
-      "compId": "da-18-alune",
-      "compName": "선봉대 알룬",
-      "stored": 67,
-      "trained": 70,
-      "trials": 400,
-      "margin": 0,
-      "heldOutScript": 50,
-      "heldOutTrained": 58,
-      "deviate": 0.3684210526315789,
-      "adopted": true
-    },
-    {
-      "compId": "s19-hyperpop-ziggs",
-      "compName": "하이퍼팝 · 직스",
-      "stored": 247,
-      "trained": 247,
-      "trials": 400,
-      "margin": null,
-      "heldOutScript": 196,
-      "heldOutTrained": 196,
-      "deviate": 0,
-      "adopted": false
-    },
-    {
-      "compId": "s19-classical-jhin",
-      "compName": "클래식 · 진",
-      "stored": 353,
-      "trained": 353,
-      "trials": 400,
-      "margin": 0,
-      "heldOutScript": 272,
-      "heldOutTrained": 273,
-      "deviate": 0.11017857142857143,
-      "adopted": true
-    },
-    {
-      "compId": "s19-choreographer-ahri",
-      "compName": "안무가 · 아리",
-      "stored": 187,
-      "trained": 258,
-      "trials": 400,
+      "switchingScript": 246,
+      "trained": 274,
       "margin": 0.2,
-      "heldOutScript": 140,
-      "heldOutTrained": 198,
-      "deviate": 0.03767857142857143,
-      "adopted": true
+      "heldOutTrials": 160,
+      "heldOutScript": 103,
+      "heldOutTrained": 122,
+      "fixed": [
+        { "compId": "da-brambleback18-12222be6", "name": "덩굴정령 · 파수꾼 · 조약돌", "any": 82 },
+        { "compId": "da-18-ahri-21947260", "name": "아리 · 세트 · 라칸", "any": 345 },
+        { "compId": "da-18-alune", "name": "선봉대 알룬", "any": 77 }
+      ],
+      "trainedFinished": "아리 235, 아리+알룬 9, 알룬 21, 덩굴정령 9, 없음 126"
+    },
+    {
+      "setId": "19",
+      "trials": 400,
+      "switchingScript": 144,
+      "trained": 190,
+      "margin": 0,
+      "heldOutTrials": 160,
+      "heldOutScript": 60,
+      "heldOutTrained": 85,
+      "fixed": [
+        { "compId": "s19-hyperpop-ziggs", "name": "하이퍼팝 · 직스", "any": 192 },
+        { "compId": "s19-da-mel19-254", "name": "락 · 멜", "any": 279 },
+        { "compId": "s19-classical-jhin", "name": "클래식 · 진", "any": 347 },
+        { "compId": "s19-da-jinx19-1115", "name": "Ionic Spark · 징크스", "any": 9 },
+        { "compId": "s19-choreographer-ahri", "name": "안무가 · 아리", "any": 349 }
+      ],
+      "trainedFinished": "직스 95, 안무가 아리 28, 멜 25, 진 23, 겹친 마무리 19, 없음 210"
     }
   ]
 }

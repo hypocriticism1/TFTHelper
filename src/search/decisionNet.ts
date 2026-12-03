@@ -1,29 +1,27 @@
-import { DECISION_FEATURE_COUNT, type DecisionPolicy, type DecisionView, type ShopAction } from "./buildupSim.ts";
-import { TRAINED_SPECS } from "./decisionNetSpecs.ts";
+import { ANY_DECK_FEATURE_COUNT, type DecisionPolicy, type DecisionView, type ShopAction } from "./buildupSim.ts";
+import { ANY_DECK_SPECS } from "./decisionNetSpecs.ts";
 
 /**
- * Small MLP that scores the three shop actions already in the buildup sim.
- * It does not replace BEST_ACTIONS or BEST_ACTIONS_19. `simulateBuildups` is unchanged.
+ * 한 조합을 고정하지 않는다.
+ * 레벨마다 그때 사던 덱의 강한 보드를 이정표로 본다. 강한 보드는 조합 특성이 켜지고 피해와 수비가 모두 있는 보드이며, 정해 둔 한 판 배치가 아니다.
+ * 상점에 나온 기물, 특히 캐리를 보고 목표 덱을 바꾼다. 그 덱의 가이드 단계까지 저장된 상위 덱 중 아무거나 끝나면 성공이다.
+ * 행동은 리롤, 레벨, 50골드 이자뿐이다.
  *
- * `trainedPolicy(compId)` returns a policy for a comp whose network matched or
- * beat that comp's stored script on trials 0–399. It returns null for the
- * other stored comps; keep their stored action list. Set 19 comps have to be
- * scored inside `withRoster` (the same roster as the set 19 self-check).
- *
- * `countChainWithPolicy(comp, trainedPolicy(comp.id), 400)` uses the stored
- * path's seeds: hash(comp id) + trial * 997. The network keeps the stored
- * action unless its action score is higher by that comp's margin.
+ * 세트 18: countAnyDeck("18", anyDeckPolicy("18"), 400)
+ * 세트 19: 셀프체크와 같은 withRoster 안에서 countAnyDeck("19", anyDeckPolicy("19"), 400)
+ * 정책이 null이면 상점 목표의 저장 행동만 따른다.
+ * 시드는 anyDeckSeed(세트, 판)이고, 고정 목표도 같은 시드다.
+ * 네트워크는 그 저장 행동을 두고, 점수 차가 margin보다 클 때만 다른 행동을 고른다.
  */
 
 export const MAX_SHOP_ROUNDS = 19;
 export const DECISION_HIDDEN = 16;
-export const DECISION_INPUTS = DECISION_FEATURE_COUNT + MAX_SHOP_ROUNDS;
+export const ANY_DECK_INPUTS = ANY_DECK_FEATURE_COUNT + MAX_SHOP_ROUNDS;
 export const NET_ACTIONS = ["reroll", "level", "save"] as const;
 
-export type DecisionNetSpec = {
-  compId: string;
-  script: readonly ShopAction[];
-  /** Below 0, pick the highest score. Otherwise leave the script unless a score clears it by this much. */
+export type AnyDeckSpec = {
+  setId: "18" | "19";
+  /** 0 미만이면 최고 점수. 그 외에는 힌트 행동보다 이 값 이상 높을 때만 바꾼다. */
   margin: number;
   w1: readonly (readonly number[])[];
   b1: readonly number[];
@@ -31,16 +29,16 @@ export type DecisionNetSpec = {
   b2: readonly number[];
 };
 
-export function fillInput(features: readonly number[], roundIndex: number, dest: number[]) {
-  if (features.length !== DECISION_FEATURE_COUNT) throw new Error("decision feature width");
+export function fillAnyInput(features: readonly number[], roundIndex: number, dest: number[]) {
+  if (features.length !== ANY_DECK_FEATURE_COUNT) throw new Error("any-deck feature width");
   if (roundIndex < 0 || roundIndex >= MAX_SHOP_ROUNDS) throw new Error(`round ${roundIndex}`);
-  for (let index = 0; index < DECISION_FEATURE_COUNT; index += 1) dest[index] = features[index] ?? 0;
-  for (let index = 0; index < MAX_SHOP_ROUNDS; index += 1) dest[DECISION_FEATURE_COUNT + index] = index === roundIndex ? 1 : 0;
+  for (let index = 0; index < ANY_DECK_FEATURE_COUNT; index += 1) dest[index] = features[index] ?? 0;
+  for (let index = 0; index < MAX_SHOP_ROUNDS; index += 1) dest[ANY_DECK_FEATURE_COUNT + index] = index === roundIndex ? 1 : 0;
 }
 
-export function forwardQ(spec: DecisionNetSpec, input: readonly number[]): [number, number, number] {
+export function forwardAny(spec: AnyDeckSpec, input: readonly number[]): [number, number, number] {
   const hidden = DECISION_HIDDEN;
-  const width = DECISION_INPUTS;
+  const width = ANY_DECK_INPUTS;
   const activity = new Array<number>(hidden);
   for (let row = 0; row < hidden; row += 1) {
     const weights = spec.w1[row];
@@ -56,18 +54,17 @@ export function forwardQ(spec: DecisionNetSpec, input: readonly number[]): [numb
   return scores;
 }
 
-export function chooseAction(spec: DecisionNetSpec, view: DecisionView): ShopAction {
-  const input = new Array<number>(DECISION_INPUTS);
-  fillInput(view.features, view.roundIndex, input);
-  const scores = forwardQ(spec, input);
-  const script = spec.script[view.roundIndex] ?? "save";
-  const scriptIndex = NET_ACTIONS.indexOf(script);
-  let best = scriptIndex >= 0 ? scriptIndex : 2;
+export function chooseAnyAction(spec: AnyDeckSpec, view: DecisionView): ShopAction {
+  const input = new Array<number>(ANY_DECK_INPUTS);
+  fillAnyInput(view.features, view.roundIndex, input);
+  const scores = forwardAny(spec, input);
+  const hint = view.hint ?? "save";
+  const hintIndex = NET_ACTIONS.indexOf(hint);
+  let best = hintIndex >= 0 ? hintIndex : 2;
   let bestScore = scores[best] ?? 0;
-  const margin = spec.margin;
   for (let action = 0; action < 3; action += 1) {
     const score = scores[action] ?? 0;
-    const clears = margin < 0 ? score > bestScore : score > bestScore + margin;
+    const clears = spec.margin < 0 ? score > bestScore : score > bestScore + spec.margin;
     if (clears) {
       best = action;
       bestScore = score;
@@ -76,14 +73,14 @@ export function chooseAction(spec: DecisionNetSpec, view: DecisionView): ShopAct
   return NET_ACTIONS[best] ?? "save";
 }
 
-export function policyFromSpec(spec: DecisionNetSpec): DecisionPolicy {
-  return (view) => chooseAction(spec, view);
+export function policyFromAnySpec(spec: AnyDeckSpec): DecisionPolicy {
+  return (view) => chooseAnyAction(spec, view);
 }
 
-const TRAINED_BY_COMP = new Map(TRAINED_SPECS.map((spec) => [spec.compId, spec]));
+const ANY_BY_SET = new Map(ANY_DECK_SPECS.map((spec) => [spec.setId, spec]));
 
-/** Shop policy for one stored comp, or null when that comp keeps its stored script. */
-export function trainedPolicy(compId: string): DecisionPolicy | null {
-  const spec = TRAINED_BY_COMP.get(compId);
-  return spec ? policyFromSpec(spec) : null;
+/** 세트 18 또는 19. 학습 가중치가 없으면 null이고, 그때는 상점 목표의 저장 행동을 쓴다. */
+export function anyDeckPolicy(setId: "18" | "19"): DecisionPolicy | null {
+  const spec = ANY_BY_SET.get(setId);
+  return spec ? policyFromAnySpec(spec) : null;
 }
