@@ -679,6 +679,7 @@ console.log(
 
 const { SET19 } = await import("../data/seasons/set19.ts");
 const { SET19_FINISHES, SET19_MARKS, SET19_UNLOCKS } = await import("../data/set19Guides.ts");
+const { SET19_UNLOCK_DEFS } = await import("../data/set19Unlocks.ts");
 const { BEST_ACTIONS_19 } = await import("../data/bestActions19.ts");
 const { STORED_PATHS_19 } = await import("../data/storedPaths19.ts");
 const unlocks = new Set(SET19_UNLOCKS);
@@ -696,6 +697,7 @@ withRoster(
     actions: BEST_ACTIONS_19,
     poolKey: (id) => id,
     marks: (compId) => SET19_MARKS[compId] ?? {},
+    unlocks: SET19_UNLOCK_DEFS,
   },
   () => {
     const fresh = simulateBuildups();
@@ -712,7 +714,19 @@ withRoster(
       assert(!path.actions.some((row) => !["reroll", "level", "save"].includes(row.action)), `${comp.name} action`);
       const finalStep = path.milestones[path.milestones.length - 1];
       assert(finalStep?.kind === "final" && finalStep.stage === finish.stage, `${comp.name} final stage`);
-      assert(path.chainHits > 0 && path.chainHits === finalStep?.hitsGivenPrior, `${comp.name} chain`);
+      const unlockIds = comp.units.filter((id) => unlocks.has(id));
+      assert((path.unlocks ?? []).map((step) => step.championId).join() === unlockIds.join(), `${comp.name} unlock steps`);
+      for (const step of path.unlocks ?? []) {
+        const def = SET19_UNLOCK_DEFS.find((row) => row.championId === step.championId);
+        assert(def && step.text === def.text && step.english === def.english, `${step.championId} unlock text`);
+        assert(step.readOn === "2026-12-03" && unlocks.has(step.championId), `${step.championId} unlock date`);
+      }
+      const carryUnlock = (path.unlocks ?? []).find((step) => step.championId === comp.carryId);
+      if (carryUnlock && carryUnlock.hits === 0) {
+        assert(path.chainHits === 0, `${comp.name} unlock carry was not reached`);
+      } else {
+        assert(path.chainHits > 0 && path.chainHits === finalStep?.hitsGivenPrior, `${comp.name} chain`);
+      }
       const boardLevels = path.milestones.filter((step) => step.kind === "board").map((step) => step.level);
       assert(boardLevels.join() === Array.from({ length: finish.level - 4 }, (_, index) => index + 4).join(), `${comp.name} levels`);
       for (const step of path.milestones) {
@@ -728,7 +742,7 @@ withRoster(
         }
       }
       const carry = finalStep?.units.find((unit) => unit.championId === comp.carryId);
-      assert(carry && carry.copies >= finish.carryCopies, `${comp.name} carry copies ${carry?.copies}`);
+      if (path.chainHits > 0) assert(carry && carry.copies >= finish.carryCopies, `${comp.name} carry copies ${carry?.copies}`);
     }
   },
 );

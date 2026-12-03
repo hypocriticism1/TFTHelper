@@ -10,8 +10,13 @@ import type { ShopAction } from "../search/buildupSim.ts";
  *   level 8 at 4-2. Updated Dec 3, 2026.
  * Ahri: https://lum.gg/tft/team/ahri-choreographer
  *   level 8 at 4-2. Updated Dec 3, 2026.
- * Jinx Jazz (https://lum.gg/tft/team/jinx-jazz) also says level 8 at 4-2,
- * and that carry is an unlock with no shop rate, so it has no stored path.
+ * Rock Mel: https://blitz.gg/tft/set19/comps/c_7mbkjgp3
+ *   The keep list is Bard, Galio, Swain, Alistar, Aurora, Locke, Mel, Pyke.
+ *   Level 8 at 4-2, then slow roll. Read 2026-12-03 KST.
+ * Jinx: https://blitz.gg/tft/set19/comps/c_f2xslhfn
+ *   Variation 1 keeps Annie, Lucian, Braum, Galio, Jinx, Mel, Shyvana, Yuumi
+ *   and leaves Smeech out. Level 8 at 4-2, stay above 20 gold. Read 2026-12-03 KST.
+ * Pages whose unit list adds Smeech are not used for these two boards.
  */
 export const SET19_FINISHES: readonly GuideFinish[] = [
   {
@@ -44,6 +49,26 @@ export const SET19_FINISHES: readonly GuideFinish[] = [
     readOn: "2026-12-03",
     text: "4-2에 8레벨과 아리",
   },
+  {
+    compId: "s19-da-mel19-254",
+    stage: "4-2",
+    level: 8,
+    carryCopies: 1,
+    minGold: 0,
+    url: "https://blitz.gg/tft/set19/comps/c_7mbkjgp3",
+    readOn: "2026-12-03",
+    text: "4-2에 8레벨과 멜",
+  },
+  {
+    compId: "s19-da-jinx19-1115",
+    stage: "4-2",
+    level: 8,
+    carryCopies: 1,
+    minGold: 20,
+    url: "https://blitz.gg/tft/set19/comps/c_f2xslhfn",
+    readOn: "2026-12-03",
+    text: "4-2에 8레벨, 징크스, 20골드 이상",
+  },
 ];
 
 /** Level rounds named on those pages. Unlisted rounds stay on 50-gold interest until the search moves them. */
@@ -69,6 +94,20 @@ export const SET19_MARKS: Readonly<Record<string, Readonly<Record<string, ShopAc
     "2-5": "level",
     "3-2": "level",
     "3-6": "level",
+    "4-2": "level",
+  },
+  "s19-da-mel19-254": {
+    "2-1": "level",
+    "2-5": "level",
+    "3-1": "level",
+    "3-5": "level",
+    "4-2": "level",
+  },
+  "s19-da-jinx19-1115": {
+    "2-1": "level",
+    "2-5": "level",
+    "3-2": "level",
+    "3-5": "level",
     "4-2": "level",
   },
 };

@@ -2,7 +2,7 @@ import { useSyncExternalStore } from "react";
 import { GUIDE_READ, ODDS_READ, ODDS_SOURCES, OMITTED } from "../data/published.ts";
 import { STORED_PATHS } from "../data/storedPaths.ts";
 import { STORED_PATHS_19 } from "../data/storedPaths19.ts";
-import type { BuildPath } from "../search/buildupSim.ts";
+import type { BuildPath, UnlockStep } from "../search/buildupSim.ts";
 import { champion, guideId, itemOf, subscribeGuide } from "../data/guide.ts";
 import { Pips } from "./Pips.tsx";
 import { Portrait } from "./Portrait.tsx";
@@ -31,7 +31,7 @@ export function StoredPaths() {
       <h2>저장된 빌드업</h2>
       <p>
         {seasonId === "19"
-          ? "세트 19에서 마무리 단계가 공개된 보드입니다. 게임 수와 평균 등수는 그 8인 보드의 표이고, "
+          ? "세트 19에서 같은 8인 보드의 마무리 단계가 공개된 조합입니다. 해금 기물은 상점에 없고, 공개된 해금 문장이 빌드업의 단계입니다. 게임 수와 평균 등수는 그 8인 보드의 표이고, "
           : "200게임 이상인 세트 18 보드 중 평균 등수가 가장 좋은 조합입니다. "}
         가이드를 읽은 날은 {readOn} ({GUIDE_READ.zone})이고, 그 단계까지 {paths[0]?.trials ?? 0}판을 굴린 도달 비율입니다. 레벨마다 미리 정한 보드
         하나가 아니라, 특성이 켜지고 피해와 수비가 있는 강한 보드면 통과입니다. 지금 올려 둔 기물에서 최종 덱을 다시 찾지 않습니다.
@@ -64,6 +64,7 @@ export function StoredPaths() {
                   </small>
                 </h4>
                 <p>{path.summary}</p>
+                {(path.unlocks ?? []).length > 0 ? <UnlockList steps={path.unlocks ?? []} trials={path.trials} /> : null}
                 <ol className="route">
                   {path.milestones.map((step) => (
                     <li key={step.stage}>
@@ -79,6 +80,9 @@ export function StoredPaths() {
                       <p className="muted">
                         강도 {step.strength.toFixed(1)} · 피해 {step.damage.toFixed(1)} · 수비 {step.tank.toFixed(1)} · 특성 {step.breakpoints}
                       </p>
+                      {step.units.length === 0 ? (
+                        <p className="muted">이 400판에서 이 칸을 통과한 예시 보드가 없다.</p>
+                      ) : (
                       <div className="route-units">
                         {step.units.map((unit) => {
                           const champ = champion(unit.championId);
@@ -101,7 +105,8 @@ export function StoredPaths() {
                           );
                         })}
                       </div>
-                      {step.itemIds.length > 0 ? (
+                      )}
+                      {step.units.length === 0 ? null : step.itemIds.length > 0 ? (
                         step.itemIds.map((id) => <ItemLine key={id} id={id} />)
                       ) : (
                         <p className="muted">이 예시에 올라간 완성 아이템 없음</p>
@@ -136,6 +141,47 @@ export function StoredPaths() {
         </ul>
       </details>
     </section>
+  );
+}
+
+function UnlockList({ steps, trials }: { steps: readonly UnlockStep[]; trials: number }) {
+  return (
+    <div>
+      <h4>해금</h4>
+      <ul className="route">
+        {steps.map((step) => {
+          const champ = champion(step.championId);
+          return (
+            <li key={step.championId}>
+              <div className="route-stage">{champ.name}</div>
+              <p>{step.text}</p>
+              <p className="muted">{step.english}</p>
+              {step.levelText ? <p className="muted">{step.levelText}</p> : null}
+              <p className="muted">
+                <a href={step.textUrl} target="_blank" rel="noreferrer">
+                  한국어 문장
+                </a>
+                {" · "}
+                <a href={step.englishUrl} target="_blank" rel="noreferrer">
+                  영어 문장
+                </a>
+                {" · "}
+                {step.readOn}
+              </p>
+              <p className="stored-odds">
+                {step.hits == null ? "이 400판에 넣지 않음" : percent(step.hits, trials)}
+                {step.hits == null ? null : (
+                  <small>
+                    {step.hits}/{trials}
+                  </small>
+                )}
+              </p>
+              <p className="muted">{step.note}</p>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
   );
 }
 

@@ -1,6 +1,7 @@
 import { writeFileSync } from "node:fs";
 import { SET19 } from "../src/data/seasons/set19.ts";
 import { SET19_FINISHES, SET19_MARKS, SET19_UNLOCKS } from "../src/data/set19Guides.ts";
+import { SET19_UNLOCK_DEFS } from "../src/data/set19Unlocks.ts";
 import {
   countChain,
   guideSeed,
@@ -27,6 +28,7 @@ const roster: SimRoster = {
   actions: {},
   poolKey: (id) => id,
   marks: (compId) => SET19_MARKS[compId] ?? {},
+  unlocks: SET19_UNLOCK_DEFS,
 };
 
 function clone(actions: readonly RoundAction[]): RoundAction[] {
@@ -106,7 +108,7 @@ withRoster(roster, () => {
   roster.actions = found;
   const paths = roster.comps.map((comp) => {
     const path = runPath(comp, found[comp.id] ?? [], 400);
-    path.policy = `${path.policy} 세트 19에서 해제 퀘스트가 적힌 기물은 그 페이지에 상점 확률이 없어 풀에 넣지 않는다.`;
+    path.policy = `${path.policy} 세트 19에서 해금 문장이 적힌 기물은 그 페이지에 상점 확률이 없어 풀에 넣지 않는다. 공개된 해금 문장은 빌드업의 단계다.`;
     return path;
   });
   for (const path of paths) {
