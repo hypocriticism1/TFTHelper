@@ -35,6 +35,27 @@ export type ShopAction = "reroll" | "level" | "save";
 
 export type RoundAction = { stage: string; action: ShopAction };
 
+/**
+ * State the shop loop can see when it picks reroll, level, or save.
+ * Features use the roster, gold, board, and published odds already in the sim.
+ */
+export type DecisionView = {
+  features: readonly number[];
+  roundIndex: number;
+  roundCount: number;
+  stage: string;
+};
+
+export type DecisionPolicy = (view: DecisionView) => ShopAction;
+
+export const DECISION_FEATURE_COUNT = 29;
+
+const ACTION_SET: ReadonlySet<string> = new Set(["reroll", "level", "save"]);
+
+function asAction(value: ShopAction): ShopAction {
+  return ACTION_SET.has(value) ? value : "save";
+}
+
 const ROUNDS = roundList();
 const ACTIONS: readonly ShopAction[] = ["reroll", "level", "save"];
 
@@ -661,13 +682,89 @@ function boardLevels(guide: GuideFinish): number[] {
   return levels;
 }
 
-function playTrial(comp: Comp, guide: GuideFinish, actions: readonly RoundAction[], rng: () => number, record: boolean): Play {
+function buildDecisionView(
+  state: SimState,
+  comp: Comp,
+  guide: GuideFinish,
+  stage: string,
+  roundIndex: number,
+  roundCount: number,
+  leveledNaturally: boolean,
+): DecisionView {
+  const field = fieldBoard(state, comp);
+  const score = fieldScore(field.units, field.items);
+  const strong = milestoneBoardOk(comp, field.units, field.items, state.level);
+  const carryCost = costOf(comp.carryId);
+  const odds = (SHOP_ODDS_18[state.level] ?? SHOP_ODDS_18[10])?.[carryCost - 1] ?? 0;
+  const nextLevel = Math.min(10, state.level + 1);
+  const baseNeed = state.level >= 10 ? 0 : (XP_TO_REACH[nextLevel] ?? 0);
+  const need = state.cheaper ? Math.max(0, baseNeed - 2) : baseNeed;
+  const xpProgress = need <= 0 ? 1 : Math.min(1, state.xp / need);
+  const missingXp = Math.max(0, need - state.xp);
+  const levelCost = state.level >= 10 ? 0 : Math.ceil(missingXp / XP_BUY_AMOUNT) * XP_BUY_GOLD;
+  let found = 0;
+  let twoStar = 0;
+  for (const id of comp.units) {
+    const copies = state.owned[id] ?? 0;
+    if (copies > 0) found += 1;
+    if (copies >= 3) twoStar += 1;
+  }
+  const unitCount = Math.max(1, comp.units.length);
+  const itemGoal = Math.max(1, comp.carryItems.length + comp.tankItems.length);
+  const poolMax = POOL_COPIES_18[carryCost] ?? 1;
+  const poolLeft = state.pool[poolKey(comp.carryId)] ?? 0;
+  const minGold = guide.minGold;
+  const features = [
+    Math.min(3, state.gold / 50),
+    state.level / 10,
+    xpProgress,
+    leveledNaturally ? 1 : 0,
+    state.cheaper ? 1 : 0,
+    field.units.length >= state.level ? 1 : 0,
+    strong ? 1 : 0,
+    score.damage > 0 ? 1 : 0,
+    score.tank > 0 ? 1 : 0,
+    Math.min(1, (state.owned[comp.carryId] ?? 0) / Math.max(1, guide.carryCopies)),
+    odds / 100,
+    found / unitCount,
+    twoStar / unitCount,
+    Math.max(0, guide.level - state.level) / 8,
+    state.gold >= 50 ? 1 : 0,
+    state.gold >= 50 ? 1 : (state.gold % 10) / 10,
+    !leveledNaturally && state.gold >= XP_BUY_GOLD && state.level < guide.level ? 1 : 0,
+    levelCost / 40,
+    state.gold >= 50 && state.gold - levelCost < 50 ? 1 : 0,
+    Math.min(1, state.winStreak / 6),
+    Math.min(1, state.lossStreak / 6),
+    Math.min(1, state.completed.length / itemGoal),
+    Math.min(1, state.components.length / 8),
+    Math.min(1, score.strength / 40),
+    roundCount <= 1 ? 0 : (roundCount - 1 - roundIndex) / (roundCount - 1),
+    poolLeft / poolMax,
+    field.units.some((unit) => unit.championId === comp.carryId) ? 1 : 0,
+    minGold <= 0 || state.gold >= minGold ? 1 : 0,
+    minGold <= 0 ? 1 : Math.min(1, state.gold / minGold),
+  ];
+  if (features.length !== DECISION_FEATURE_COUNT) throw new Error("decision feature width");
+  return { features, roundIndex, roundCount, stage };
+}
+
+function playTrial(
+  comp: Comp,
+  guide: GuideFinish,
+  actions: readonly RoundAction[],
+  rng: () => number,
+  record: boolean,
+  policy?: DecisionPolicy,
+): Play {
   const state = freshState();
   const encounter = ENCOUNTERS[pickWeighted(rng, ENCOUNTERS.map((row) => row.weight))] ?? ENCOUNTERS[0];
   if (!encounter) throw new Error("encounter table is empty");
   openEncounter(state, encounter.id, rng);
   sellJunk(state, comp);
   const actionAt = new Map(actions.map((row) => [row.stage, row.action]));
+  const plan = policy ? shopRounds(guide.stage) : null;
+  const planIndex = plan ? new Map(plan.map((id, index) => [id, index])) : null;
   const start = ROUNDS.findIndex((step) => step.id === "2-1");
   const end = ROUNDS.findIndex((step) => step.id === guide.stage);
   const levels = boardLevels(guide);
@@ -686,7 +783,11 @@ function playTrial(comp: Comp, guide: GuideFinish, actions: readonly RoundAction
     sellJunk(state, comp);
     if (step.kind === "carousel" && step.stage >= 2 && step.stage <= 4) giveCarousel(state, comp, rng);
     else if (step.kind !== "carousel") {
-      const action = actionAt.get(step.id) ?? "save";
+      const planned = planIndex?.get(step.id);
+      const action =
+        policy && plan && planned !== undefined
+          ? asAction(policy(buildDecisionView(state, comp, guide, step.id, planned, plan.length, leveledNaturally)))
+          : (actionAt.get(step.id) ?? "save");
       if (action === "level") {
         if (!leveledNaturally) buyOneLevel(state);
         buyShop(state, rollShop(state, rng), comp, guide, "level");
@@ -823,6 +924,26 @@ export function runPath(comp: Comp, actions: readonly RoundAction[], trials = TR
     chainHits,
     milestones,
   };
+}
+
+function planActions(compId: string): RoundAction[] {
+  return shopRounds(guideFor(compId).stage).map((stage) => ({ stage, action: "save" }));
+}
+
+/** Same seeds as `countChain`: `hash(comp) + trial * 997`, one trial. */
+export function chainAtTrial(comp: Comp, policy: DecisionPolicy, trial: number): boolean {
+  const guide = guideFor(comp.id);
+  const rng = mulberry32(hashSeed(comp.id) + trial * 997);
+  return playTrial(comp, guide, planActions(comp.id), rng, false, policy).chain;
+}
+
+/** Reach count for a state-dependent policy. Trial 0 matches the stored-path seed. */
+export function countChainWithPolicy(comp: Comp, policy: DecisionPolicy, trials = TRIALS): number {
+  let hits = 0;
+  for (let trial = 0; trial < trials; trial += 1) {
+    if (chainAtTrial(comp, policy, trial)) hits += 1;
+  }
+  return hits;
 }
 
 export function countChain(comp: Comp, actions: readonly RoundAction[], trials: number): number {

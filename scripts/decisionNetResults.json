@@ -1,0 +1,79 @@
+{
+  "metric": "chain hits on trials 0-399, seed hash(compId)+trial*997",
+  "architecture": "MLP 48-16-3, ReLU hidden, linear action scores",
+  "training": "100 seeds x 2 policy-iteration passes, Monte Carlo chain targets, margin chosen on trials 400-699",
+  "comps": [
+    {
+      "compId": "da-brambleback18-12222be6",
+      "compName": "덩굴정령 · 파수꾼 · 조약돌",
+      "stored": 84,
+      "trained": 82,
+      "trials": 400,
+      "margin": 0.04,
+      "heldOutScript": 66,
+      "heldOutTrained": 71,
+      "deviate": 0.15232142857142858,
+      "adopted": false
+    },
+    {
+      "compId": "da-18-ahri-21947260",
+      "compName": "아리 · 세트 · 라칸",
+      "stored": 350,
+      "trained": 350,
+      "trials": 400,
+      "margin": null,
+      "heldOutScript": 273,
+      "heldOutTrained": 273,
+      "deviate": 0,
+      "adopted": false
+    },
+    {
+      "compId": "da-18-alune",
+      "compName": "선봉대 알룬",
+      "stored": 67,
+      "trained": 70,
+      "trials": 400,
+      "margin": 0,
+      "heldOutScript": 50,
+      "heldOutTrained": 58,
+      "deviate": 0.3684210526315789,
+      "adopted": true
+    },
+    {
+      "compId": "s19-hyperpop-ziggs",
+      "compName": "하이퍼팝 · 직스",
+      "stored": 247,
+      "trained": 247,
+      "trials": 400,
+      "margin": null,
+      "heldOutScript": 196,
+      "heldOutTrained": 196,
+      "deviate": 0,
+      "adopted": false
+    },
+    {
+      "compId": "s19-classical-jhin",
+      "compName": "클래식 · 진",
+      "stored": 353,
+      "trained": 353,
+      "trials": 400,
+      "margin": 0,
+      "heldOutScript": 272,
+      "heldOutTrained": 273,
+      "deviate": 0.11017857142857143,
+      "adopted": true
+    },
+    {
+      "compId": "s19-choreographer-ahri",
+      "compName": "안무가 · 아리",
+      "stored": 187,
+      "trained": 258,
+      "trials": 400,
+      "margin": 0.2,
+      "heldOutScript": 140,
+      "heldOutTrained": 198,
+      "deviate": 0.03767857142857143,
+      "adopted": true
+    }
+  ]
+}
