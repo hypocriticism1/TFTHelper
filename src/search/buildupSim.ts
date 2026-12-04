@@ -33,6 +33,7 @@ import {
 import { TRAIT_SIDE } from "../data/snapshot.ts";
 import type { Comp } from "../data/types.ts";
 import { bindField, fieldScore, milestoneBoardOk, resetField, starFactor } from "./fieldStrength.ts";
+import { carryFallbackIds, storedTankItems, tankItemUnit } from "./gear.ts";
 
 export const TRIALS = 400;
 
@@ -403,15 +404,24 @@ function sellJunk(state: SimState, comp: Comp) {
   }
 }
 
-function compItemIds(comp: Comp): string[] {
-  return [...comp.carryItems, ...comp.tankItems];
+/** Cores, then the stored tank items, then the carry's next stored items. No second copy, and no item that list does not already name. */
+function targetIds(comp: Comp): string[] {
+  const ids = [...comp.carryItems, ...storedTankItems(comp), ...carryFallbackIds(comp)];
+  const seen = new Set<string>();
+  const targets: string[] = [];
+  for (const id of ids) {
+    if (seen.has(id) || !itemById.get(id)?.recipe) continue;
+    seen.add(id);
+    targets.push(id);
+  }
+  return targets;
 }
 
 function craft(state: SimState, comp: Comp) {
   let moved = true;
   while (moved) {
     moved = false;
-    for (const id of compItemIds(comp)) {
+    for (const id of targetIds(comp)) {
       if (state.completed.includes(id)) continue;
       const recipe = itemById.get(id)?.recipe;
       if (!recipe) continue;
@@ -430,9 +440,10 @@ function craft(state: SimState, comp: Comp) {
   }
 }
 
-function recipesFor(comp: Comp): [string, string][] {
+function recipesFor(comp: Comp, completed: readonly string[]): [string, string][] {
   const recipes: [string, string][] = [];
-  for (const id of compItemIds(comp)) {
+  for (const id of targetIds(comp)) {
+    if (completed.includes(id)) continue;
     const recipe = itemById.get(id)?.recipe;
     if (recipe) recipes.push([recipe[0], recipe[1]]);
   }
@@ -486,14 +497,31 @@ function consumeRecipe(bag: string[], recipe: readonly [string, string]): number
   return got;
 }
 
-/** Carry items, then tank items, then leftover parts of the ones still missing. */
-function itemOutcome(components: readonly string[], completed: readonly string[], comp: Comp): [number, number, number, number] {
+function countDone(ids: readonly string[], done: readonly string[]): number {
+  return ids.filter((id) => done.includes(id)).length;
+}
+
+function countParts(ids: readonly string[], done: readonly string[], bag: string[]): number {
+  let parts = 0;
+  for (const id of ids) {
+    if (done.includes(id)) continue;
+    const recipe = itemById.get(id)?.recipe;
+    if (recipe) parts += consumeRecipe(bag, recipe);
+  }
+  return parts;
+}
+
+/**
+ * Cores, then stored tank items, then parts of those, then the carry table's next items.
+ * A finished core still outranks a fallback. A tank item the comp does not store adds nothing.
+ */
+function itemOutcome(components: readonly string[], completed: readonly string[], comp: Comp): number[] {
   const bag = components.slice();
   const done = completed.slice();
   let moved = true;
   while (moved) {
     moved = false;
-    for (const id of compItemIds(comp)) {
+    for (const id of targetIds(comp)) {
       if (done.includes(id)) continue;
       const recipe = itemById.get(id)?.recipe;
       if (!recipe || consumeRecipe(bag.slice(), recipe) < 2) continue;
@@ -503,21 +531,16 @@ function itemOutcome(components: readonly string[], completed: readonly string[]
       break;
     }
   }
-  const carry = comp.carryItems.filter((id) => done.includes(id)).length;
-  const tank = comp.tankItems.filter((id) => done.includes(id)).length;
-  let carryParts = 0;
-  let tankParts = 0;
-  for (const id of comp.carryItems) {
-    if (done.includes(id)) continue;
-    const recipe = itemById.get(id)?.recipe;
-    if (recipe) carryParts += consumeRecipe(bag, recipe);
-  }
-  for (const id of comp.tankItems) {
-    if (done.includes(id)) continue;
-    const recipe = itemById.get(id)?.recipe;
-    if (recipe) tankParts += consumeRecipe(bag, recipe);
-  }
-  return [carry, tank, carryParts, tankParts];
+  const tanks = storedTankItems(comp);
+  const fallbacks = carryFallbackIds(comp).filter((id) => !comp.carryItems.includes(id) && !tanks.includes(id));
+  return [
+    countDone(comp.carryItems, done),
+    countDone(tanks, done),
+    countParts(comp.carryItems, done, bag),
+    countParts(tanks, done, bag),
+    countDone(fallbacks, done),
+    countParts(fallbacks, done, bag),
+  ];
 }
 
 function betterOutcome(left: readonly number[], right: readonly number[]): boolean {
@@ -604,7 +627,7 @@ function giveCarousel(state: SimState, comp: Comp, rng: () => number) {
   const index = pickWeighted(rng, CAROUSEL_STAGE_2_TO_4.map((row) => row.weight));
   const grant = CAROUSEL_STAGE_2_TO_4[index]?.grant;
   if (grant === "choose") {
-    const pick = chooseComponent(state.components, recipesFor(comp));
+    const pick = chooseComponent(state.components, recipesFor(comp, state.completed));
     if (pick) state.components.push(pick);
   } else if (grant === "random" && COMPONENTS.length) {
     const pick = COMPONENTS[Math.floor(rng() * COMPONENTS.length)] ?? COMPONENTS[0];
@@ -646,6 +669,43 @@ function equipItems(comp: Comp, units: readonly FieldUnit[], completed: readonly
   const tankHolder = fielded.has(comp.tankId) ? comp.tankId : bestHolder(units, "tank");
   for (const itemId of comp.tankItems) place(itemId, tankHolder);
   return placed;
+}
+
+/**
+ * The deck is finished only when the carry is wearing 3 items and the tank is wearing
+ * the tank items this comp already stores. A missing core is filled from the carry's
+ * stored table, in that table's order. An empty tank list is not replaced.
+ */
+export function finishGear(
+  comp: Comp,
+  units: readonly { championId: string }[],
+  completed: readonly string[],
+): { ok: boolean; carryIds: string[]; tankIds: string[]; itemIds: string[] } {
+  const fielded = new Set(units.map((unit) => unit.championId));
+  const have = (id: string) => completed.includes(id);
+  const carryIds: string[] = [];
+  if (fielded.has(comp.carryId)) {
+    for (const id of comp.carryItems) {
+      if (have(id)) carryIds.push(id);
+    }
+    if (carryIds.length < 3) {
+      for (const id of carryFallbackIds(comp)) {
+        if (carryIds.length >= 3) break;
+        if (have(id) && !carryIds.includes(id)) carryIds.push(id);
+      }
+    }
+  }
+  const wanted = storedTankItems(comp);
+  const tankUnit = tankItemUnit(comp);
+  const tankIds: string[] = [];
+  if (wanted.length > 0 && tankUnit && fielded.has(tankUnit) && tankUnit !== comp.carryId) {
+    for (const id of wanted) {
+      if (have(id) && !carryIds.includes(id)) tankIds.push(id);
+    }
+  }
+  const carryOk = carryIds.length === 3;
+  const tankOk = wanted.length === 0 || tankIds.length === wanted.length;
+  return { ok: carryOk && tankOk, carryIds, tankIds, itemIds: [...carryIds, ...tankIds] };
 }
 
 function betterKey(left: readonly number[], right: readonly number[]): boolean {
@@ -820,7 +880,7 @@ function remember(state: SimState, comp: Comp) {
 }
 
 const POLICY =
-  "라운드마다 리롤, 레벨, 50골드 이자 중 하나만 고른다. 레벨을 지날 때마다 조합 특성이 켜지고 피해와 수비가 모두 있는 보드면 통과다. 2성과 특성이 맞는 다른 구성도 통과한다. 2성은 비용의 2배, 3성은 3배이며 이 배수는 상점 확률이 아니다. 전투 승패는 반반이다. 조우 가중치, 상점, 이자, 경험치, 2·3·4단계 돌림판, 크립 전멸 보상을 공개된 표로 쓴다. 표에 적힌 재료 모루는 재료 8종에서 4개를 뽑아 핵심 아이템에 가장 도움이 되는 1개를 고르고, 완성 모루는 완성 아이템 4개 중 1개를 고른다. 구슬이 비용으로 적은 기물은 그 비용 상점 풀에서 균등하게 고른다. 유물 모루, 뒤집개, 스패튤라는 넣지 않는다. 특정 증강, 협곡야수 상점, 기물이 쓰는 칸 수, 체력은 넣지 않는다.";
+  "라운드마다 리롤, 레벨, 50골드 이자 중 하나만 고른다. 레벨을 지날 때마다 조합 특성이 켜지고 피해와 수비가 모두 있는 보드면 통과다. 2성과 특성이 맞는 다른 구성도 통과한다. 2성은 비용의 2배, 3성은 3배이며 이 배수는 상점 확률이 아니다. 전투 승패는 반반이다. 조우 가중치, 상점, 이자, 경험치, 2·3·4단계 돌림판, 크립 전멸 보상을 공개된 표로 쓴다. 표에 적힌 재료 모루는 재료 8종에서 4개를 뽑아 핵심 아이템에 가장 도움이 되는 1개를 고르고, 완성 모루는 완성 아이템 4개 중 1개를 고른다. 구슬이 비용으로 적은 기물은 그 비용 상점 풀에서 균등하게 고른다. 유물 모루, 뒤집개, 스패튤라는 넣지 않는다. 특정 증강, 협곡야수 상점, 기물이 쓰는 칸 수, 체력은 넣지 않는다. 마무리는 그 단계의 레벨, 핵심 기물, 골드, 별에 더해 아이템이 맞아야 한다. 캐리는 공개된 핵심 3개이고, 핵심을 못 구하면 그 기물 표의 다음 완성 아이템이다. 탱커는 가장 비싼 기물(리롤은 가장 비싼 3성)에 그 조합에 저장된 탱커 아이템을 둔다. 그 목록에 탱커 아이템이 없으면 새 목록을 만들지 않는다.";
 
 const SET19_POLICY =
   " 세트 19에서 해금 문장이 적힌 기물은 그 페이지에 상점 확률이 없어 풀에 넣지 않는다. 공개된 해금 문장은 빌드업의 단계다.";
@@ -978,8 +1038,9 @@ function playTrial(comp: Comp, guide: GuideFinish, actions: readonly RoundAction
       if (index === end) {
         const carry = state.owned[comp.carryId] ?? 0;
         const onBoard = field.units.some((unit) => unit.championId === comp.carryId);
-        const finalOk = state.level >= guide.level && state.gold >= guide.minGold && carry >= guide.carryCopies && onBoard && ok;
-        if (record) deadline = { stage: step.id, level: state.level, units: field.units, itemIds: field.items };
+        const gear = finishGear(comp, field.units, state.completed);
+        const finalOk = state.level >= guide.level && state.gold >= guide.minGold && carry >= guide.carryCopies && onBoard && ok && gear.ok;
+        if (record) deadline = { stage: step.id, level: state.level, units: field.units, itemIds: gear.ok ? gear.itemIds : field.items };
         const levelOk = levels.map((level) => seen.has(level) && lastOk.get(level) === true);
         return { chain: levelOk.every(Boolean) && finalOk, levelOk, finalOk, snaps, deadline, granted: [...granted] };
       }

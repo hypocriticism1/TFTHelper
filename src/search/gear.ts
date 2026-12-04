@@ -76,6 +76,19 @@ export function fallbackItems(unitId: string, exclude: readonly string[], limit 
   return (unitItems()[unitId] ?? []).filter((row) => !skip.has(row.itemId)).slice(0, limit);
 }
 
+/**
+ * Tank items already stored on this comp, and only the ones the side table marks as tank.
+ * Empty when that stored list has no tank item. Callers must not fill the gap.
+ */
+export function storedTankItems(comp: Comp): string[] {
+  return comp.tankItems.filter((id) => itemSide()[id] === "tank");
+}
+
+/** Next items on the carry's stored table, after the published core three. */
+export function carryFallbackIds(comp: Comp): string[] {
+  return fallbackItems(comp.carryId, comp.carryItems, 12).map((row) => row.itemId);
+}
+
 export function placeExtraItem(comp: Comp, itemId: string, holderId: string | null): Placement | null {
   const candidates: Placement[] = [];
   const anvil = itemId.includes("Artifact") || itemId.includes("Radiant");

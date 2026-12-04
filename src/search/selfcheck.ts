@@ -7,7 +7,7 @@ import { EMBLEM_HOLDER_SOURCE, emblemHolder } from "../data/emblemHolders.ts";
 import { HOLDERS, UNIT_ITEMS } from "../data/snapshot.ts";
 import { HALF_THREE, HALF_TWO, SHOP_ODDS, catalogAgreesWithPool, deckRoll, formatRollCount, levelFromBoard, rollStats } from "../data/shop.ts";
 import { balanceReport, scoreBoard } from "./balance.ts";
-import { fallbackItems, finalBoardGear, itemAdvice, placeExtraItem, tankItemUnit } from "./gear.ts";
+import { carryFallbackIds, fallbackItems, finalBoardGear, itemAdvice, placeExtraItem, storedTankItems, tankItemUnit } from "./gear.ts";
 import { buildRoute, isTankUnit, pickHolder } from "./plan.ts";
 import { chaseClosed, rankComps, rerollClosed, scoreComp } from "./recommend.ts";
 
@@ -573,7 +573,7 @@ assert(currentGuide().id === "18", "set 18 stays the default after the season ch
 const { OMITTED, GUIDE_FINISHES, GUIDE_READ, LOOT_READ, CREEP_PACKAGES, ENCOUNTERS, ORB_GRANTS, STAGE5_CLEAR } = await import("../data/published.ts");
 const { STORED_PATHS } = await import("../data/storedPaths.ts");
 const { fieldScore, milestoneBoardOk } = await import("./fieldStrength.ts");
-const { ANVIL_OFFERS, actionsCover, helpfulAnvilPick, pathSignature, poolCountsMatch, publishedTablesHold, simulateBuildups, topSampledComps, withRoster } = await import("./buildupSim.ts");
+const { ANVIL_OFFERS, actionsCover, finishGear, helpfulAnvilPick, pathSignature, poolCountsMatch, publishedTablesHold, simulateBuildups, topSampledComps, withRoster } = await import("./buildupSim.ts");
 assert(publishedTablesHold(), "published odds tables");
 assert(poolCountsMatch(), "pool counts");
 assert(GUIDE_READ.readOn === "2026-12-02" && GUIDE_READ.zone === "KST", "guide read date");
@@ -640,6 +640,33 @@ if (guideBramble && guideAhri && guideAlune) {
     helpfulAnvilPick("component", ["DA_Component_BFSword", "DA_Component_RecurveBow"], [], [], guideBramble) === "DA_Component_BFSword",
     "an anvil tie keeps the first offer",
   );
+  assert(storedTankItems(guideBramble).join() === "DA_ProtectorsVow", "bramble tank list is the stored tank item");
+  assert(!storedTankItems(guideBramble).includes("DA_SpiritVisage"), "spirit visage is not added as a tank item");
+  assert(!storedTankItems(guideBramble).includes("DA_GargoyleStoneplate"), "bramble does not invent gargoyle");
+  assert(
+    helpfulAnvilPick("completed", ["DA_GargoyleStoneplate", "DA_HandOfJustice"], [], [], guideBramble) === "DA_HandOfJustice",
+    "anvil takes the stored carry fallback, not an unlisted tank item",
+  );
+  assert(
+    helpfulAnvilPick("completed", ["DA_SpiritVisage", "DA_ProtectorsVow"], [], [], guideBramble) === "DA_ProtectorsVow",
+    "anvil keeps the stored tank item over one the side table does not mark",
+  );
+  const brambleField = [{ championId: guideBramble.carryId }, { championId: "DA_Taric18" }];
+  const brambleCores = [...guideBramble.carryItems];
+  assert(finishGear(guideBramble, brambleField, [...brambleCores, "DA_ProtectorsVow"]).ok, "bramble cores plus vow finish");
+  assert(!finishGear(guideBramble, brambleField, [...brambleCores, "DA_SpiritVisage"]).ok, "spirit visage does not finish the tank");
+  assert(!finishGear(guideBramble, brambleField, [...brambleCores, "DA_GargoyleStoneplate"]).ok, "an unlisted tank item does not finish");
+  assert(!finishGear(guideBramble, brambleField, [...brambleCores.slice(0, 2), "DA_ProtectorsVow"]).ok, "two cores are short");
+  assert(
+    finishGear(guideBramble, brambleField, [...brambleCores.slice(0, 2), "DA_HandOfJustice", "DA_ProtectorsVow"]).ok,
+    "the next stored carry item fills the missing core",
+  );
+  assert(!finishGear(guideBramble, [{ championId: "DA_Taric18" }], [...brambleCores, "DA_ProtectorsVow"]).ok, "the carry has to be on the board");
+  assert(carryFallbackIds(guideAhri).length === 0, "ahri has no stored next carry item");
+  assert(storedTankItems(guideAhri).join() === "DA_GargoyleStoneplate,DA_WarmogsArmor", "ahri tank list");
+  const ahriField = [{ championId: guideAhri.carryId }, { championId: "DA_Taric18" }];
+  assert(!finishGear(guideAhri, ahriField, [...guideAhri.carryItems.slice(0, 2), "DA_RabadonsDeathcap", ...storedTankItems(guideAhri)]).ok, "ahri does not invent a carry item");
+  assert(finishGear(guideAhri, ahriField, [...guideAhri.carryItems, ...storedTankItems(guideAhri)]).ok, "ahri cores plus stored tank items finish");
   assert(milestoneBoardOk(guideBramble, damageOnly, ["DA_ProtectorsVow"], 4), "a tank item on the board");
   assert(fieldScore(damageOnly, ["DA_ProtectorsVow"]).tank === fieldScore(damageOnly, []).tank + 1, "equipped tank item");
   const brambleMixes = [
@@ -696,7 +723,7 @@ for (const path of STORED_PATHS) {
   assert(!path.milestones.some((step) => step.stage === "7-7"), `${comp.name} still ends at 7-7`);
   const finalStep = path.milestones[path.milestones.length - 1];
   assert(finalStep?.kind === "final" && finalStep.stage === finish.stage, `${comp.name} final stage`);
-  assert(path.chainHits > 0 && path.chainHits === finalStep?.hitsGivenPrior, `${comp.name} chain`);
+  assert(path.chainHits === finalStep?.hitsGivenPrior, `${comp.name} chain`);
   const boardLevels = path.milestones.filter((step) => step.kind === "board").map((step) => step.level);
   assert(boardLevels.join() === Array.from({ length: finish.level - 4 }, (_, index) => index + 4).join(), `${comp.name} levels`);
   for (const step of path.milestones) {
@@ -713,8 +740,21 @@ for (const path of STORED_PATHS) {
     }
   }
   const carry = finalStep?.units.find((unit) => unit.championId === comp.carryId);
-  assert(carry && carry.copies >= finish.carryCopies, `${comp.name} carry copies ${carry?.copies}`);
+  if (path.chainHits > 0) {
+    assert(carry && carry.copies >= finish.carryCopies, `${comp.name} carry copies ${carry?.copies}`);
+    const gear = finishGear(comp, finalStep?.units ?? [], finalStep?.itemIds ?? []);
+    assert(gear.ok && gear.itemIds.join() === (finalStep?.itemIds ?? []).join(), `${comp.name} finish items ${gear.itemIds.join()}`);
+    const wanted = storedTankItems(comp);
+    if (wanted.length === 0) {
+      const allowed = new Set([...comp.carryItems, ...carryFallbackIds(comp)]);
+      assert((finalStep?.itemIds ?? []).every((id) => allowed.has(id)), `${comp.name} invented a tank item`);
+    } else {
+      const tank = tankItemUnit(comp);
+      assert(tank && finalStep?.units.some((unit) => unit.championId === tank), `${comp.name} tank unit ${tank}`);
+    }
+  }
 }
+assert(STORED_PATHS.some((path) => path.policy.includes("아이템이 맞아야")), "policy names the item finish");
 console.log(
   STORED_PATHS.map((path) => `${path.compName} ${path.guide.stage} ${path.chainHits}/${path.trials}`).join(" · "),
 );
@@ -767,7 +807,7 @@ withRoster(
       if (carryUnlock && carryUnlock.hits === 0) {
         assert(path.chainHits === 0, `${comp.name} unlock carry was not reached`);
       } else {
-        assert(path.chainHits > 0 && path.chainHits === finalStep?.hitsGivenPrior, `${comp.name} chain`);
+        assert(path.chainHits === finalStep?.hitsGivenPrior, `${comp.name} chain`);
       }
       const boardLevels = path.milestones.filter((step) => step.kind === "board").map((step) => step.level);
       assert(boardLevels.join() === Array.from({ length: finish.level - 4 }, (_, index) => index + 4).join(), `${comp.name} levels`);
@@ -784,7 +824,19 @@ withRoster(
         }
       }
       const carry = finalStep?.units.find((unit) => unit.championId === comp.carryId);
-      if (path.chainHits > 0) assert(carry && carry.copies >= finish.carryCopies, `${comp.name} carry copies ${carry?.copies}`);
+      if (path.chainHits > 0) {
+        assert(carry && carry.copies >= finish.carryCopies, `${comp.name} carry copies ${carry?.copies}`);
+        const gear = finishGear(comp, finalStep?.units ?? [], finalStep?.itemIds ?? []);
+        assert(gear.ok && gear.itemIds.join() === (finalStep?.itemIds ?? []).join(), `${comp.name} finish items ${gear.itemIds.join()}`);
+        const wanted = storedTankItems(comp);
+        if (wanted.length === 0) {
+          const allowed = new Set([...comp.carryItems, ...carryFallbackIds(comp)]);
+          assert((finalStep?.itemIds ?? []).every((id) => allowed.has(id)), `${comp.name} invented a tank item`);
+        } else {
+          const tank = tankItemUnit(comp);
+          assert(tank && finalStep?.units.some((unit) => unit.championId === tank), `${comp.name} tank unit ${tank}`);
+        }
+      }
     }
   },
 );

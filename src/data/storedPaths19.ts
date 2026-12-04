@@ -9,7 +9,7 @@ export const STORED_PATHS_19: BuildPath[] = [
     "pathId": "best",
     "label": "최고 확률",
     "summary": "2-1~2-2 50골드 이자, 2-3 리롤, 2-5 50골드 이자, 2-6~3-1 리롤, 3-2 50골드 이자, 3-3~3-5 리롤, 3-6 50골드 이자, 3-7~4-1 리롤, 4-2 레벨, 4-3~4-5 50골드 이자, 4-6 리롤, 4-7 50골드 이자, 5-1 레벨",
-    "policy": "라운드마다 리롤, 레벨, 50골드 이자 중 하나만 고른다. 레벨을 지날 때마다 조합 특성이 켜지고 피해와 수비가 모두 있는 보드면 통과다. 2성과 특성이 맞는 다른 구성도 통과한다. 2성은 비용의 2배, 3성은 3배이며 이 배수는 상점 확률이 아니다. 전투 승패는 반반이다. 조우 가중치, 상점, 이자, 경험치, 2·3·4단계 돌림판, 크립 전멸 보상을 공개된 표로 쓴다. 표에 적힌 재료 모루는 재료 8종에서 4개를 뽑아 핵심 아이템에 가장 도움이 되는 1개를 고르고, 완성 모루는 완성 아이템 4개 중 1개를 고른다. 구슬이 비용으로 적은 기물은 그 비용 상점 풀에서 균등하게 고른다. 유물 모루, 뒤집개, 스패튤라는 넣지 않는다. 특정 증강, 협곡야수 상점, 기물이 쓰는 칸 수, 체력은 넣지 않는다. 세트 19에서 해금 문장이 적힌 기물은 그 페이지에 상점 확률이 없어 풀에 넣지 않는다. 공개된 해금 문장은 빌드업의 단계다.",
+    "policy": "라운드마다 리롤, 레벨, 50골드 이자 중 하나만 고른다. 레벨을 지날 때마다 조합 특성이 켜지고 피해와 수비가 모두 있는 보드면 통과다. 2성과 특성이 맞는 다른 구성도 통과한다. 2성은 비용의 2배, 3성은 3배이며 이 배수는 상점 확률이 아니다. 전투 승패는 반반이다. 조우 가중치, 상점, 이자, 경험치, 2·3·4단계 돌림판, 크립 전멸 보상을 공개된 표로 쓴다. 표에 적힌 재료 모루는 재료 8종에서 4개를 뽑아 핵심 아이템에 가장 도움이 되는 1개를 고르고, 완성 모루는 완성 아이템 4개 중 1개를 고른다. 구슬이 비용으로 적은 기물은 그 비용 상점 풀에서 균등하게 고른다. 유물 모루, 뒤집개, 스패튤라는 넣지 않는다. 특정 증강, 협곡야수 상점, 기물이 쓰는 칸 수, 체력은 넣지 않는다. 마무리는 그 단계의 레벨, 핵심 기물, 골드, 별에 더해 아이템이 맞아야 한다. 캐리는 공개된 핵심 3개이고, 핵심을 못 구하면 그 기물 표의 다음 완성 아이템이다. 탱커는 가장 비싼 기물(리롤은 가장 비싼 3성)에 그 조합에 저장된 탱커 아이템을 둔다. 그 목록에 탱커 아이템이 없으면 새 목록을 만들지 않는다. 세트 19에서 해금 문장이 적힌 기물은 그 페이지에 상점 확률이 없어 풀에 넣지 않는다. 공개된 해금 문장은 빌드업의 단계다.",
     "trials": 400,
     "seed": 539643431,
     "guide": {
@@ -97,7 +97,7 @@ export const STORED_PATHS_19: BuildPath[] = [
         "action": "level"
       }
     ],
-    "chainHits": 276,
+    "chainHits": 0,
     "milestones": [
       {
         "stage": "2-4",
@@ -246,57 +246,16 @@ export const STORED_PATHS_19: BuildPath[] = [
         "title": "5-1 최종 덱",
         "kind": "final",
         "note": "5-1에 7레벨과 3성 직스",
-        "units": [
-          {
-            "championId": "DA_Ziggs19",
-            "copies": 9,
-            "temporary": false
-          },
-          {
-            "championId": "DA_Swain19",
-            "copies": 3,
-            "temporary": false
-          },
-          {
-            "championId": "DA_Kobuko19",
-            "copies": 1,
-            "temporary": false
-          },
-          {
-            "championId": "DA_Yunara19",
-            "copies": 1,
-            "temporary": true
-          },
-          {
-            "championId": "DA_Annie19",
-            "copies": 1,
-            "temporary": true
-          },
-          {
-            "championId": "DA_Camille19",
-            "copies": 1,
-            "temporary": true
-          },
-          {
-            "championId": "DA_Karthus19",
-            "copies": 2,
-            "temporary": true
-          }
-        ],
-        "itemIds": [
-          "DA_GuinsoosRageblade",
-          "DA_JeweledGauntlet",
-          "DA_GargoyleStoneplate",
-          "DA_SpiritVisage"
-        ],
-        "strength": 21,
-        "damage": 14,
-        "tank": 7,
-        "ratio": 2,
-        "breakpoints": 4,
-        "hits": 276,
+        "units": [],
+        "itemIds": [],
+        "strength": 0,
+        "damage": 0,
+        "tank": 0,
+        "ratio": 0,
+        "breakpoints": 0,
+        "hits": 0,
         "priorHits": 400,
-        "hitsGivenPrior": 276
+        "hitsGivenPrior": 0
       }
     ],
     "unlocks": [
@@ -370,7 +329,7 @@ export const STORED_PATHS_19: BuildPath[] = [
     "pathId": "best",
     "label": "최고 확률",
     "summary": "2-1 리롤, 2-2~3-2 50골드 이자, 3-3~3-6 레벨, 3-7~4-1 50골드 이자, 4-2 리롤",
-    "policy": "라운드마다 리롤, 레벨, 50골드 이자 중 하나만 고른다. 레벨을 지날 때마다 조합 특성이 켜지고 피해와 수비가 모두 있는 보드면 통과다. 2성과 특성이 맞는 다른 구성도 통과한다. 2성은 비용의 2배, 3성은 3배이며 이 배수는 상점 확률이 아니다. 전투 승패는 반반이다. 조우 가중치, 상점, 이자, 경험치, 2·3·4단계 돌림판, 크립 전멸 보상을 공개된 표로 쓴다. 표에 적힌 재료 모루는 재료 8종에서 4개를 뽑아 핵심 아이템에 가장 도움이 되는 1개를 고르고, 완성 모루는 완성 아이템 4개 중 1개를 고른다. 구슬이 비용으로 적은 기물은 그 비용 상점 풀에서 균등하게 고른다. 유물 모루, 뒤집개, 스패튤라는 넣지 않는다. 특정 증강, 협곡야수 상점, 기물이 쓰는 칸 수, 체력은 넣지 않는다. 세트 19에서 해금 문장이 적힌 기물은 그 페이지에 상점 확률이 없어 풀에 넣지 않는다. 공개된 해금 문장은 빌드업의 단계다.",
+    "policy": "라운드마다 리롤, 레벨, 50골드 이자 중 하나만 고른다. 레벨을 지날 때마다 조합 특성이 켜지고 피해와 수비가 모두 있는 보드면 통과다. 2성과 특성이 맞는 다른 구성도 통과한다. 2성은 비용의 2배, 3성은 3배이며 이 배수는 상점 확률이 아니다. 전투 승패는 반반이다. 조우 가중치, 상점, 이자, 경험치, 2·3·4단계 돌림판, 크립 전멸 보상을 공개된 표로 쓴다. 표에 적힌 재료 모루는 재료 8종에서 4개를 뽑아 핵심 아이템에 가장 도움이 되는 1개를 고르고, 완성 모루는 완성 아이템 4개 중 1개를 고른다. 구슬이 비용으로 적은 기물은 그 비용 상점 풀에서 균등하게 고른다. 유물 모루, 뒤집개, 스패튤라는 넣지 않는다. 특정 증강, 협곡야수 상점, 기물이 쓰는 칸 수, 체력은 넣지 않는다. 마무리는 그 단계의 레벨, 핵심 기물, 골드, 별에 더해 아이템이 맞아야 한다. 캐리는 공개된 핵심 3개이고, 핵심을 못 구하면 그 기물 표의 다음 완성 아이템이다. 탱커는 가장 비싼 기물(리롤은 가장 비싼 3성)에 그 조합에 저장된 탱커 아이템을 둔다. 그 목록에 탱커 아이템이 없으면 새 목록을 만들지 않는다. 세트 19에서 해금 문장이 적힌 기물은 그 페이지에 상점 확률이 없어 풀에 넣지 않는다. 공개된 해금 문장은 빌드업의 단계다.",
     "trials": 400,
     "seed": 522441067,
     "guide": {
@@ -438,7 +397,7 @@ export const STORED_PATHS_19: BuildPath[] = [
         "action": "reroll"
       }
     ],
-    "chainHits": 356,
+    "chainHits": 0,
     "milestones": [
       {
         "stage": "2-1",
@@ -641,61 +600,16 @@ export const STORED_PATHS_19: BuildPath[] = [
         "title": "4-2 최종 덱",
         "kind": "final",
         "note": "4-2에 8레벨과 멜",
-        "units": [
-          {
-            "championId": "DA_Mel19",
-            "copies": 1,
-            "temporary": false
-          },
-          {
-            "championId": "DA_Alistar19",
-            "copies": 1,
-            "temporary": false
-          },
-          {
-            "championId": "DA_Swain19",
-            "copies": 1,
-            "temporary": false
-          },
-          {
-            "championId": "DA_Galio19",
-            "copies": 1,
-            "temporary": false
-          },
-          {
-            "championId": "DA_Briar19",
-            "copies": 1,
-            "temporary": true
-          },
-          {
-            "championId": "DA_Camille19",
-            "copies": 1,
-            "temporary": true
-          },
-          {
-            "championId": "DA_Renekton19",
-            "copies": 1,
-            "temporary": true
-          },
-          {
-            "championId": "DA_Elise19",
-            "copies": 1,
-            "temporary": true
-          }
-        ],
-        "itemIds": [
-          "DA_VoidStaff",
-          "DA_Morellonomicon",
-          "DA_GargoyleStoneplate"
-        ],
-        "strength": 24,
-        "damage": 11.5,
-        "tank": 12.5,
-        "ratio": 0.92,
-        "breakpoints": 5,
-        "hits": 364,
+        "units": [],
+        "itemIds": [],
+        "strength": 0,
+        "damage": 0,
+        "tank": 0,
+        "ratio": 0,
+        "breakpoints": 0,
+        "hits": 0,
         "priorHits": 390,
-        "hitsGivenPrior": 356
+        "hitsGivenPrior": 0
       }
     ],
     "unlocks": [
@@ -709,7 +623,7 @@ export const STORED_PATHS_19: BuildPath[] = [
         "levelText": "Req. Lvl 7",
         "readOn": "2026-12-03",
         "note": "레벨 7 이상이고 가방에 아직 조합하지 않은 쇠사슬 조끼가 있으며 마법사나 원거리 딜러를 가지고 있으면 해금한다.",
-        "hits": 131
+        "hits": 121
       },
       {
         "championId": "DA_Pyke19",
@@ -733,7 +647,7 @@ export const STORED_PATHS_19: BuildPath[] = [
     "pathId": "best",
     "label": "최고 확률",
     "summary": "2-1 리롤, 2-2 50골드 이자, 2-3 리롤, 2-5~3-5 50골드 이자, 3-6~4-1 레벨, 4-2 리롤",
-    "policy": "라운드마다 리롤, 레벨, 50골드 이자 중 하나만 고른다. 레벨을 지날 때마다 조합 특성이 켜지고 피해와 수비가 모두 있는 보드면 통과다. 2성과 특성이 맞는 다른 구성도 통과한다. 2성은 비용의 2배, 3성은 3배이며 이 배수는 상점 확률이 아니다. 전투 승패는 반반이다. 조우 가중치, 상점, 이자, 경험치, 2·3·4단계 돌림판, 크립 전멸 보상을 공개된 표로 쓴다. 표에 적힌 재료 모루는 재료 8종에서 4개를 뽑아 핵심 아이템에 가장 도움이 되는 1개를 고르고, 완성 모루는 완성 아이템 4개 중 1개를 고른다. 구슬이 비용으로 적은 기물은 그 비용 상점 풀에서 균등하게 고른다. 유물 모루, 뒤집개, 스패튤라는 넣지 않는다. 특정 증강, 협곡야수 상점, 기물이 쓰는 칸 수, 체력은 넣지 않는다. 세트 19에서 해금 문장이 적힌 기물은 그 페이지에 상점 확률이 없어 풀에 넣지 않는다. 공개된 해금 문장은 빌드업의 단계다.",
+    "policy": "라운드마다 리롤, 레벨, 50골드 이자 중 하나만 고른다. 레벨을 지날 때마다 조합 특성이 켜지고 피해와 수비가 모두 있는 보드면 통과다. 2성과 특성이 맞는 다른 구성도 통과한다. 2성은 비용의 2배, 3성은 3배이며 이 배수는 상점 확률이 아니다. 전투 승패는 반반이다. 조우 가중치, 상점, 이자, 경험치, 2·3·4단계 돌림판, 크립 전멸 보상을 공개된 표로 쓴다. 표에 적힌 재료 모루는 재료 8종에서 4개를 뽑아 핵심 아이템에 가장 도움이 되는 1개를 고르고, 완성 모루는 완성 아이템 4개 중 1개를 고른다. 구슬이 비용으로 적은 기물은 그 비용 상점 풀에서 균등하게 고른다. 유물 모루, 뒤집개, 스패튤라는 넣지 않는다. 특정 증강, 협곡야수 상점, 기물이 쓰는 칸 수, 체력은 넣지 않는다. 마무리는 그 단계의 레벨, 핵심 기물, 골드, 별에 더해 아이템이 맞아야 한다. 캐리는 공개된 핵심 3개이고, 핵심을 못 구하면 그 기물 표의 다음 완성 아이템이다. 탱커는 가장 비싼 기물(리롤은 가장 비싼 3성)에 그 조합에 저장된 탱커 아이템을 둔다. 그 목록에 탱커 아이템이 없으면 새 목록을 만들지 않는다. 세트 19에서 해금 문장이 적힌 기물은 그 페이지에 상점 확률이 없어 풀에 넣지 않는다. 공개된 해금 문장은 빌드업의 단계다.",
     "trials": 400,
     "seed": 793885610,
     "guide": {
@@ -801,7 +715,7 @@ export const STORED_PATHS_19: BuildPath[] = [
         "action": "reroll"
       }
     ],
-    "chainHits": 377,
+    "chainHits": 87,
     "milestones": [
       {
         "stage": "2-4",
@@ -811,14 +725,9 @@ export const STORED_PATHS_19: BuildPath[] = [
         "note": "조합 특성이 켜지고 피해와 수비가 있으면 통과한다. 아래는 그 보드 중 하나이다.",
         "units": [
           {
-            "championId": "DA_Karthus19",
+            "championId": "DA_Sett19",
             "copies": 1,
             "temporary": true
-          },
-          {
-            "championId": "DA_Nasus19",
-            "copies": 2,
-            "temporary": false
           },
           {
             "championId": "DA_Katarina19",
@@ -826,19 +735,24 @@ export const STORED_PATHS_19: BuildPath[] = [
             "temporary": true
           },
           {
-            "championId": "DA_Kennen19",
+            "championId": "DA_Galio19",
             "copies": 1,
-            "temporary": true
+            "temporary": false
+          },
+          {
+            "championId": "DA_Nasus19",
+            "copies": 1,
+            "temporary": false
           }
         ],
         "itemIds": [
-          "DA_InfinityEdge"
+          "DA_GargoyleStoneplate"
         ],
-        "strength": 7,
-        "damage": 4,
-        "tank": 3,
-        "ratio": 1.3333333333333333,
-        "breakpoints": 2,
+        "strength": 8,
+        "damage": 1,
+        "tank": 7,
+        "ratio": 0.14285714285714285,
+        "breakpoints": 3,
         "hits": 400,
         "priorHits": 400,
         "hitsGivenPrior": 400
@@ -851,14 +765,9 @@ export const STORED_PATHS_19: BuildPath[] = [
         "note": "조합 특성이 켜지고 피해와 수비가 있으면 통과한다. 아래는 그 보드 중 하나이다.",
         "units": [
           {
-            "championId": "DA_Karthus19",
+            "championId": "DA_Sett19",
             "copies": 1,
             "temporary": true
-          },
-          {
-            "championId": "DA_Nasus19",
-            "copies": 2,
-            "temporary": false
           },
           {
             "championId": "DA_Katarina19",
@@ -866,25 +775,30 @@ export const STORED_PATHS_19: BuildPath[] = [
             "temporary": true
           },
           {
-            "championId": "DA_Kennen19",
+            "championId": "DA_Galio19",
             "copies": 1,
-            "temporary": true
+            "temporary": false
           },
           {
-            "championId": "DA_Zoe19",
+            "championId": "DA_Nasus19",
             "copies": 1,
+            "temporary": false
+          },
+          {
+            "championId": "DA_Lillia19",
+            "copies": 2,
             "temporary": true
           }
         ],
         "itemIds": [
-          "DA_InfinityEdge",
-          "DA_LastWhisper"
+          "DA_GargoyleStoneplate",
+          "DA_SpiritVisage"
         ],
-        "strength": 9,
-        "damage": 6,
-        "tank": 3,
-        "ratio": 2,
-        "breakpoints": 3,
+        "strength": 10,
+        "damage": 1,
+        "tank": 9,
+        "ratio": 0.1111111111111111,
+        "breakpoints": 4,
         "hits": 400,
         "priorHits": 400,
         "hitsGivenPrior": 400
@@ -897,14 +811,9 @@ export const STORED_PATHS_19: BuildPath[] = [
         "note": "조합 특성이 켜지고 피해와 수비가 있으면 통과한다. 아래는 그 보드 중 하나이다.",
         "units": [
           {
-            "championId": "DA_Karthus19",
+            "championId": "DA_Sett19",
             "copies": 1,
             "temporary": true
-          },
-          {
-            "championId": "DA_Nasus19",
-            "copies": 2,
-            "temporary": false
           },
           {
             "championId": "DA_Katarina19",
@@ -912,30 +821,35 @@ export const STORED_PATHS_19: BuildPath[] = [
             "temporary": true
           },
           {
-            "championId": "DA_Kennen19",
+            "championId": "DA_Galio19",
             "copies": 1,
-            "temporary": true
+            "temporary": false
           },
           {
-            "championId": "DA_Zoe19",
+            "championId": "DA_Nasus19",
             "copies": 1,
-            "temporary": true
+            "temporary": false
           },
           {
             "championId": "DA_Lillia19",
+            "copies": 2,
+            "temporary": true
+          },
+          {
+            "championId": "DA_Illaoi19",
             "copies": 1,
             "temporary": true
           }
         ],
         "itemIds": [
-          "DA_InfinityEdge",
-          "DA_LastWhisper"
+          "DA_GargoyleStoneplate",
+          "DA_SpiritVisage"
         ],
-        "strength": 10,
-        "damage": 6,
-        "tank": 4,
-        "ratio": 1.5,
-        "breakpoints": 3,
+        "strength": 12,
+        "damage": 1,
+        "tank": 11,
+        "ratio": 0.09090909090909091,
+        "breakpoints": 4,
         "hits": 400,
         "priorHits": 400,
         "hitsGivenPrior": 400
@@ -948,19 +862,9 @@ export const STORED_PATHS_19: BuildPath[] = [
         "note": "조합 특성이 켜지고 피해와 수비가 있으면 통과한다. 아래는 그 보드 중 하나이다.",
         "units": [
           {
-            "championId": "DA_Mel19",
+            "championId": "DA_KSante19",
             "copies": 1,
             "temporary": false
-          },
-          {
-            "championId": "DA_Nasus19",
-            "copies": 2,
-            "temporary": false
-          },
-          {
-            "championId": "DA_Karthus19",
-            "copies": 1,
-            "temporary": true
           },
           {
             "championId": "DA_Katarina19",
@@ -968,32 +872,40 @@ export const STORED_PATHS_19: BuildPath[] = [
             "temporary": true
           },
           {
-            "championId": "DA_Kennen19",
-            "copies": 1,
-            "temporary": true
-          },
-          {
-            "championId": "DA_Ezreal19",
-            "copies": 1,
-            "temporary": true
-          },
-          {
-            "championId": "DA_Lucian19",
+            "championId": "DA_Nasus19",
             "copies": 1,
             "temporary": false
+          },
+          {
+            "championId": "DA_Galio19",
+            "copies": 1,
+            "temporary": false
+          },
+          {
+            "championId": "DA_Illaoi19",
+            "copies": 1,
+            "temporary": true
+          },
+          {
+            "championId": "DA_Renekton19",
+            "copies": 1,
+            "temporary": true
+          },
+          {
+            "championId": "DA_Lillia19",
+            "copies": 2,
+            "temporary": true
           }
         ],
         "itemIds": [
-          "DA_InfinityEdge",
-          "DA_LastWhisper",
-          "DA_Deathblade",
+          "DA_GargoyleStoneplate",
           "DA_SpiritVisage"
         ],
         "strength": 16,
-        "damage": 12,
-        "tank": 4,
-        "ratio": 3,
-        "breakpoints": 6,
+        "damage": 1,
+        "tank": 15,
+        "ratio": 0.06666666666666667,
+        "breakpoints": 4,
         "hits": 400,
         "priorHits": 400,
         "hitsGivenPrior": 400
@@ -1011,19 +923,9 @@ export const STORED_PATHS_19: BuildPath[] = [
             "temporary": false
           },
           {
-            "championId": "DA_Nasus19",
-            "copies": 2,
-            "temporary": false
-          },
-          {
             "championId": "DA_Ezreal19",
             "copies": 1,
             "temporary": true
-          },
-          {
-            "championId": "DA_Mel19",
-            "copies": 1,
-            "temporary": false
           },
           {
             "championId": "DA_Vladimir19",
@@ -1031,35 +933,46 @@ export const STORED_PATHS_19: BuildPath[] = [
             "temporary": false
           },
           {
-            "championId": "DA_Kennen19",
-            "copies": 1,
-            "temporary": true
-          },
-          {
-            "championId": "DA_Lucian19",
+            "championId": "DA_Galio19",
             "copies": 1,
             "temporary": false
           },
           {
-            "championId": "DA_Karthus19",
+            "championId": "DA_Illaoi19",
             "copies": 1,
             "temporary": true
+          },
+          {
+            "championId": "DA_Ziggs19",
+            "copies": 2,
+            "temporary": true
+          },
+          {
+            "championId": "DA_KSante19",
+            "copies": 1,
+            "temporary": false
+          },
+          {
+            "championId": "DA_Nasus19",
+            "copies": 1,
+            "temporary": false
           }
         ],
         "itemIds": [
-          "DA_InfinityEdge",
-          "DA_LastWhisper",
-          "DA_Deathblade",
+          "DA_GiantSlayer",
+          "DA_StrikersFlail",
+          "DA_GuinsoosRageblade",
+          "DA_GargoyleStoneplate",
           "DA_SpiritVisage"
         ],
         "strength": 20,
-        "damage": 16,
-        "tank": 4,
-        "ratio": 4,
+        "damage": 8,
+        "tank": 12,
+        "ratio": 0.6666666666666666,
         "breakpoints": 6,
-        "hits": 377,
+        "hits": 87,
         "priorHits": 400,
-        "hitsGivenPrior": 377
+        "hitsGivenPrior": 87
       }
     ],
     "unlocks": [
@@ -1097,7 +1010,7 @@ export const STORED_PATHS_19: BuildPath[] = [
     "pathId": "best",
     "label": "최고 확률",
     "summary": "2-1 레벨, 2-2~2-3 50골드 이자, 2-5 레벨, 2-6~3-1 50골드 이자, 3-2 레벨, 3-3 50골드 이자, 3-5 레벨, 3-6~4-1 50골드 이자, 4-2 레벨",
-    "policy": "라운드마다 리롤, 레벨, 50골드 이자 중 하나만 고른다. 레벨을 지날 때마다 조합 특성이 켜지고 피해와 수비가 모두 있는 보드면 통과다. 2성과 특성이 맞는 다른 구성도 통과한다. 2성은 비용의 2배, 3성은 3배이며 이 배수는 상점 확률이 아니다. 전투 승패는 반반이다. 조우 가중치, 상점, 이자, 경험치, 2·3·4단계 돌림판, 크립 전멸 보상을 공개된 표로 쓴다. 표에 적힌 재료 모루는 재료 8종에서 4개를 뽑아 핵심 아이템에 가장 도움이 되는 1개를 고르고, 완성 모루는 완성 아이템 4개 중 1개를 고른다. 구슬이 비용으로 적은 기물은 그 비용 상점 풀에서 균등하게 고른다. 유물 모루, 뒤집개, 스패튤라는 넣지 않는다. 특정 증강, 협곡야수 상점, 기물이 쓰는 칸 수, 체력은 넣지 않는다. 세트 19에서 해금 문장이 적힌 기물은 그 페이지에 상점 확률이 없어 풀에 넣지 않는다. 공개된 해금 문장은 빌드업의 단계다.",
+    "policy": "라운드마다 리롤, 레벨, 50골드 이자 중 하나만 고른다. 레벨을 지날 때마다 조합 특성이 켜지고 피해와 수비가 모두 있는 보드면 통과다. 2성과 특성이 맞는 다른 구성도 통과한다. 2성은 비용의 2배, 3성은 3배이며 이 배수는 상점 확률이 아니다. 전투 승패는 반반이다. 조우 가중치, 상점, 이자, 경험치, 2·3·4단계 돌림판, 크립 전멸 보상을 공개된 표로 쓴다. 표에 적힌 재료 모루는 재료 8종에서 4개를 뽑아 핵심 아이템에 가장 도움이 되는 1개를 고르고, 완성 모루는 완성 아이템 4개 중 1개를 고른다. 구슬이 비용으로 적은 기물은 그 비용 상점 풀에서 균등하게 고른다. 유물 모루, 뒤집개, 스패튤라는 넣지 않는다. 특정 증강, 협곡야수 상점, 기물이 쓰는 칸 수, 체력은 넣지 않는다. 마무리는 그 단계의 레벨, 핵심 기물, 골드, 별에 더해 아이템이 맞아야 한다. 캐리는 공개된 핵심 3개이고, 핵심을 못 구하면 그 기물 표의 다음 완성 아이템이다. 탱커는 가장 비싼 기물(리롤은 가장 비싼 3성)에 그 조합에 저장된 탱커 아이템을 둔다. 그 목록에 탱커 아이템이 없으면 새 목록을 만들지 않는다. 세트 19에서 해금 문장이 적힌 기물은 그 페이지에 상점 확률이 없어 풀에 넣지 않는다. 공개된 해금 문장은 빌드업의 단계다.",
     "trials": 400,
     "seed": 1732995101,
     "guide": {
@@ -1165,7 +1078,7 @@ export const STORED_PATHS_19: BuildPath[] = [
         "action": "level"
       }
     ],
-    "chainHits": 30,
+    "chainHits": 2,
     "milestones": [
       {
         "stage": "2-2",
@@ -1175,31 +1088,34 @@ export const STORED_PATHS_19: BuildPath[] = [
         "note": "조합 특성이 켜지고 피해와 수비가 있으면 통과한다. 아래는 그 보드 중 하나이다.",
         "units": [
           {
-            "championId": "DA_Annie19",
+            "championId": "DA_Olaf19",
+            "copies": 1,
+            "temporary": true
+          },
+          {
+            "championId": "DA_Gragas19",
+            "copies": 1,
+            "temporary": true
+          },
+          {
+            "championId": "DA_Ezreal19",
+            "copies": 2,
+            "temporary": true
+          },
+          {
+            "championId": "DA_Lucian19",
             "copies": 1,
             "temporary": false
-          },
-          {
-            "championId": "DA_Ziggs19",
-            "copies": 1,
-            "temporary": true
-          },
-          {
-            "championId": "DA_Sett19",
-            "copies": 1,
-            "temporary": true
-          },
-          {
-            "championId": "DA_Renekton19",
-            "copies": 1,
-            "temporary": true
           }
         ],
-        "itemIds": [],
-        "strength": 6,
-        "damage": 2,
-        "tank": 4,
-        "ratio": 0.5,
+        "itemIds": [
+          "DA_GuinsoosRageblade",
+          "DA_GargoyleStoneplate"
+        ],
+        "strength": 7,
+        "damage": 3.5,
+        "tank": 3.5,
+        "ratio": 1,
         "breakpoints": 3,
         "hits": 169,
         "priorHits": 400,
@@ -1213,38 +1129,40 @@ export const STORED_PATHS_19: BuildPath[] = [
         "note": "조합 특성이 켜지고 피해와 수비가 있으면 통과한다. 아래는 그 보드 중 하나이다.",
         "units": [
           {
-            "championId": "DA_Annie19",
-            "copies": 1,
-            "temporary": false
-          },
-          {
-            "championId": "DA_Ziggs19",
+            "championId": "DA_Olaf19",
             "copies": 1,
             "temporary": true
           },
           {
-            "championId": "DA_Sett19",
+            "championId": "DA_Gragas19",
             "copies": 1,
             "temporary": true
           },
           {
-            "championId": "DA_Renekton19",
-            "copies": 1,
+            "championId": "DA_Ezreal19",
+            "copies": 2,
             "temporary": true
           },
           {
             "championId": "DA_Lucian19",
             "copies": 1,
             "temporary": false
+          },
+          {
+            "championId": "DA_Elise19",
+            "copies": 1,
+            "temporary": true
           }
         ],
         "itemIds": [
-          "DA_GuinsoosRageblade"
+          "DA_GuinsoosRageblade",
+          "DA_InfinityEdge",
+          "DA_GargoyleStoneplate"
         ],
         "strength": 9,
-        "damage": 5,
-        "tank": 4,
-        "ratio": 1.25,
+        "damage": 4.5,
+        "tank": 4.5,
+        "ratio": 1,
         "breakpoints": 3,
         "hits": 399,
         "priorHits": 169,
@@ -1258,43 +1176,45 @@ export const STORED_PATHS_19: BuildPath[] = [
         "note": "조합 특성이 켜지고 피해와 수비가 있으면 통과한다. 아래는 그 보드 중 하나이다.",
         "units": [
           {
-            "championId": "DA_Annie19",
+            "championId": "DA_Olaf19",
+            "copies": 1,
+            "temporary": true
+          },
+          {
+            "championId": "DA_Gragas19",
+            "copies": 1,
+            "temporary": true
+          },
+          {
+            "championId": "DA_Ezreal19",
             "copies": 2,
-            "temporary": false
-          },
-          {
-            "championId": "DA_Ziggs19",
-            "copies": 1,
-            "temporary": true
-          },
-          {
-            "championId": "DA_Sett19",
-            "copies": 1,
-            "temporary": true
-          },
-          {
-            "championId": "DA_Renekton19",
-            "copies": 1,
             "temporary": true
           },
           {
             "championId": "DA_Lucian19",
-            "copies": 2,
+            "copies": 1,
             "temporary": false
           },
           {
-            "championId": "DA_Neeko19",
+            "championId": "DA_Karthus19",
+            "copies": 1,
+            "temporary": true
+          },
+          {
+            "championId": "DA_Zoe19",
             "copies": 1,
             "temporary": true
           }
         ],
         "itemIds": [
-          "DA_GuinsoosRageblade"
+          "DA_GuinsoosRageblade",
+          "DA_InfinityEdge",
+          "DA_GargoyleStoneplate"
         ],
-        "strength": 9,
-        "damage": 5,
-        "tank": 4,
-        "ratio": 1.25,
+        "strength": 11,
+        "damage": 7.5,
+        "tank": 3.5,
+        "ratio": 2.142857142857143,
         "breakpoints": 4,
         "hits": 400,
         "priorHits": 169,
@@ -1313,45 +1233,47 @@ export const STORED_PATHS_19: BuildPath[] = [
             "temporary": false
           },
           {
-            "championId": "DA_Sett19",
+            "championId": "DA_Shyvana19",
             "copies": 1,
+            "temporary": false
+          },
+          {
+            "championId": "DA_Elise19",
+            "copies": 1,
+            "temporary": true
+          },
+          {
+            "championId": "DA_Lucian19",
+            "copies": 1,
+            "temporary": false
+          },
+          {
+            "championId": "DA_Ezreal19",
+            "copies": 2,
             "temporary": true
           },
           {
             "championId": "DA_Galio19",
-            "copies": 1,
-            "temporary": false
-          },
-          {
-            "championId": "DA_Lucian19",
             "copies": 2,
             "temporary": false
           },
           {
-            "championId": "DA_Neeko19",
+            "championId": "DA_Gragas19",
             "copies": 1,
             "temporary": true
-          },
-          {
-            "championId": "DA_Ekko19",
-            "copies": 1,
-            "temporary": true
-          },
-          {
-            "championId": "DA_Braum19",
-            "copies": 1,
-            "temporary": false
           }
         ],
         "itemIds": [
           "DA_GuinsoosRageblade",
+          "DA_InfinityEdge",
+          "DA_GargoyleStoneplate",
           "DA_SpiritVisage"
         ],
-        "strength": 18,
-        "damage": 7,
-        "tank": 11,
-        "ratio": 0.6363636363636364,
-        "breakpoints": 7,
+        "strength": 20,
+        "damage": 8,
+        "tank": 12,
+        "ratio": 0.6666666666666666,
+        "breakpoints": 6,
         "hits": 400,
         "priorHits": 169,
         "hitsGivenPrior": 169
@@ -1369,53 +1291,56 @@ export const STORED_PATHS_19: BuildPath[] = [
             "temporary": false
           },
           {
-            "championId": "DA_Sett19",
+            "championId": "DA_Shyvana19",
             "copies": 1,
+            "temporary": false
+          },
+          {
+            "championId": "DA_Elise19",
+            "copies": 1,
+            "temporary": true
+          },
+          {
+            "championId": "DA_Lucian19",
+            "copies": 1,
+            "temporary": false
+          },
+          {
+            "championId": "DA_Ezreal19",
+            "copies": 2,
             "temporary": true
           },
           {
             "championId": "DA_Galio19",
-            "copies": 1,
-            "temporary": false
-          },
-          {
-            "championId": "DA_Lucian19",
             "copies": 2,
             "temporary": false
           },
           {
-            "championId": "DA_Neeko19",
+            "championId": "DA_Gragas19",
             "copies": 1,
             "temporary": true
           },
           {
-            "championId": "DA_Ekko19",
-            "copies": 1,
-            "temporary": true
-          },
-          {
-            "championId": "DA_Braum19",
-            "copies": 1,
-            "temporary": false
-          },
-          {
-            "championId": "DA_Briar19",
+            "championId": "DA_Olaf19",
             "copies": 1,
             "temporary": true
           }
         ],
         "itemIds": [
           "DA_GuinsoosRageblade",
+          "DA_InfinityEdge",
+          "DA_StrikersFlail",
+          "DA_GargoyleStoneplate",
           "DA_SpiritVisage"
         ],
         "strength": 21,
-        "damage": 10,
-        "tank": 11,
-        "ratio": 0.9090909090909091,
+        "damage": 8.5,
+        "tank": 12.5,
+        "ratio": 0.68,
         "breakpoints": 7,
-        "hits": 86,
+        "hits": 6,
         "priorHits": 169,
-        "hitsGivenPrior": 30
+        "hitsGivenPrior": 2
       }
     ],
     "unlocks": [
@@ -1441,7 +1366,7 @@ export const STORED_PATHS_19: BuildPath[] = [
     "pathId": "best",
     "label": "최고 확률",
     "summary": "2-1 리롤, 2-2~3-3 50골드 이자, 3-5~3-6 레벨, 3-7 50골드 이자, 4-1 레벨, 4-2 리롤",
-    "policy": "라운드마다 리롤, 레벨, 50골드 이자 중 하나만 고른다. 레벨을 지날 때마다 조합 특성이 켜지고 피해와 수비가 모두 있는 보드면 통과다. 2성과 특성이 맞는 다른 구성도 통과한다. 2성은 비용의 2배, 3성은 3배이며 이 배수는 상점 확률이 아니다. 전투 승패는 반반이다. 조우 가중치, 상점, 이자, 경험치, 2·3·4단계 돌림판, 크립 전멸 보상을 공개된 표로 쓴다. 표에 적힌 재료 모루는 재료 8종에서 4개를 뽑아 핵심 아이템에 가장 도움이 되는 1개를 고르고, 완성 모루는 완성 아이템 4개 중 1개를 고른다. 구슬이 비용으로 적은 기물은 그 비용 상점 풀에서 균등하게 고른다. 유물 모루, 뒤집개, 스패튤라는 넣지 않는다. 특정 증강, 협곡야수 상점, 기물이 쓰는 칸 수, 체력은 넣지 않는다.",
+    "policy": "라운드마다 리롤, 레벨, 50골드 이자 중 하나만 고른다. 레벨을 지날 때마다 조합 특성이 켜지고 피해와 수비가 모두 있는 보드면 통과다. 2성과 특성이 맞는 다른 구성도 통과한다. 2성은 비용의 2배, 3성은 3배이며 이 배수는 상점 확률이 아니다. 전투 승패는 반반이다. 조우 가중치, 상점, 이자, 경험치, 2·3·4단계 돌림판, 크립 전멸 보상을 공개된 표로 쓴다. 표에 적힌 재료 모루는 재료 8종에서 4개를 뽑아 핵심 아이템에 가장 도움이 되는 1개를 고르고, 완성 모루는 완성 아이템 4개 중 1개를 고른다. 구슬이 비용으로 적은 기물은 그 비용 상점 풀에서 균등하게 고른다. 유물 모루, 뒤집개, 스패튤라는 넣지 않는다. 특정 증강, 협곡야수 상점, 기물이 쓰는 칸 수, 체력은 넣지 않는다. 마무리는 그 단계의 레벨, 핵심 기물, 골드, 별에 더해 아이템이 맞아야 한다. 캐리는 공개된 핵심 3개이고, 핵심을 못 구하면 그 기물 표의 다음 완성 아이템이다. 탱커는 가장 비싼 기물(리롤은 가장 비싼 3성)에 그 조합에 저장된 탱커 아이템을 둔다. 그 목록에 탱커 아이템이 없으면 새 목록을 만들지 않는다.",
     "trials": 400,
     "seed": 3763593823,
     "guide": {
@@ -1509,7 +1434,7 @@ export const STORED_PATHS_19: BuildPath[] = [
         "action": "reroll"
       }
     ],
-    "chainHits": 374,
+    "chainHits": 2,
     "milestones": [
       {
         "stage": "2-4",
@@ -1519,34 +1444,34 @@ export const STORED_PATHS_19: BuildPath[] = [
         "note": "조합 특성이 켜지고 피해와 수비가 있으면 통과한다. 아래는 그 보드 중 하나이다.",
         "units": [
           {
-            "championId": "DA_Olaf19",
-            "copies": 4,
+            "championId": "DA_Kayn19",
+            "copies": 1,
             "temporary": true
           },
           {
-            "championId": "DA_KSante19",
-            "copies": 1,
-            "temporary": false
-          },
-          {
-            "championId": "DA_Lillia19",
+            "championId": "DA_Elise19",
             "copies": 2,
             "temporary": true
           },
           {
-            "championId": "DA_Galio19",
+            "championId": "DA_Camille19",
             "copies": 1,
-            "temporary": false
+            "temporary": true
+          },
+          {
+            "championId": "DA_Zoe19",
+            "copies": 2,
+            "temporary": true
           }
         ],
         "itemIds": [
           "DA_JeweledGauntlet",
           "DA_GargoyleStoneplate"
         ],
-        "strength": 11,
-        "damage": 2,
-        "tank": 9,
-        "ratio": 0.2222222222222222,
+        "strength": 7,
+        "damage": 5,
+        "tank": 2,
+        "ratio": 2.5,
         "breakpoints": 2,
         "hits": 400,
         "priorHits": 400,
@@ -1560,40 +1485,41 @@ export const STORED_PATHS_19: BuildPath[] = [
         "note": "조합 특성이 켜지고 피해와 수비가 있으면 통과한다. 아래는 그 보드 중 하나이다.",
         "units": [
           {
-            "championId": "DA_Olaf19",
-            "copies": 4,
-            "temporary": true
-          },
-          {
-            "championId": "DA_KSante19",
+            "championId": "DA_Swain19",
             "copies": 1,
             "temporary": false
           },
           {
-            "championId": "DA_Lillia19",
-            "copies": 2,
+            "championId": "DA_Sett19",
+            "copies": 1,
             "temporary": true
           },
           {
-            "championId": "DA_Galio19",
+            "championId": "DA_Garen19",
             "copies": 1,
             "temporary": false
           },
           {
-            "championId": "DA_Illaoi19",
+            "championId": "DA_Zoe19",
+            "copies": 3,
+            "temporary": true
+          },
+          {
+            "championId": "DA_Syndra19",
             "copies": 1,
             "temporary": true
           }
         ],
         "itemIds": [
           "DA_JeweledGauntlet",
-          "DA_GargoyleStoneplate"
+          "DA_GargoyleStoneplate",
+          "DA_WarmogsArmor"
         ],
         "strength": 13,
-        "damage": 2,
-        "tank": 11,
-        "ratio": 0.18181818181818182,
-        "breakpoints": 3,
+        "damage": 4.5,
+        "tank": 8.5,
+        "ratio": 0.5294117647058824,
+        "breakpoints": 5,
         "hits": 400,
         "priorHits": 400,
         "hitsGivenPrior": 400
@@ -1606,45 +1532,46 @@ export const STORED_PATHS_19: BuildPath[] = [
         "note": "조합 특성이 켜지고 피해와 수비가 있으면 통과한다. 아래는 그 보드 중 하나이다.",
         "units": [
           {
-            "championId": "DA_Olaf19",
-            "copies": 4,
+            "championId": "DA_Swain19",
+            "copies": 1,
+            "temporary": false
+          },
+          {
+            "championId": "DA_Sett19",
+            "copies": 1,
             "temporary": true
           },
           {
-            "championId": "DA_Mel19",
+            "championId": "DA_Garen19",
             "copies": 1,
             "temporary": false
           },
           {
-            "championId": "DA_KSante19",
-            "copies": 1,
-            "temporary": false
-          },
-          {
-            "championId": "DA_Ziggs19",
+            "championId": "DA_Zoe19",
             "copies": 3,
             "temporary": true
           },
           {
-            "championId": "DA_Lillia19",
-            "copies": 2,
+            "championId": "DA_Syndra19",
+            "copies": 1,
             "temporary": true
           },
           {
-            "championId": "DA_Galio19",
+            "championId": "DA_Renekton19",
             "copies": 1,
-            "temporary": false
+            "temporary": true
           }
         ],
         "itemIds": [
           "DA_JeweledGauntlet",
-          "DA_GargoyleStoneplate"
+          "DA_GargoyleStoneplate",
+          "DA_WarmogsArmor"
         ],
-        "strength": 17,
-        "damage": 8,
-        "tank": 9,
-        "ratio": 0.8888888888888888,
-        "breakpoints": 4,
+        "strength": 15,
+        "damage": 4.5,
+        "tank": 10.5,
+        "ratio": 0.42857142857142855,
+        "breakpoints": 6,
         "hits": 400,
         "priorHits": 400,
         "hitsGivenPrior": 400
@@ -1657,32 +1584,32 @@ export const STORED_PATHS_19: BuildPath[] = [
         "note": "조합 특성이 켜지고 피해와 수비가 있으면 통과한다. 아래는 그 보드 중 하나이다.",
         "units": [
           {
-            "championId": "DA_19_Ahri",
+            "championId": "DA_Swain19",
             "copies": 1,
             "temporary": false
           },
           {
-            "championId": "DA_KSante19",
+            "championId": "DA_Sett19",
+            "copies": 1,
+            "temporary": true
+          },
+          {
+            "championId": "DA_Garen19",
             "copies": 1,
             "temporary": false
           },
           {
-            "championId": "DA_Mel19",
-            "copies": 1,
-            "temporary": false
-          },
-          {
-            "championId": "DA_Ziggs19",
+            "championId": "DA_Zoe19",
             "copies": 3,
             "temporary": true
           },
           {
-            "championId": "DA_Lillia19",
-            "copies": 2,
+            "championId": "DA_Syndra19",
+            "copies": 1,
             "temporary": true
           },
           {
-            "championId": "DA_RenataGlasc19",
+            "championId": "DA_Renekton19",
             "copies": 1,
             "temporary": true
           },
@@ -1694,14 +1621,14 @@ export const STORED_PATHS_19: BuildPath[] = [
         ],
         "itemIds": [
           "DA_JeweledGauntlet",
-          "DA_SpearOfShojin",
-          "DA_GargoyleStoneplate"
+          "DA_GargoyleStoneplate",
+          "DA_WarmogsArmor"
         ],
-        "strength": 16,
-        "damage": 8,
-        "tank": 8,
-        "ratio": 1,
-        "breakpoints": 5,
+        "strength": 18,
+        "damage": 4.5,
+        "tank": 13.5,
+        "ratio": 0.3333333333333333,
+        "breakpoints": 6,
         "hits": 400,
         "priorHits": 400,
         "hitsGivenPrior": 400
@@ -1719,27 +1646,17 @@ export const STORED_PATHS_19: BuildPath[] = [
             "temporary": false
           },
           {
+            "championId": "DA_Garen19",
+            "copies": 1,
+            "temporary": false
+          },
+          {
             "championId": "DA_KSante19",
             "copies": 1,
             "temporary": false
           },
           {
-            "championId": "DA_Mel19",
-            "copies": 1,
-            "temporary": false
-          },
-          {
-            "championId": "DA_Ziggs19",
-            "copies": 3,
-            "temporary": true
-          },
-          {
-            "championId": "DA_Lillia19",
-            "copies": 2,
-            "temporary": true
-          },
-          {
-            "championId": "DA_RenataGlasc19",
+            "championId": "DA_Nasus19",
             "copies": 1,
             "temporary": true
           },
@@ -1749,24 +1666,36 @@ export const STORED_PATHS_19: BuildPath[] = [
             "temporary": false
           },
           {
-            "championId": "DA_Illaoi19",
+            "championId": "DA_Swain19",
+            "copies": 1,
+            "temporary": false
+          },
+          {
+            "championId": "DA_Zoe19",
+            "copies": 3,
+            "temporary": true
+          },
+          {
+            "championId": "DA_Renekton19",
             "copies": 1,
             "temporary": true
           }
         ],
         "itemIds": [
           "DA_JeweledGauntlet",
-          "DA_SpearOfShojin",
-          "DA_GargoyleStoneplate"
+          "DA_NashorsTooth",
+          "DA_VoidStaff",
+          "DA_GargoyleStoneplate",
+          "DA_WarmogsArmor"
         ],
-        "strength": 18,
-        "damage": 8,
-        "tank": 10,
-        "ratio": 0.8,
+        "strength": 23,
+        "damage": 5.5,
+        "tank": 17.5,
+        "ratio": 0.3142857142857143,
         "breakpoints": 6,
-        "hits": 374,
+        "hits": 2,
         "priorHits": 400,
-        "hitsGivenPrior": 374
+        "hitsGivenPrior": 2
       }
     ]
   }

@@ -3,7 +3,9 @@ import { GUIDE_READ, ODDS_READ, ODDS_SOURCES, OMITTED } from "../data/published.
 import { STORED_PATHS } from "../data/storedPaths.ts";
 import { STORED_PATHS_19 } from "../data/storedPaths19.ts";
 import type { BuildPath, UnlockStep } from "../search/buildupSim.ts";
-import { champion, guideId, itemOf, subscribeGuide } from "../data/guide.ts";
+import { champion, comps, guideId, itemOf, subscribeGuide } from "../data/guide.ts";
+import type { Comp } from "../data/types.ts";
+import { carryFallbackIds, knownItemName, storedTankItems, tankItemUnit } from "../search/gear.ts";
 import { Pips } from "./Pips.tsx";
 import { Portrait } from "./Portrait.tsx";
 
@@ -16,6 +18,18 @@ function starsOf(copies: number): 1 | 2 | 3 {
   if (copies >= 9) return 3;
   if (copies >= 3) return 2;
   return 1;
+}
+
+/** Korean finish line for the stored deck. Names only items the comp already stores. */
+function itemFinishLine(comp: Comp): string {
+  const carry = carryFallbackIds(comp).length
+    ? "캐리는 공개된 핵심 아이템 3개를 맞춘다. 핵심을 못 구하면 그 기물 표의 다음 완성 아이템으로 빈 칸을 채운다."
+    : "캐리는 공개된 핵심 아이템 3개를 맞춘다. 이 캐리의 다음 완성 아이템은 표에 없다.";
+  const wanted = storedTankItems(comp);
+  const tankUnit = tankItemUnit(comp);
+  if (wanted.length === 0 || !tankUnit) return `${carry} 이 조합의 탱커 아이템은 데이터에 없다.`;
+  const names = wanted.map((id) => knownItemName(id)).join(", ");
+  return `${carry} 탱커는 ${champion(tankUnit).name}에게 ${names}.`;
 }
 
 export function StoredPaths() {
@@ -34,12 +48,14 @@ export function StoredPaths() {
           ? "세트 19에서 같은 8인 보드의 마무리 단계가 공개된 조합입니다. 해금 기물은 상점에 없고, 공개된 해금 문장이 빌드업의 단계입니다. 게임 수와 평균 등수는 그 8인 보드의 표이고, "
           : "200게임 이상인 세트 18 보드 중 평균 등수가 가장 좋은 조합입니다. "}
         가이드를 읽은 날은 {readOn} ({GUIDE_READ.zone})이고, 그 단계까지 {paths[0]?.trials ?? 0}판을 굴린 도달 비율입니다. 레벨마다 미리 정한 보드
-        하나가 아니라, 특성이 켜지고 피해와 수비가 있는 강한 보드면 통과입니다. 지금 올려 둔 기물에서 최종 덱을 다시 찾지 않습니다.
+        하나가 아니라, 특성이 켜지고 피해와 수비가 있는 강한 보드면 통과입니다. 지금 올려 둔 기물에서 최종 덱을 다시 찾지 않습니다. 최종 덱은 그
+        단계의 레벨, 핵심 기물, 골드, 별에 더해 아이템이 맞아야 끝난다.
       </p>
       <p className="muted">{policy}</p>
       {compIds.map((compId) => {
         const pathsForComp = paths.filter((path) => path.compId === compId);
         const head = pathsForComp[0];
+        const comp = comps().find((row) => row.id === compId);
         if (!head) return null;
         return (
           <article key={compId} className="stored-comp">
@@ -55,6 +71,7 @@ export function StoredPaths() {
                 {head.guide.text}
               </a>
             </p>
+            {comp ? <p className="muted">{itemFinishLine(comp)}</p> : null}
             {pathsForComp.map((path) => (
               <div key={path.pathId} className="stored-path">
                 <h4>
