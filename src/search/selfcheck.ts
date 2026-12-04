@@ -573,7 +573,7 @@ assert(currentGuide().id === "18", "set 18 stays the default after the season ch
 const { OMITTED, GUIDE_FINISHES, GUIDE_READ, LOOT_READ, ORB_NAMED_READ, ARTIFACT_IDS, SPATULA_ID, FRYING_PAN_ID, CREEP_PACKAGES, ENCOUNTERS, ORB_GRANTS, STAGE5_CLEAR } = await import("../data/published.ts");
 const { STORED_PATHS } = await import("../data/storedPaths.ts");
 const { fieldScore, milestoneBoardOk } = await import("./fieldStrength.ts");
-const { ANVIL_OFFERS, actionsCover, chooseCoreFirst, finishGear, finishTankId, goldForOneLevel, helpfulAnvilPick, matchTarget, matchedSignature, pathSignature, poolCountsMatch, publishedTablesHold, simulateBuildups, simulateMatched, slamStaged, slamWhenReady, topSampledComps, withRoster } = await import("./buildupSim.ts");
+const { ANVIL_OFFERS, actionsCover, chooseCoreFirst, finishGear, finishTankId, goldForOneLevel, helpfulAnvilPick, matchTarget, matchedSignature, measureTrials, pathSignature, poolCountsMatch, publishedTablesHold, simulateBuildups, simulateMatched, slamStaged, slamWhenReady, topSampledComps, withRoster } = await import("./buildupSim.ts");
 const { AUGMENT_OFFERS } = await import("../data/itemAugments.ts");
 const { setShopRules } = await import("./shopRules.ts");
 assert(publishedTablesHold(), "published odds tables");
@@ -936,9 +936,47 @@ console.log(
   `matched ${matched.hits}/${matched.trials} ${matched.decks.map((row) => `${row.compName} ${row.hits}`).join(" · ")}`,
 );
 
+const {
+  THRESH_CAPTIVATE_SECONDS,
+  captivateSeconds,
+  hyperpopCasts,
+  hyperpopHype,
+  hyperpopKills,
+  shopWeight,
+  stageBefore,
+  withRightmost,
+} = await import("./unlockProgress.ts");
+assert(THRESH_CAPTIVATE_SECONDS === 275, "thresh uses the patch 19.1 275 second quest");
+assert(captivateSeconds([{ id: "DA_Katarina19", copies: 1 }]) === 16, "katarina is 8 seconds on two enemies");
+assert(captivateSeconds([{ id: "DA_Nasus19", copies: 1 }]) === 5, "nasus is one enemy for 5 seconds");
+assert(captivateSeconds([{ id: "DA_RenataGlasc19", copies: 1 }]) === 9, "1-star renata is 3 seconds on three enemies");
+assert(captivateSeconds([{ id: "DA_RenataGlasc19", copies: 3 }]) === 18, "2-star renata is 6 seconds on three enemies");
+assert(captivateSeconds([{ id: "DA_Samira19", copies: 1 }]) === 7, "samira is one crit");
+assert(captivateSeconds([{ id: "DA_Jhin19", copies: 1 }]) === 4, "jhin is one captivating attack");
+assert(captivateSeconds([{ id: "DA_Vladimir19", copies: 1 }]) === 9, "vladimir's active is three enemies for 3 seconds");
+assert(captivateSeconds([{ id: "DA_Thresh19", copies: 9 }]) === 0, "thresh's own passive is not given a fight length");
+assert(hyperpopHype([{ copies: 1 }]) === 0, "one hyperpop unit does not generate hype");
+assert(hyperpopHype([{ copies: 1 }, { copies: 1 }]) === 6, "two 1-star hyperpop units are 3 plus 3 at 1x");
+assert(hyperpopHype([{ copies: 3 }, { copies: 3 }, { copies: 3 }, { copies: 3 }]) === 72, "four 2-star units use the wiki 3x multiplier");
+assert(hyperpopCasts(1) === 0 && hyperpopCasts(3) === 3, "casts are one per fielded hyperpop unit once the trait is active");
+assert(hyperpopKills(2, false) === 0 && hyperpopKills(2, true) === 1, "a won hyperpop combat counts as one kill");
+assert(shopWeight(10, false, 0) === 10 && shopWeight(10, true, 1) === 10, "normal weight before unlock and after a copy is owned");
+assert(shopWeight(10, true, 0) === 2, "an unowned unlocked unit keeps 20% of its copy weight");
+assert(stageBefore("3-7", "4-2") && stageBefore("2-3", "2-4") && !stageBefore("4-2", "4-2"), "stage order");
+const forced = withRightmost(["a", "b", "c", "d", "e"], { DA_Thresh19: 10, e: 4 }, "DA_Thresh19");
+assert(forced.placed && forced.slots.at(-1) === "DA_Thresh19" && forced.slots.slice(0, 4).join() === "a,b,c,d", "the next shop's rightmost slot is the unlocked unit");
+assert(forced.pool.DA_Thresh19 === 9 && forced.pool.e === 5, "the displaced unit returns to the pool and the unlocked unit stays in it");
+const moved = withRightmost(["a", "DA_Thresh19", "c"], { DA_Thresh19: 8 }, "DA_Thresh19");
+assert(moved.placed && moved.slots.join() === "a,c,DA_Thresh19" && moved.pool.DA_Thresh19 === 8, "a copy already in the shop moves to the rightmost slot");
+const missing = withRightmost(["a", "b"], { DA_Thresh19: 0 }, "DA_Thresh19");
+assert(!missing.placed && missing.slots.join() === "a,b", "an empty pool does not invent a copy");
+
 const { SET19 } = await import("../data/seasons/set19.ts");
 const { SET19_FINISHES, SET19_MARKS, SET19_UNLOCKS } = await import("../data/set19Guides.ts");
 const { SET19_UNLOCK_DEFS } = await import("../data/set19Unlocks.ts");
+const threshDef = SET19_UNLOCK_DEFS.find((row) => row.championId === "DA_Thresh19");
+assert(threshDef?.text.includes("275초") && threshDef.note.includes("250초"), "the korean sentence says 275 and keeps the 250 source");
+assert(SET19_UNLOCK_DEFS.find((row) => row.championId === "DA_Lulu19")?.check == null, "lulu still has no published check");
 const { BEST_ACTIONS_19 } = await import("../data/bestActions19.ts");
 const { STORED_PATHS_19 } = await import("../data/storedPaths19.ts");
 const unlocks = new Set(SET19_UNLOCKS);
@@ -959,6 +997,28 @@ withRoster(
     unlocks: SET19_UNLOCK_DEFS,
   },
   () => {
+    const jhin = SET19.comps.find((comp) => comp.id === "s19-classical-jhin");
+    const ziggs = SET19.comps.find((comp) => comp.id === "s19-hyperpop-ziggs");
+    const jhinActions = BEST_ACTIONS_19["s19-classical-jhin"];
+    const ziggsActions = BEST_ACTIONS_19["s19-hyperpop-ziggs"];
+    assert(jhin && ziggs && jhinActions && ziggsActions, "unlock decks");
+    if (jhin && ziggs && jhinActions && ziggsActions) {
+      setShopRules({ unlockShop: false });
+      try {
+        const locked = measureTrials(jhin, jhinActions, [0, 1, 2, 3, 4], "holdout");
+        assert(locked.every((row) => row.unlocks.length === 0 && !row.tankOwned && !row.itemOk), "flag off does not grant thresh or finish his tank items");
+        const ziggsOff = measureTrials(ziggs, ziggsActions, [0, 1, 2, 3, 4], "holdout");
+        assert(ziggsOff.every((row) => row.unlocks.length === 0), "flag off keeps cumulative units out of the unlock list");
+      } finally {
+        setShopRules({ unlockShop: true });
+      }
+      const opened = measureTrials(jhin, jhinActions, [0, 1, 2, 3, 4], "holdout");
+      for (const row of opened) {
+        const thresh = row.unlocks.find((mark) => mark.championId === "DA_Thresh19");
+        if (row.tankFielded || row.itemOk) assert(thresh, "thresh tank items count only after he unlocks");
+        if (!thresh) assert(!row.itemOk, "jhin tank items fail before thresh unlocks");
+      }
+    }
     const fresh = simulateBuildups();
     assert(JSON.stringify(pathSignature(fresh)) === JSON.stringify(pathSignature(STORED_PATHS_19)), "set 19 stored paths are the seeded simulation");
     const matched19 = simulateMatched();
@@ -1045,7 +1105,7 @@ console.log(
   ).join(" · "),
 );
 const { BEST_ACTIONS } = await import("../data/bestActions.ts");
-const { measureSeed, measureTrials } = await import("./buildupSim.ts");
+const { measureSeed } = await import("./buildupSim.ts");
 const measureBramble = COMPS.find((comp) => comp.id === "da-brambleback18-12222be6");
 const brambleActions = BEST_ACTIONS["da-brambleback18-12222be6"];
 assert(measureBramble && brambleActions, "bramble measure deck");
@@ -1059,5 +1119,16 @@ if (measureBramble && brambleActions) {
     if (row.unitOk) assert(row.unitRound != null && row.unitSpent >= 0 && row.unitRerolls >= 0, "unit finish records a round");
     if (row.itemOk) assert(row.itemRound != null && row.itemRound >= (row.unitRound ?? 0), "item finish is not before the unit finish");
     if (!row.unitOk) assert(row.unitRound == null, "a missed unit gate has no finish round");
+    assert(row.unlocks.length === 0, "set 18 has no unlock quest");
+  }
+  setShopRules({ unlockShop: false });
+  try {
+    const off = measureTrials(measureBramble, brambleActions, [0, 1, 2, 3], "holdout");
+    setShopRules({ unlockShop: true });
+    const on = measureTrials(measureBramble, brambleActions, [0, 1, 2, 3], "holdout");
+    const key = (rows: typeof off) => rows.map((row) => [row.unitOk, row.itemOk, row.unitRound, row.itemRound, row.unitSpent, row.itemRerolls].join()).join(";");
+    assert(key(off) === key(on), "unlock flag does not change a set 18 trial");
+  } finally {
+    setShopRules({ unlockShop: true });
   }
 }

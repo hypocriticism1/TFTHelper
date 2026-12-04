@@ -133,7 +133,7 @@ withRoster(roster, () => {
   roster.actions = found;
   const paths = roster.comps.map((comp) => {
     const path = runPath(comp, found[comp.id] ?? [], 400);
-    const sentence = "세트 19에서 해금 문장이 적힌 기물은 그 페이지에 상점 확률이 없어 풀에 넣지 않는다. 공개된 해금 문장은 빌드업의 단계다.";
+    const sentence = "세트 19에서 해금된 기물은 그 비용의 상점 풀에 들어가고, 다음 상점의 가장 오른쪽 칸에 1장이 뜬다. 아직 한 장도 없으면 등장 가중치는 남은 복사 수의 20%다. 해금 전에는 상점 밖에 두지 않는다. 공개된 해금 문장은 빌드업의 단계다.";
     if (!path.policy.includes(sentence)) path.policy = `${path.policy} ${sentence}`;
     return path;
   });

@@ -20,7 +20,8 @@ import {
   type TrialMetrics,
 } from "../src/search/buildupSim.ts";
 import { moment, wilson, type Moment, type RateInterval } from "../src/search/shopStats.ts";
-import { shopRulesNamed } from "../src/search/shopRules.ts";
+import { setShopRules, shopRulesNamed } from "../src/search/shopRules.ts";
+import { stageBefore } from "../src/search/unlockProgress.ts";
 import { MEASURE_DECKS, findComp, isSet19, set19Roster, type MeasureDeckId } from "./decks.ts";
 
 type StageRow = { round: number; stage: string };
@@ -40,6 +41,14 @@ type DeckSummary = {
   itemRerolls: Moment | null;
   unitMedianStage: string | null;
   itemMedianStage: string | null;
+  unlocks: {
+    championId: string;
+    unlocked: number;
+    medianStage: string | null;
+    before42: number;
+    before42OfUnlocks: number;
+    before42OfTrials: number;
+  }[];
   runtimeMs: number;
   checksum: string;
   diagnose?: {
@@ -114,6 +123,29 @@ function medianStage(picked: readonly StageRow[]): string | null {
   return picked[Math.floor((picked.length - 1) / 2)]?.stage ?? null;
 }
 
+function medianStageId(stages: readonly string[]): string | null {
+  if (stages.length === 0) return null;
+  const sorted = stages.slice().sort((left, right) => (stageBefore(left, right) ? -1 : stageBefore(right, left) ? 1 : 0));
+  return sorted[Math.floor((sorted.length - 1) / 2)] ?? null;
+}
+
+function unlockReport(rows: readonly TrialMetrics[]): DeckSummary["unlocks"] {
+  const ids = new Set<string>();
+  for (const row of rows) for (const mark of row.unlocks) ids.add(mark.championId);
+  return [...ids].sort().map((championId) => {
+    const marks = rows.flatMap((row) => row.unlocks.filter((mark) => mark.championId === championId));
+    const before42 = marks.filter((mark) => stageBefore(mark.stage, "4-2")).length;
+    return {
+      championId,
+      unlocked: marks.length,
+      medianStage: medianStageId(marks.map((mark) => mark.stage)),
+      before42,
+      before42OfUnlocks: marks.length === 0 ? 0 : before42 / marks.length,
+      before42OfTrials: rows.length === 0 ? 0 : before42 / rows.length,
+    };
+  });
+}
+
 function summarize(compId: string, compName: string, rows: readonly TrialMetrics[], runtimeMs: number, diagnose: boolean): DeckSummary {
   const unitHits = rows.filter((row) => row.unitOk).length;
   const itemHits = rows.filter((row) => row.itemOk).length;
@@ -134,6 +166,7 @@ function summarize(compId: string, compName: string, rows: readonly TrialMetrics
     itemRerolls: moment(itemRows.map((row) => row.itemRerolls)),
     unitMedianStage: medianStage(stages(rows, "unit")),
     itemMedianStage: medianStage(stages(rows, "item")),
+    unlocks: unlockReport(rows),
     runtimeMs,
     checksum: checksum(rows),
   };
@@ -186,6 +219,11 @@ function printTable(rows: readonly DeckSummary[]) {
         `${(row.runtimeMs / 1000).toFixed(2)}s`,
       ].join(" | "),
     );
+    for (const unlock of row.unlocks) {
+      console.log(
+        `  unlock ${unlock.championId} ${unlock.unlocked}/${row.trials} median ${unlock.medianStage ?? "—"} before 4-2 ${unlock.before42}/${unlock.unlocked} of unlocks, ${unlock.before42}/${row.trials} of trials`,
+      );
+    }
     if (row.diagnose) {
       console.log(
         `  miss ${row.diagnose.itemMisses} level ${row.diagnose.levelShort} carry ${row.diagnose.carryOff} copies ${row.diagnose.copiesShort} gold ${row.diagnose.goldShort} gear ${row.diagnose.gearShort} crafted-unfinished ${row.diagnose.craftedButUnfinished} tank-benched ${row.diagnose.tankOwnedNotFielded} not-crafted ${row.diagnose.itemsNotCrafted} tank-owned ${row.diagnose.tankOwned} tank-fielded ${row.diagnose.tankFielded} unit+crafted ${row.diagnose.unitAndCrafted} unit+gear-miss ${row.diagnose.unitAndGearMiss}`,
@@ -208,7 +246,10 @@ function runDeck(compId: MeasureDeckId, indexes: readonly number[], stream: Meas
 }
 
 const rulesName = arg("rules") ?? "all";
-const rules = shopRulesNamed(rulesName);
+let rules = shopRulesNamed(rulesName);
+const unlockArg = arg("unlock");
+if (unlockArg === "off" || unlockArg === "on") rules = setShopRules({ unlockShop: unlockArg === "on" });
+else if (unlockArg != null) throw new Error("--unlock must be on or off");
 const stream = streamOf(arg("stream"));
 const trials = Number(arg("trials") ?? (stream === "eval" ? 3000 : stream === "holdout" ? 1000 : 400));
 if (!Number.isInteger(trials) || trials < 1) throw new Error("--trials must be a positive integer");
