@@ -133,7 +133,7 @@ withRoster(roster, () => {
   roster.actions = found;
   const paths = roster.comps.map((comp) => {
     const path = runPath(comp, found[comp.id] ?? [], 400);
-    const sentence = "세트 19에서 해금된 기물은 그 비용의 상점 풀에 들어가고, 다음 상점의 가장 오른쪽 칸에 1장이 뜬다. 아직 한 장도 없으면 등장 가중치는 남은 복사 수의 20%다. 해금 전에는 상점 밖에 두지 않는다. 공개된 해금 문장은 빌드업의 단계다.";
+    const sentence = "세트 19에서 해금된 기물은 그 비용의 상점 풀에 들어가고, 다음 상점의 가장 오른쪽 칸에 1장이 뜬다. 그 칸이 필요한 기물이면 레벨 골드와 50골드 이자보다 먼저 산다. 아직 한 장도 없으면 등장 가중치는 남은 복사 수의 20%다. 해금 전에는 상점 밖에 두지 않는다. 클래식 쓰레쉬는 특성을 켠 플레이어 전투 8회에 해금한다. 룰루와 트리스타나와 티모는 공개된 라운드가 없어 해금하지 않는다. 세라핀은 2-4 전 유료 새로고침 4회다. 공개된 해금 문장은 빌드업의 단계다.";
     if (!path.policy.includes(sentence)) path.policy = `${path.policy} ${sentence}`;
     return path;
   });

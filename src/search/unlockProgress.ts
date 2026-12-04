@@ -32,8 +32,24 @@
  * while the player owns zero copies, and normal copy-weight once they own one. It does not invent a decay curve.
  * The 4- and 5-cost "after three copies" reduction is also unnumbered, and other players are not in this sim, so it is not applied.
  */
+import { roundList } from "../data/published.ts";
 
 export const THRESH_CAPTIVATE_SECONDS = 275;
+
+/**
+ * Player combats with Classical active before Thresh unlocks, when unlockPath is on.
+ * Mobalytics Classical Carnage, read 2026-12-05 KST:
+ * https://mobalytics.gg/tft/comps-guide/classical-3M8wzd1wz8ZwGZpvIgdARAg6FTZ
+ * "You should unlock Thresh towards the end of Stage 3."
+ * This sim's stage 3 ends on the creep round 3-7, which has no player combat.
+ * The last player combat of stage 3 is 3-6.
+ * The same page's early board plays Classical in stage 2, so the trait is treated as on
+ * from the first player combat, 2-2. The player combats from 2-2 through 3-6 are
+ * 2-2, 2-3, 2-5, 2-6, 3-1, 3-3, 3-5, 3-6. That is 8.
+ * This 8 is that round mapping. It was not chosen on the tune seeds.
+ * Active means the published 2-piece breakpoint. One Classical unit does not count.
+ */
+export const THRESH_TRAIT_COMBATS = 8;
 export const LULU_CASTS = 10;
 export const TRISTANA_KILLS = 5;
 export const TEEMO_HYPE = 900;
@@ -146,4 +162,12 @@ export function withRightmost(
   nextPool[id] = (nextPool[id] ?? 0) - 1;
   next[last] = id;
   return { slots: next, pool: nextPool, placed: true };
+}
+
+/** The round id of the `count`th player combat starting at `startId`, inclusive. */
+export function nthPlayerCombat(startId: string, count: number): string | null {
+  const combats = roundList().filter((step) => step.kind === "combat");
+  const start = combats.findIndex((step) => step.id === startId);
+  if (start < 0 || count < 1) return null;
+  return combats[start + count - 1]?.id ?? null;
 }

@@ -75,7 +75,7 @@ export const SET19_UNLOCK_DEFS: readonly UnlockDef[] = [
     level: null,
     levelText: null,
     readOn: READ,
-    note: "전투당 시전 횟수는 공개되어 있지 않다. 하이퍼팝이 켜져 있으면 필드에 있는 하이퍼팝 기물마다 플레이어 전투당 1회로 둔다. 2026-12-05 KST.",
+    note: "Mobalytics와 TFT Flow와 Hex & Roll(2026-12-05 KST)은 하이퍼팝을 켠 뒤 곧 해금된다고만 하고 라운드를 적지 않는다. 라운드를 만들지 않아 이 모드에서는 해금하지 않는다.",
     check: null,
   },
   {
@@ -99,7 +99,7 @@ export const SET19_UNLOCK_DEFS: readonly UnlockDef[] = [
     level: null,
     levelText: null,
     readOn: READ,
-    note: "전투당 처치 수는 공개되어 있지 않다. 하이퍼팝이 켜진 플레이어 전투에서 이기면 1킬로 둔다. 2026-12-05 KST.",
+    note: "Mobalytics는 좋은 라운드 몇 번이면 된다고만 하고, TFT Flow는 빨리 해금된다고만 한다. 2026-12-05 KST에 읽었다. 라운드를 만들지 않아 이 모드에서는 해금하지 않는다.",
     check: null,
   },
   {
@@ -111,7 +111,7 @@ export const SET19_UNLOCK_DEFS: readonly UnlockDef[] = [
     level: null,
     levelText: null,
     readOn: READ,
-    note: "성급 열광 3/6/12와 2·3·4·5특성 배율 1/1.5/3/3.5는 2026-12-05 KST에 읽은 리그 위키 특성 문장이다. 처치당 열광 1은 전투당 처치 수가 없어 더하지 않는다.",
+    note: "Blitz의 15전투·8전투 표는 열광 계산이다. 공개된 해금 라운드는 없다. 2026-12-05 KST. 그 계산으로 라운드를 만들지 않아 이 모드에서는 해금하지 않는다.",
     check: null,
   },
   {
@@ -124,7 +124,7 @@ export const SET19_UNLOCK_DEFS: readonly UnlockDef[] = [
     level: null,
     levelText: null,
     readOn: READ,
-    note: "ko.js 원문(2026-12-03 KST)은 250초다. Hex & Roll은 그 250초를 PBE로 적고 패치 19.1을 275초로 적는다. Mobalytics도 275초다. 둘 다 2026-12-05 KST에 읽었다. 표시 문장은 275초다.",
+    note: "ko.js 원문(2026-12-03 KST)은 250초다. Hex & Roll은 그 250초를 PBE로 적고 패치 19.1을 275초로 적는다. 표시 문장은 275초다. 시뮬은 초를 더하지 않고, 클래식 2특성이 켜진 플레이어 전투 8회에 해금한다. 2-2부터 켜져 있으면 8회째는 3-6이다. Mobalytics Classical Carnage의 3단계 말을 그 라운드로 옮겼다. 2026-12-05 KST.",
     check: null,
   },
   {
