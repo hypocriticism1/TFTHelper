@@ -570,17 +570,25 @@ for (const guide of seasons()) {
 selectGuide(saved);
 assert(currentGuide().id === "18", "set 18 stays the default after the season check");
 
-const { OMITTED, GUIDE_FINISHES, GUIDE_READ, LOOT_READ, CREEP_PACKAGES, ENCOUNTERS, ORB_GRANTS, STAGE5_CLEAR } = await import("../data/published.ts");
+const { OMITTED, GUIDE_FINISHES, GUIDE_READ, LOOT_READ, ORB_NAMED_READ, ARTIFACT_IDS, SPATULA_ID, FRYING_PAN_ID, CREEP_PACKAGES, ENCOUNTERS, ORB_GRANTS, STAGE5_CLEAR } = await import("../data/published.ts");
 const { STORED_PATHS } = await import("../data/storedPaths.ts");
 const { fieldScore, milestoneBoardOk } = await import("./fieldStrength.ts");
-const { ANVIL_OFFERS, actionsCover, finishGear, helpfulAnvilPick, matchTarget, matchedSignature, pathSignature, poolCountsMatch, publishedTablesHold, simulateBuildups, simulateMatched, topSampledComps, withRoster } = await import("./buildupSim.ts");
+const { ANVIL_OFFERS, actionsCover, finishGear, goldForOneLevel, helpfulAnvilPick, matchTarget, matchedSignature, pathSignature, poolCountsMatch, publishedTablesHold, simulateBuildups, simulateMatched, topSampledComps, withRoster } = await import("./buildupSim.ts");
 assert(publishedTablesHold(), "published odds tables");
 assert(poolCountsMatch(), "pool counts");
 assert(GUIDE_READ.readOn === "2026-12-02" && GUIDE_READ.zone === "KST", "guide read date");
 assert(OMITTED.some((row) => row.id === "spells"), "spells left out");
 assert(LOOT_READ.readOn === "2026-12-03" && LOOT_READ.zone === "KST", "loot read date");
+assert(ORB_NAMED_READ.readOn === "2026-12-04" && ORB_NAMED_READ.zone === "KST" && ORB_NAMED_READ.url.includes("loot-orbs"), "orb icon read");
+assert(ARTIFACT_IDS.length === 0, "artifact set is unpublished");
+assert(SPATULA_ID === "DA_Component_Spatula" && FRYING_PAN_ID === "DA_Component_FryingPan", "named spat and pan");
 assert(OMITTED.some((row) => row.id === "creep-orb-rest"), "unnamed creep orb drops left out");
+assert(OMITTED.some((row) => row.id === "artifact-set"), "unpublished artifact set is named");
 assert(ANVIL_OFFERS === 4, "an anvil offers 4");
+assert(goldForOneLevel(4, 0, false) === 12, "level 5 costs 12 gold from 0 xp");
+assert(goldForOneLevel(4, 8, false) === 4, "two xp short of level 5 is one buy");
+assert(goldForOneLevel(7, 0, false) === 56, "level 8 costs 56 gold");
+assert(goldForOneLevel(4, 0, true) === 8, "cheaper level 5 costs 8 gold");
 assert([1, 2, 3].every((stage) => (CREEP_PACKAGES[stage] ?? []).every((row) => row.componentAnvils === 0)), "stages 1-3 name no component anvil");
 assert((CREEP_PACKAGES[4] ?? []).every((row) => row.components >= 1 && row.componentAnvils === 1), "stage 4 names one component anvil and keeps a random component");
 assert(STAGE5_CLEAR.orbs.join() === "silver,blue" && STAGE5_CLEAR.completedAnvils === 1, "stage 5 names one finished-item anvil");
@@ -588,21 +596,35 @@ assert(ENCOUNTERS.find((row) => row.id === "completed-anvil")?.kind === "none", 
 assert(ENCOUNTERS.find((row) => row.id === "component-anvils")?.kind === "none", "encounter component anvils are not a loot drop");
 const orbShape = (key: string) =>
   (ORB_GRANTS[key] ?? [])
-    .map((row) => `${row.weight}:${row.gold}:${row.gloves ? 1 : 0}:${row.champions.join(".")}:${row.componentAnvils}:${row.completedAnvils}`)
+    .map(
+      (row) =>
+        `${row.weight}:${row.gold}:${row.gloves ? 1 : 0}:${row.champions.join(".")}:${row.componentAnvils}:${row.completedAnvils}:${row.artifactAnvils}:${row.spatulas}:${row.pans}`,
+    )
     .join(",");
-assert(orbShape("silver-1") === "48:0:0:1.1:0:0,47:0:0:2:0:0,3:2:0::0:0,1:2:0::0:0,1:0:0::0:0", "stage 1 gray orb rows");
-assert(orbShape("silver-3") === "49:0:0:3:0:0,46:1:0:2:0:0,3:3:0::0:0,1:3:0::0:0,1:0:0::0:0", "stage 3 gray orb rows");
-assert(orbShape("blue-1") === "33:0:0:3.3:0:0,31:3:0:3:0:0,31:0:0:2.2.2:0:0,2:0:0:2.2:0:0,2:6:0::0:0,1:0:0:3:0:0", "early blue orb rows");
-assert(orbShape("blue-4") === "49:4:0:4:0:0,47:2:0:3.3:0:0,3:8:0::0:0,1:3:0::0:0", "stage 4 blue orb rows");
+assert(orbShape("silver-1") === "48:0:0:1.1:0:0:0:0:0,47:0:0:2:0:0:0:0:0,3:2:0::0:0:0:0:0,1:2:0::0:0:0:0:0,1:0:0::0:0:0:0:0", "stage 1 gray orb rows");
+assert(orbShape("silver-3") === "49:0:0:3:0:0:0:0:0,46:1:0:2:0:0:0:0:0,3:3:0::0:0:0:0:0,1:3:0::0:0:0:0:0,1:0:0::0:0:0:0:0", "stage 3 gray orb rows");
+assert(orbShape("blue-1") === "33:0:0:3.3:0:0:0:0:0,31:3:0:3:0:0:0:0:0,31:0:0:2.2.2:0:0:0:0:0,2:0:0:2.2:0:0:0:0:0,2:6:0::0:0:0:0:0,1:0:0:3:0:0:0:0:0", "early blue orb rows");
+assert(orbShape("blue-4") === "49:4:0:4:0:0:0:0:0,47:2:0:3.3:0:0:0:0:0,3:8:0::0:0:0:0:0,1:3:0::0:0:0:0:0", "stage 4 blue orb rows");
 assert(
-  orbShape("gold-2") === "20:15:0::0:0,18:0:0::0:1,15:4:0::0:0,15:6:0:4.4:0:0,13:2:0:3:0:0,10:1:1::0:0,3:6:0::0:0,3:2:0::0:0,3:5:0:3:0:0",
+  orbShape("gold-2") ===
+    "20:15:0::0:0:0:0:0,18:0:0::0:1:0:0:0,15:4:0::0:0:0:0:0,15:6:0:4.4:0:0:0:0:0,13:2:0:3:0:0:0:0:0,10:1:1::0:0:0:0:0,3:6:0::0:0:0:0:0,3:2:0::0:0:0:0:0,3:5:0:3:0:0:0:0:0",
   "early gold orb rows",
 );
 assert(
-  orbShape("gold-4") === "21:13:0:5:0:0,21:2:0::2:0,16:10:0:4.4:0:0,16:2:0::0:1,11:3:1::0:0,5:8:0::0:0,5:7:0:5.5:0:0,5:1:0::1:0",
+  orbShape("gold-4") ===
+    "21:13:0:5:0:0:0:0:0,21:2:0::2:0:0:0:0,16:10:0:4.4:0:0:0:0:0,16:2:0::0:1:0:0:0,11:3:1::0:0:0:0:0,5:8:0::0:0:0:0:0,5:7:0:5.5:0:0:0:0:0,5:1:0::1:0:0:0:0",
   "stage 4 gold orb rows",
 );
-assert(orbShape("prism") === "15:0:0::0:0,15:0:0::1:0,15:24:0::0:0,15:10:0::0:0,15:18:0::1:1,15:18:0::1:1,10:25:0::0:0", "prismatic orb rows");
+assert(
+  orbShape("prism") ===
+    "15:0:0::0:0:2:0:0,15:0:0::1:0:0:0:0,15:24:0::0:0:0:0:0,15:10:0::0:0:0:0:0,15:18:0::1:1:0:0:1,15:18:0::1:1:0:1:0,10:25:0::0:0:1:0:0",
+  "prismatic orb rows",
+);
+const namedGrants = Object.values(ORB_GRANTS).flat();
+assert(namedGrants.reduce((sum, row) => sum + row.artifactAnvils, 0) === 3, "artifact anvils only on the named prismatic rows");
+assert(namedGrants.reduce((sum, row) => sum + row.spatulas, 0) === 1, "one named spatula row");
+assert(namedGrants.reduce((sum, row) => sum + row.pans, 0) === 1, "one named frying pan row");
+assert((ORB_GRANTS["gold-2"]?.[2]?.spatulas ?? 1) === 0 && (ORB_GRANTS["gold-4"]?.[7]?.pans ?? 1) === 0, "the unnamed spat-or-pan icon grants neither");
 assert(OMITTED.some((row) => row.id === "augment-rate"), "augment offer rates left out");
 assert(OMITTED.some((row) => row.id === "riftbeast-shop"), "riftbeast shop left out");
 assert(OMITTED.some((row) => row.id === "unit-slots"), "unit slots left out");
@@ -742,7 +764,7 @@ for (const path of STORED_PATHS) {
   assert(path.guide.stage === finish.stage && path.guide.level === finish.level, `${comp.name} guide stage`);
   assert(path.guide.readOn === "2026-12-02" && path.guide.url === finish.url, `${comp.name} guide source`);
   assert(actionsCover(comp.id, path.actions), `${comp.name} actions`);
-  assert(!path.actions.some((row) => !["reroll", "level", "save"].includes(row.action)), `${comp.name} action`);
+  assert(!path.actions.some((row) => !["reroll", "level", "save", "split"].includes(row.action)), `${comp.name} action`);
   assert(!path.milestones.some((step) => step.stage === "7-7"), `${comp.name} still ends at 7-7`);
   const finalStep = path.milestones[path.milestones.length - 1];
   assert(finalStep?.kind === "final" && finalStep.stage === finish.stage, `${comp.name} final stage`);
@@ -778,6 +800,8 @@ for (const path of STORED_PATHS) {
   }
 }
 assert(STORED_PATHS.some((path) => path.policy.includes("아이템이 맞아야")), "policy names the item finish");
+assert(STORED_PATHS.some((path) => path.policy.includes("남긴 골드로 레벨")), "policy names the split");
+assert(STORED_PATHS.some((path) => path.policy.includes("유물 목록이 공개되어 있지 않아")), "policy names the unpublished artifact set");
 console.log(
   STORED_PATHS.map((path) => `${path.compName} ${path.guide.stage} ${path.chainHits}/${path.trials}`).join(" · "),
 );
@@ -787,7 +811,7 @@ const matched = simulateMatched();
 assert(matched.trials === 400 && matched.seed === MATCHED_PATH.seed, "matched seed");
 assert(JSON.stringify(matchedSignature(matched)) === JSON.stringify(matchedSignature(MATCHED_PATH)), "matched path is the seeded simulation");
 assert(matched.hits === matched.decks.reduce((sum, row) => sum + row.hits, 0), "each matched hit is one deck");
-assert(matched.actions.every((row) => ["reroll", "level", "save"].includes(row.action)), "matched action");
+assert(matched.actions.every((row) => ["reroll", "level", "save", "split"].includes(row.action)), "matched action");
 assert(matched.policy.includes("한 조합으로 고정하지 않는다"), "matched policy");
 if (matched.hits > 0 && matched.example) {
   const comp = COMPS.find((row) => row.id === matched.example?.compId);
@@ -833,7 +857,7 @@ withRoster(
     assert(JSON.stringify(matchedSignature(matched19)) === JSON.stringify(matchedSignature(MATCHED_PATH_19)), "set 19 matched path is the seeded simulation");
     assert(matched19.trials === 400, "set 19 matched trials");
     assert(matched19.hits === matched19.decks.reduce((sum, row) => sum + row.hits, 0), "set 19 matched hits");
-    assert(matched19.actions.every((row) => ["reroll", "level", "save"].includes(row.action)), "set 19 matched action");
+    assert(matched19.actions.every((row) => ["reroll", "level", "save", "split"].includes(row.action)), "set 19 matched action");
     if (matched19.hits > 0 && matched19.example) {
       const comp = SET19.comps.find((entry) => entry.id === matched19.example?.compId);
       const finish = SET19_FINISHES.find((row) => row.compId === matched19.example?.compId);
@@ -855,7 +879,7 @@ withRoster(
       assert(path.guide.stage === finish.stage && path.guide.level === finish.level, `${comp.name} guide stage`);
       assert(path.guide.readOn === "2026-12-03" && path.guide.url === finish.url, `${comp.name} guide source`);
       assert(actionsCover(comp.id, path.actions), `${comp.name} actions`);
-      assert(!path.actions.some((row) => !["reroll", "level", "save"].includes(row.action)), `${comp.name} action`);
+      assert(!path.actions.some((row) => !["reroll", "level", "save", "split"].includes(row.action)), `${comp.name} action`);
       const finalStep = path.milestones[path.milestones.length - 1];
       assert(finalStep?.kind === "final" && finalStep.stage === finish.stage, `${comp.name} final stage`);
       const unlockIds = comp.units.filter((id) => unlocks.has(id));

@@ -1,6 +1,6 @@
 import type { RoundAction } from "../search/buildupSim.ts";
 
-/** One action per shop round, through the guide stage. Replay uses this list. */
+/** One shop choice per round, through the guide stage. Replay uses this list. */
 export const BEST_ACTIONS: Readonly<Record<string, readonly RoundAction[]>> = {
   "da-brambleback18-12222be6": [
     {

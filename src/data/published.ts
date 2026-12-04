@@ -41,7 +41,7 @@ export const ODDS_SOURCES = [
     id: "loot",
     name: "Little Buddy Bot loot",
     url: "https://www.littlebuddybot.com/en/loot-distribution/",
-    note: "Patch 18.7, read 2026-12-03 KST. A full clear rolls that stage's package. Random components come from the eight-piece pool. Orb gold is the printed count on the loot-orb page. A component anvil on that page offers 4 of those components and keeps 1. A finished-item anvil offers 4 completed items and keeps 1. A unit icon is a random champion of that cost. A spatula, a pan, or an artifact anvil is not given an item name.",
+    note: "Patch 18.7. Packages read 2026-12-03 KST. Orb icons re-read 2026-12-04 KST. A full clear rolls that stage's package. Random components come from the eight-piece pool. Orb gold is the printed count on the loot-orb page. A component anvil on that page offers 4 of those components and keeps 1. A finished-item anvil offers 4 completed items and keeps 1. A unit icon is a random champion of that cost. A row that names Spatula or Frying Pan grants that item. An artifact anvil is named on the prismatic rows; the page does not list the artifacts, so none are invented.",
   },
   {
     id: "portals",
@@ -228,8 +228,26 @@ export const CAROUSEL_STAGE_2_TO_4 = [
  * Weights are the printed percents times 100. Stage 3 sums to 100.25 and stage 4 to 101.03, so those weights are not rescaled.
  * Stage 4's printed component count includes one component anvil. The count here is the random components only, and each stage 4 row also grants that anvil.
  * Orb rows keep the printed weight. A unit icon is that many champions of that cost. An anvil icon is that anvil. Rows that do not show one do not grant one.
+ * Named orb icons re-read 2026-12-04 KST from the loot-orb page (page updated 26 August 2026).
+ * Prismatic 15% with two artifact anvils, and prismatic 10% with one, are the only artifact-anvil rows.
+ * The same page names Frying Pan on one prismatic 15% row and Spatula on the next. The spat-or-pan icon does not name which item, so those rows grant neither.
+ * The artifact anvil's offer list is not on that page. Community Dragon's TFTSet18 record TFT_Assist_ItemArmoryOrnn, read the same day, is named Artifact Anvil and has an empty composition. No artifact is invented.
  */
 export const LOOT_READ = { readOn: "2026-12-03", zone: "KST" } as const;
+
+/** Orb icon names read 2026-12-04 KST. The artifact offer list was not on the page. */
+export const ORB_NAMED_READ = {
+  readOn: "2026-12-04",
+  zone: "KST",
+  url: "https://www.littlebuddybot.com/en/loot-orbs/",
+  gameDataUrl: "https://raw.communitydragon.org/latest/cdragon/tft/en_us.json",
+} as const;
+
+/** Empty because no published artifact set was found. An artifact anvil grants nothing from this list. */
+export const ARTIFACT_IDS: readonly string[] = [];
+
+export const SPATULA_ID = "DA_Component_Spatula";
+export const FRYING_PAN_ID = "DA_Component_FryingPan";
 
 export const CREEP_LOOT_URLS = {
   packages: "https://www.littlebuddybot.com/en/loot-distribution/",
@@ -256,6 +274,12 @@ export type OrbGrant = {
   champions: readonly number[];
   componentAnvils: number;
   completedAnvils: number;
+  /** Artifact anvils the row names. The offer list is unpublished, so the grant is empty. */
+  artifactAnvils: number;
+  /** Rows whose icon is named Spatula. */
+  spatulas: number;
+  /** Rows whose icon is named Frying Pan. */
+  pans: number;
 };
 
 const pack = (weight: number, components: number, orbs: readonly CreepOrb[], componentAnvils = 0): CreepPackage => ({
@@ -268,7 +292,15 @@ const pack = (weight: number, components: number, orbs: readonly CreepOrb[], com
 const orb = (
   weight: number,
   gold: number,
-  extra?: { gloves?: boolean; champions?: readonly number[]; componentAnvils?: number; completedAnvils?: number },
+  extra?: {
+    gloves?: boolean;
+    champions?: readonly number[];
+    componentAnvils?: number;
+    completedAnvils?: number;
+    artifactAnvils?: number;
+    spatulas?: number;
+    pans?: number;
+  },
 ): OrbGrant => ({
   weight,
   gold,
@@ -276,6 +308,9 @@ const orb = (
   champions: extra?.champions ?? [],
   componentAnvils: extra?.componentAnvils ?? 0,
   completedAnvils: extra?.completedAnvils ?? 0,
+  artifactAnvils: extra?.artifactAnvils ?? 0,
+  spatulas: extra?.spatulas ?? 0,
+  pans: extra?.pans ?? 0,
 });
 
 /** One package for the stage. Stage 1 is the 1-2 through 1-4 clear, not one package per minion round. */
@@ -371,13 +406,13 @@ export const ORB_GRANTS: Readonly<Record<string, readonly OrbGrant[]>> = {
     orb(5, 1, { componentAnvils: 1 }),
   ],
   prism: [
-    orb(15, 0),
+    orb(15, 0, { artifactAnvils: 2 }),
     orb(15, 0, { componentAnvils: 1 }),
     orb(15, 24),
     orb(15, 10),
-    orb(15, 18, { componentAnvils: 1, completedAnvils: 1 }),
-    orb(15, 18, { componentAnvils: 1, completedAnvils: 1 }),
-    orb(10, 25),
+    orb(15, 18, { componentAnvils: 1, completedAnvils: 1, pans: 1 }),
+    orb(15, 18, { componentAnvils: 1, completedAnvils: 1, spatulas: 1 }),
+    orb(10, 25, { artifactAnvils: 1 }),
   ],
 };
 
@@ -390,7 +425,11 @@ export function orbTable(stage: number, color: CreepOrb): readonly OrbGrant[] {
 
 export const OMITTED = [
   { id: "spells", name: "주문(Wisp)의 종류별 확률, 가격, 효과" },
-  { id: "creep-orb-rest", name: "크립 구슬의 유물 모루, 뒤집개, 스패튤라, 복사기, 빛나는 상자" },
+  { id: "creep-orb-rest", name: "크립 구슬의 재련기, 복사기, 빛나는 상자, 그리고 스패튤라와 뒤집개 중 어느 쪽인지 적지 않은 아이콘" },
+  {
+    id: "artifact-set",
+    name: "유물 모루의 유물 목록. 2026-12-04 KST에 읽은 https://www.littlebuddybot.com/en/loot-orbs/ 와 Community Dragon의 모루 항목에 그 목록이 없어 유물을 만들지 않는다",
+  },
   { id: "augment-rate", name: "등급 안에서 특정 증강이 나오는 확률" },
   { id: "anvil", name: "조우의 완성 아이템 모루와 재료 모루. 전리품 표에 없는 모루는 넣지 않는다" },
   { id: "gold-sub", name: "골드 구독이 주는 골드의 양" },

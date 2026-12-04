@@ -8,6 +8,8 @@ import {
   ENCOUNTERS,
   GUIDE_FINISHES,
   GUIDE_READ,
+  ARTIFACT_IDS,
+  FRYING_PAN_ID,
   ORB_GRANTS,
   POOL_CHAMPIONS_18,
   POOL_COPIES_18,
@@ -15,6 +17,7 @@ import {
   SELL_GOLD,
   SHOP_ODDS_18,
   SHOP_SLOTS_18,
+  SPATULA_ID,
   STAGE5_CLEAR,
   START_LEVEL,
   WIN_GOLD,
@@ -37,7 +40,9 @@ import { carryFallbackIds, storedTankItems, tankItemUnit } from "./gear.ts";
 
 export const TRIALS = 400;
 
-export type ShopAction = "reroll" | "level" | "save";
+export const SHOP_ACTIONS = ["reroll", "level", "save", "split"] as const;
+
+export type ShopAction = (typeof SHOP_ACTIONS)[number];
 
 export type RoundAction = { stage: string; action: ShopAction };
 
@@ -80,7 +85,7 @@ export type UnlockStep = {
 };
 
 const ROUNDS = roundList();
-const ACTIONS: readonly ShopAction[] = ["reroll", "level", "save"];
+const ACTIONS: readonly ShopAction[] = SHOP_ACTIONS;
 
 type SimChampion = { id: string; cost: number; traits: readonly string[] };
 type SimTrait = { id: string; breakpoints: readonly number[] };
@@ -301,6 +306,7 @@ export function actionsCover(compId: string, actions: readonly RoundAction[]): b
 function actionLabel(action: ShopAction): string {
   if (action === "reroll") return "리롤";
   if (action === "level") return "레벨";
+  if (action === "split") return "리롤 후 레벨";
   return "50골드 이자";
 }
 
@@ -660,6 +666,18 @@ function takeCompletedAnvil(state: SimState, comp: Comp, rng: () => number, pool
   if (pick) state.completed.push(pick);
 }
 
+/** No draw when the artifact set is unpublished. An empty offer must not move the trial's random sequence. */
+function takeArtifactAnvil(state: SimState, comp: Comp, rng: () => number, pool?: readonly Comp[]) {
+  if (ARTIFACT_IDS.length === 0) return;
+  const offers = drawOffers(rng, ARTIFACT_IDS, ANVIL_OFFERS);
+  const pick = pool
+    ? pool.length > 0
+      ? pickOffer(pool, "completed", offers, state.components, state.completed)
+      : null
+    : helpfulAnvilPick("completed", offers, state.components, state.completed, comp);
+  if (pick) state.completed.push(pick);
+}
+
 function gainUniformCost(state: SimState, rng: () => number, cost: number) {
   const ids = (poolIdsByCost[cost] ?? []).filter((id) => (state.pool[id] ?? 0) > 0);
   if (!ids.length) return;
@@ -676,6 +694,9 @@ function openOrb(state: SimState, comp: Comp, stage: number, color: CreepOrb, rn
   for (const cost of row.champions) gainUniformCost(state, rng, cost);
   for (let copy = 0; copy < row.componentAnvils; copy += 1) takeComponentAnvil(state, comp, rng, pool);
   for (let copy = 0; copy < row.completedAnvils; copy += 1) takeCompletedAnvil(state, comp, rng, pool);
+  for (let copy = 0; copy < row.artifactAnvils; copy += 1) takeArtifactAnvil(state, comp, rng, pool);
+  for (let copy = 0; copy < row.spatulas; copy += 1) state.components.push(SPATULA_ID);
+  for (let copy = 0; copy < row.pans; copy += 1) state.components.push(FRYING_PAN_ID);
 }
 
 function craftFocus(state: SimState, comp: Comp, pool?: readonly Comp[]) {
@@ -901,7 +922,7 @@ function rollShop(state: SimState, rng: () => number): string[] {
   return slots;
 }
 
-function buyShop(state: SimState, slots: readonly string[], comp: Comp, guide: GuideFinish, action: ShopAction) {
+function buyShop(state: SimState, slots: readonly string[], comp: Comp, guide: GuideFinish, action: ShopAction, floor = 0) {
   const field = fieldBoard(state, comp);
   const score = fieldScore(field.units, field.items);
   const board = {
@@ -922,6 +943,7 @@ function buyShop(state: SimState, slots: readonly string[], comp: Comp, guide: G
     if (value <= 0) continue;
     const price = costOf(row.id);
     if (state.gold < price) continue;
+    if (state.gold - price < floor) continue;
     if (action === "save" && state.gold >= 50 && state.gold - price < 50) continue;
     state.gold -= price;
     state.owned[row.id] = have + 1;
@@ -930,6 +952,18 @@ function buyShop(state: SimState, slots: readonly string[], comp: Comp, guide: G
   slots.forEach((id, index) => {
     if (!bought[index]) state.pool[id] = (state.pool[id] ?? 0) + 1;
   });
+}
+
+/** Gold to buy exactly one level from this XP, at 4 gold for 4 XP. */
+export function goldForOneLevel(level: number, xp: number, cheaper: boolean): number {
+  if (level >= 10) return 0;
+  const base = XP_TO_REACH[level + 1];
+  if (!base) return 0;
+  const need = cheaper ? Math.max(0, base - 2) : base;
+  if (need <= 0) return 0;
+  const missing = Math.max(0, need - xp);
+  if (missing <= 0) return 0;
+  return Math.ceil(missing / XP_BUY_AMOUNT) * XP_BUY_GOLD;
 }
 
 function buyOneLevel(state: SimState) {
@@ -949,19 +983,42 @@ function carryReady(state: SimState, comp: Comp, guide: GuideFinish): boolean {
   return have >= guide.carryCopies || odds <= 0;
 }
 
-function rerollRound(state: SimState, rng: () => number, comp: Comp, guide: GuideFinish) {
+function rerollRound(state: SimState, rng: () => number, comp: Comp, guide: GuideFinish, floor = 0) {
   let slots = rollShop(state, rng);
-  buyShop(state, slots, comp, guide, "reroll");
+  buyShop(state, slots, comp, guide, "reroll", floor);
   let guard = 0;
   while (guard < 36) {
     const field = fieldBoard(state, comp);
     if (milestoneBoardOk(comp, field.units, field.items, state.level) && carryReady(state, comp, guide)) break;
-    if (state.gold < REROLL_GOLD) break;
+    if (state.gold - REROLL_GOLD < floor) break;
     guard += 1;
     state.gold -= REROLL_GOLD;
     slots = rollShop(state, rng);
-    buyShop(state, slots, comp, guide, "reroll");
+    buyShop(state, slots, comp, guide, "reroll", floor);
   }
+}
+
+/** Keep the published cost of one level, reroll with the gold above it, then buy that level. */
+function splitRound(state: SimState, rng: () => number, comp: Comp, guide: GuideFinish, leveledNaturally: boolean) {
+  const floor = leveledNaturally ? 0 : goldForOneLevel(state.level, state.xp, state.cheaper);
+  rerollRound(state, rng, comp, guide, floor);
+  if (!leveledNaturally) buyOneLevel(state);
+}
+
+function applyShopAction(
+  state: SimState,
+  leveledNaturally: boolean,
+  action: ShopAction,
+  rng: () => number,
+  comp: Comp,
+  guide: GuideFinish,
+) {
+  if (action === "level") {
+    if (!leveledNaturally) buyOneLevel(state);
+    buyShop(state, rollShop(state, rng), comp, guide, "level");
+  } else if (action === "split") splitRound(state, rng, comp, guide, leveledNaturally);
+  else if (action === "reroll") rerollRound(state, rng, comp, guide);
+  else buyShop(state, rollShop(state, rng), comp, guide, "save");
 }
 
 function remember(state: SimState, comp: Comp) {
@@ -969,7 +1026,7 @@ function remember(state: SimState, comp: Comp) {
 }
 
 const POLICY =
-  "라운드마다 리롤, 레벨, 50골드 이자 중 하나만 고른다. 레벨을 지날 때마다 조합 특성이 켜지고 피해와 수비가 모두 있는 보드면 통과다. 2성과 특성이 맞는 다른 구성도 통과한다. 2성은 비용의 2배, 3성은 3배이며 이 배수는 상점 확률이 아니다. 전투 승패는 반반이다. 조우 가중치, 상점, 이자, 경험치, 2·3·4단계 돌림판, 크립 전멸 보상을 공개된 표로 쓴다. 표에 적힌 재료 모루는 재료 8종에서 4개를 뽑아 핵심 아이템에 가장 도움이 되는 1개를 고르고, 완성 모루는 완성 아이템 4개 중 1개를 고른다. 구슬이 비용으로 적은 기물은 그 비용 상점 풀에서 균등하게 고른다. 유물 모루, 뒤집개, 스패튤라는 넣지 않는다. 특정 증강, 협곡야수 상점, 기물이 쓰는 칸 수, 체력은 넣지 않는다. 마무리는 그 단계의 레벨, 핵심 기물, 골드, 별에 더해 아이템이 맞아야 한다. 캐리는 공개된 핵심 3개이고, 핵심을 못 구하면 그 기물 표의 다음 완성 아이템이다. 탱커는 가장 비싼 기물(리롤은 가장 비싼 3성)에 그 조합에 저장된 탱커 아이템을 둔다. 그 목록에 탱커 아이템이 없으면 새 목록을 만들지 않는다.";
+  "라운드마다 리롤, 레벨, 50골드 이자 중 하나를 고른다. 한 라운드에서 나눌 수도 있다. 레벨 하나에 필요한 골드(4골드당 경험치 4)를 남기고 그 위로 리롤한 뒤, 남긴 골드로 레벨을 산다. 50골드 이자는 그대로 고를 수 있다. 레벨을 지날 때마다 조합 특성이 켜지고 피해와 수비가 모두 있는 보드면 통과다. 2성과 특성이 맞는 다른 구성도 통과한다. 2성은 비용의 2배, 3성은 3배이며 이 배수는 상점 확률이 아니다. 전투 승패는 반반이다. 조우 가중치, 상점, 이자, 경험치, 2·3·4단계 돌림판, 크립 전멸 보상을 공개된 표로 쓴다. 표에 적힌 재료 모루는 재료 8종에서 4개를 뽑아 핵심 아이템에 가장 도움이 되는 1개를 고르고, 완성 모루는 완성 아이템 4개 중 1개를 고른다. 구슬이 비용으로 적은 기물은 그 비용 상점 풀에서 균등하게 고른다. 구슬 표에 스패튤라 또는 뒤집개라고 적힌 줄은 그 아이템을 준다. 유물 모루가 적힌 줄은 유물 목록이 공개되어 있지 않아 유물을 만들지 않는다. 어느 쪽인지 적지 않은 아이콘, 복사기, 빛나는 상자는 넣지 않는다. 특정 증강, 협곡야수 상점, 기물이 쓰는 칸 수, 체력은 넣지 않는다. 마무리는 그 단계의 레벨, 핵심 기물, 골드, 별에 더해 아이템이 맞아야 한다. 캐리는 공개된 핵심 3개이고, 핵심을 못 구하면 그 기물 표의 다음 완성 아이템이다. 탱커는 가장 비싼 기물(리롤은 가장 비싼 3성)에 그 조합에 저장된 탱커 아이템을 둔다. 그 목록에 탱커 아이템이 없으면 새 목록을 만들지 않는다.";
 
 const SET19_POLICY =
   " 세트 19에서 해금 문장이 적힌 기물은 그 페이지에 상점 확률이 없어 풀에 넣지 않는다. 공개된 해금 문장은 빌드업의 단계다.";
@@ -1094,11 +1151,7 @@ function playTrial(comp: Comp, guide: GuideFinish, actions: readonly RoundAction
     if (step.kind === "carousel" && step.stage >= 2 && step.stage <= 4) giveCarousel(state, comp, rng);
     else if (step.kind !== "carousel") {
       const action = actionAt.get(step.id) ?? "save";
-      if (action === "level") {
-        if (!leveledNaturally) buyOneLevel(state);
-        buyShop(state, rollShop(state, rng), comp, guide, "level");
-      } else if (action === "reroll") rerollRound(state, rng, comp, guide);
-      else buyShop(state, rollShop(state, rng), comp, guide, "save");
+      applyShopAction(state, leveledNaturally, action, rng, comp, guide);
       remember(state, comp);
     }
     if (step.kind === "combat" || step.kind === "augment") {
@@ -1355,7 +1408,7 @@ function latestGuideStage(comps: readonly Comp[]): string {
 }
 
 const MATCHED_POLICY =
-  `${POLICY} 최종 덱은 한 조합으로 고정하지 않는다. 가이드 단계가 남은 저장 조합 중에서, 가진 완성 아이템으로 캐리 핵심(없으면 그 기물 표의 다음 완성 아이템)과 저장된 탱커 아이템을 가장 많이 맞추는 조합을 고른다. 그 라운드의 리롤, 레벨, 50골드 이자 중 하나는 고른 덱에 저장된 행동이다.`;
+  `${POLICY} 최종 덱은 한 조합으로 고정하지 않는다. 가이드 단계가 남은 저장 조합 중에서, 가진 완성 아이템으로 캐리 핵심(없으면 그 기물 표의 다음 완성 아이템)과 저장된 탱커 아이템을 가장 많이 맞추는 조합을 고른다. 그 라운드의 리롤, 레벨, 50골드 이자, 또는 리롤 후 레벨은 고른 덱에 저장된 행동이다.`;
 
 export type MatchedExample = {
   compId: string;
@@ -1433,11 +1486,7 @@ function playMatched(decks: readonly Comp[], rng: () => number): MatchedPlay {
       if (index >= start) actions.push({ stage: step.id, action });
       if (target) {
         const guide = guideFor(target.id);
-        if (action === "level") {
-          if (!leveledNaturally) buyOneLevel(state);
-          buyShop(state, rollShop(state, rng), target, guide, "level");
-        } else if (action === "reroll") rerollRound(state, rng, target, guide);
-        else buyShop(state, rollShop(state, rng), target, guide, "save");
+        applyShopAction(state, leveledNaturally, action, rng, target, guide);
         remember(state, target);
       }
     }

@@ -1,6 +1,6 @@
 import type { RoundAction } from "../search/buildupSim.ts";
 
-/** One action per shop round, through the guide stage. Replay uses this list. */
+/** One shop choice per round, through the guide stage. Replay uses this list. */
 export const BEST_ACTIONS_19: Readonly<Record<string, readonly RoundAction[]>> = {
   "s19-hyperpop-ziggs": [
     {
@@ -135,7 +135,7 @@ export const BEST_ACTIONS_19: Readonly<Record<string, readonly RoundAction[]>> =
     },
     {
       "stage": "4-2",
-      "action": "level"
+      "action": "split"
     }
   ],
   "s19-classical-jhin": [
