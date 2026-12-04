@@ -1,4 +1,4 @@
-import { champion } from "../data/catalog.ts";
+import { champion, itemOf } from "../data/catalog.ts";
 import { COMPS, META_SOURCE } from "../data/comps.ts";
 import { EMBLEM_SOURCE, EMBLEMS, emblemGapLine } from "../data/emblems.ts";
 import { champion as seasonUnit, champions, currentGuide, emblemHolderOnBoard, selectGuide, seasons } from "../data/guide.ts";
@@ -573,7 +573,7 @@ assert(currentGuide().id === "18", "set 18 stays the default after the season ch
 const { OMITTED, GUIDE_FINISHES, GUIDE_READ, LOOT_READ, ORB_NAMED_READ, ARTIFACT_IDS, SPATULA_ID, FRYING_PAN_ID, CREEP_PACKAGES, ENCOUNTERS, ORB_GRANTS, STAGE5_CLEAR } = await import("../data/published.ts");
 const { STORED_PATHS } = await import("../data/storedPaths.ts");
 const { fieldScore, milestoneBoardOk } = await import("./fieldStrength.ts");
-const { ANVIL_OFFERS, actionsCover, finishGear, goldForOneLevel, helpfulAnvilPick, matchTarget, matchedSignature, pathSignature, poolCountsMatch, publishedTablesHold, simulateBuildups, simulateMatched, topSampledComps, withRoster } = await import("./buildupSim.ts");
+const { ANVIL_OFFERS, actionsCover, finishGear, goldForOneLevel, helpfulAnvilPick, matchTarget, matchedSignature, pathSignature, poolCountsMatch, publishedTablesHold, simulateBuildups, simulateMatched, slamWhenReady, topSampledComps, withRoster } = await import("./buildupSim.ts");
 assert(publishedTablesHold(), "published odds tables");
 assert(poolCountsMatch(), "pool counts");
 assert(GUIDE_READ.readOn === "2026-12-02" && GUIDE_READ.zone === "KST", "guide read date");
@@ -689,6 +689,46 @@ if (guideBramble && guideAhri && guideAlune) {
   const ahriField = [{ championId: guideAhri.carryId }, { championId: "DA_Taric18" }];
   assert(!finishGear(guideAhri, ahriField, [...guideAhri.carryItems.slice(0, 2), "DA_RabadonsDeathcap", ...storedTankItems(guideAhri)]).ok, "ahri does not invent a carry item");
   assert(finishGear(guideAhri, ahriField, [...guideAhri.carryItems, ...storedTankItems(guideAhri)]).ok, "ahri cores plus stored tank items finish");
+  const parts = (ids: readonly string[]) => ids.flatMap((id) => [...(itemOf(id).recipe ?? [])]);
+  assert(slamWhenReady(parts(["DA_GuinsoosRageblade"]), [], guideBramble) === null, "one bramble core stays held");
+  assert(slamWhenReady(parts(brambleCores), [], guideBramble) === null, "bramble cores without the stored tank item stay held");
+  assert(
+    slamWhenReady(parts([...brambleCores, "DA_ProtectorsVow"]), [], guideBramble)?.join() === [...brambleCores, "DA_ProtectorsVow"].join(),
+    "bramble slams the 3 cores and the stored tank item",
+  );
+  const withGargoyle = slamWhenReady(parts([...brambleCores, "DA_ProtectorsVow", "DA_GargoyleStoneplate"]), [], guideBramble);
+  assert(withGargoyle?.join() === [...brambleCores, "DA_ProtectorsVow"].join(), "an unlisted item is not combined");
+  const nextBest = slamWhenReady(
+    parts([...brambleCores.filter((id) => id !== "DA_EdgeOfNight"), "DA_HandOfJustice", "DA_ProtectorsVow"]),
+    [],
+    guideBramble,
+  );
+  assert(nextBest && !nextBest.includes("DA_EdgeOfNight"), "a missing core is not invented");
+  assert(
+    nextBest?.includes("DA_GuinsoosRageblade") && nextBest.includes("DA_Quicksilver") && nextBest.includes("DA_ProtectorsVow"),
+    "held cores and the stored tank item combine with the next item",
+  );
+  assert(
+    nextBest?.every((id) => brambleCores.includes(id) || id === "DA_ProtectorsVow" || carryFallbackIds(guideBramble).includes(id)),
+    "the slam stays on the stored lists",
+  );
+  assert(nextBest ? finishGear(guideBramble, brambleField, nextBest).ok : false, "the held next item finishes the stored slots");
+  const ownedCore = slamWhenReady(
+    parts([...brambleCores.filter((id) => id !== "DA_GuinsoosRageblade"), "DA_ProtectorsVow"]),
+    ["DA_GuinsoosRageblade"],
+    guideBramble,
+  );
+  assert(ownedCore && !ownedCore.includes("DA_GuinsoosRageblade") && ownedCore.includes("DA_ProtectorsVow"), "a completed core is not combined again");
+  assert(slamWhenReady(parts(guideAhri.carryItems.slice(0, 2)), [], guideAhri) === null, "two ahri cores stay held");
+  assert(
+    slamWhenReady(parts([...guideAhri.carryItems, ...storedTankItems(guideAhri)]), [], guideAhri)?.join() ===
+      [...guideAhri.carryItems, ...storedTankItems(guideAhri)].join(),
+    "ahri slams the 3 cores and the stored tank items",
+  );
+  assert(
+    !slamWhenReady(parts([...guideAhri.carryItems, ...storedTankItems(guideAhri), "DA_RabadonsDeathcap"]), [], guideAhri)?.includes("DA_RabadonsDeathcap"),
+    "ahri does not combine an unlisted item",
+  );
   const openThree = [guideBramble, guideAhri, guideAlune];
   assert(matchTarget(openThree, [], "2-1")?.id === guideBramble.id, "with no items the top stored deck stays");
   assert(
@@ -804,6 +844,7 @@ for (const path of STORED_PATHS) {
 assert(STORED_PATHS.some((path) => path.policy.includes("아이템이 맞아야")), "policy names the item finish");
 assert(STORED_PATHS.some((path) => path.policy.includes("남긴 골드로 레벨")), "policy names the split");
 assert(STORED_PATHS.some((path) => path.policy.includes("유물 목록이 공개되어 있지 않아")), "policy names the unpublished artifact set");
+assert(STORED_PATHS.some((path) => path.policy.includes("받는 즉시 합치지 않는다")), "policy holds components until the stored items are finished");
 console.log(
   STORED_PATHS.map(
     (path) => `${path.compName} ${path.guide.stage} unit ${path.unitHits}/${path.trials} item ${path.itemHits}/${path.trials} finish ${path.chainHits}/${path.trials}`,
