@@ -53,7 +53,7 @@ export const ODDS_SOURCES = [
     id: "augments",
     name: "tactics.tools augment text",
     url: "https://tactics.tools/info/augments",
-    note: "Gold augments whose immediate gold, XP, reroll, or item grant is a number. No per-augment offer rate.",
+    note: "Full Silver, Gold, and Prismatic lists read 2026-12-04 KST. The page does not print a per-augment offer rate, so a round draws 3 distinct augments of the rolled tier with equal weight. Only a component, completed item, or anvil with published contents is granted. Emblems, reforgers, radiant items, and artifact anvils are not.",
   },
 ] as const;
 
@@ -430,8 +430,8 @@ export const OMITTED = [
     id: "artifact-set",
     name: "유물 모루의 유물 목록. 2026-12-04 KST에 읽은 https://www.littlebuddybot.com/en/loot-orbs/ 와 Community Dragon의 모루 항목에 그 목록이 없어 유물을 만들지 않는다",
   },
-  { id: "augment-rate", name: "등급 안에서 특정 증강이 나오는 확률" },
-  { id: "anvil", name: "조우의 완성 아이템 모루와 재료 모루. 전리품 표에 없는 모루는 넣지 않는다" },
+  { id: "augment-rate", name: "등급 안에서 특정 증강이 나오는 확률. 2026-12-04 KST에 읽은 tactics.tools 목록을 균등으로 3장 뽑고, 아이템을 주는 문장만 받는다" },
+  { id: "anvil", name: "대장간 조우와 상징 조우. 완성 모루 조우와 재료 모루 조우는 2026-12-04 KST에 읽은 Codex 문장대로 1장과 2장을 준다. 대장간과 상징은 내용이 불명확해 넣지 않는다" },
   { id: "gold-sub", name: "골드 구독이 주는 골드의 양" },
   { id: "reroll-sub", name: "리롤 구독이 주는 리롤 수" },
   { id: "upgraded", name: "업그레이드 시작의 2성 기물 비용" },

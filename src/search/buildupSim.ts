@@ -33,11 +33,14 @@ import {
   type CreepOrb,
   type GuideFinish,
 } from "../data/published.ts";
+import { AUGMENT_OFFERS, type ItemGrant } from "../data/itemAugments.ts";
 import { TRAIT_SIDE } from "../data/snapshot.ts";
+import { itemSide } from "../data/guide.ts";
 import type { Comp } from "../data/types.ts";
 import { bindField, fieldScore, milestoneBoardOk, resetField, starFactor } from "./fieldStrength.ts";
 import { carryFallbackIds, storedTankItems, tankItemUnit } from "./gear.ts";
 import { CONTEST_COPIES, blocksNextLevel, holdOut, keptCopies, levelEssential, protectedGold, stillWanted } from "./shopPolicy.ts";
+import { SHOP_RULES } from "./shopRules.ts";
 
 export const TRIALS = 400;
 
@@ -340,7 +343,24 @@ type SimState = {
   spent: number;
   /** Paid 2-gold refreshes. The free shop each round is not included. */
   rerolls: number;
+  /** Component Buffet: a later component from the eight becomes a component anvil. */
+  buffet: boolean;
+  /** Tiers for 2-1, 3-2, and 4-2. Null until item grants roll them. */
+  augmentTiers: readonly ["Silver" | "Gold" | "Prismatic", "Silver" | "Gold" | "Prismatic", "Silver" | "Gold" | "Prismatic"] | null;
+  augmentIndex: number;
+  /** Levels already given a Caretaker anvil. */
+  levelAnvils: number[];
+  pending: GrantPending[];
+  /** Components already given by Component Quest, so the next one is a different one. */
+  questSeen: string[];
 };
+
+type GrantPending =
+  | { kind: "level-anvil"; levels: number[]; since: number }
+  | { kind: "at-level"; level: number; grant: ItemGrant }
+  | { kind: "after-combats"; left: number; grant: ItemGrant }
+  | { kind: "next-rounds"; left: number; grant: ItemGrant }
+  | { kind: "win-components"; left: number };
 
 function freshState(): SimState {
   return {
@@ -358,6 +378,12 @@ function freshState(): SimState {
     componentPool: Object.fromEntries(COMPONENTS.map((id) => [id, 1])),
     spent: 0,
     rerolls: 0,
+    buffet: false,
+    augmentTiers: null,
+    augmentIndex: 0,
+    levelAnvils: [],
+    pending: [],
+    questSeen: [],
   };
 }
 
@@ -395,7 +421,7 @@ function randomOfCost(state: SimState, rng: () => number, cost: number): string 
   return ids[index] ?? null;
 }
 
-function openEncounter(state: SimState, encounterId: string, rng: () => number) {
+function openEncounter(state: SimState, encounterId: string, rng: () => number, comp?: Comp, pool?: readonly Comp[]) {
   if (encounterId === "cheaper") state.cheaper = true;
   if (encounterId === "two-cost") {
     const id = randomOfCost(state, rng, 2);
@@ -410,6 +436,15 @@ function openEncounter(state: SimState, encounterId: string, rng: () => number) 
       const id = randomOfCost(state, rng, 1);
       if (id) gainUnit(state, id);
     }
+  }
+  // Codex, read 2026-12-04 KST: https://tftcodex.com/tools/rules.html (page dated 25 Sep 2026, patch 18.3 files).
+  // "Start with a completed item anvil." "Start with 2 component anvils."
+  // Item Forge ("2 completed item anvils") and Emblem Ensemble ("3 random emblems") stay ungranted.
+  if (!SHOP_RULES.itemGrants || !comp) return;
+  if (encounterId === "completed-anvil") takeCompletedAnvil(state, comp, rng, pool);
+  if (encounterId === "component-anvils") {
+    takeComponentAnvil(state, comp, rng, pool);
+    takeComponentAnvil(state, comp, rng, pool);
   }
 }
 
@@ -533,9 +568,46 @@ export function slamWhenReady(components: readonly string[], completed: readonly
   return made.filter((id, index) => !completed.includes(id) && made.indexOf(id) === index);
 }
 
-/** Hold components. Combine only when they finish the stored carry slots and tank items. */
+/**
+ * One payable stored item at a time.
+ * Carry cores come first, then the carry table's next items until 3 slots are filled, then stored tank items.
+ * An item those lists do not name is not combined.
+ */
+export function slamStaged(components: readonly string[], completed: readonly string[], comp: Comp): string[] | null {
+  const bag = components.slice();
+  const owned = completed.slice();
+  const made: string[] = [];
+  const cores = comp.carryItems.filter((id) => itemById.get(id)?.recipe);
+  const fallbacks = carryFallbackIds(comp).filter((id) => !cores.includes(id) && itemById.get(id)?.recipe);
+  const tanks = storedTankItems(comp).filter((id) => !cores.includes(id) && itemById.get(id)?.recipe);
+  let moved = true;
+  while (moved) {
+    moved = false;
+    const carrySlots = [...cores, ...fallbacks].filter((id) => owned.includes(id)).length;
+    const order = [...cores, ...(carrySlots >= 3 ? [] : fallbacks), ...tanks];
+    for (const id of order) {
+      if (owned.includes(id)) continue;
+      if (!payCraft(bag, owned, id)) continue;
+      owned.push(id);
+      made.push(id);
+      moved = true;
+      break;
+    }
+  }
+  return made.length > 0 ? made : null;
+}
+
+/** The unit that has to be on the field for the stored tank items. */
+export function finishTankId(comp: Comp): string | null {
+  if (!SHOP_RULES.stagedCraft) return tankItemUnit(comp);
+  return comp.tankId ? comp.tankId : null;
+}
+
+/** Hold components. The staged rule combines one payable stored item at a time. Off, the whole finish has to be payable. */
 function craft(state: SimState, comp: Comp) {
-  const plan = slamWhenReady(state.components, state.completed, comp);
+  const plan = SHOP_RULES.stagedCraft
+    ? slamStaged(state.components, state.completed, comp)
+    : slamWhenReady(state.components, state.completed, comp);
   if (!plan?.length) return;
   const bag = state.components.slice();
   const made: string[] = [];
@@ -553,7 +625,11 @@ function craft(state: SimState, comp: Comp) {
 
 const GLOVES = "DA_ThiefsGloves";
 
-function drawComponent(state: SimState, rng: () => number): string | null {
+function drawComponent(state: SimState, rng: () => number, comp: Comp, pool?: readonly Comp[]): string | null {
+  if (state.buffet) {
+    takeComponentAnvil(state, comp, rng, pool);
+    return null;
+  }
   const ids = COMPONENTS.filter((id) => (state.componentPool[id] ?? 0) > 0);
   if (!ids.length) return null;
   const index = pickWeighted(rng, ids.map((id) => state.componentPool[id] ?? 0));
@@ -716,6 +792,49 @@ function pickOffer(
   return best;
 }
 
+/** Components still missing from these recipes, in list order. Copies already in the bag are spent first. */
+function missingParts(itemIds: readonly string[], completed: readonly string[], bag: readonly string[]): string[] {
+  const have = bag.slice();
+  const missing: string[] = [];
+  for (const id of itemIds) {
+    if (completed.includes(id)) continue;
+    const recipe = itemById.get(id)?.recipe;
+    if (!recipe) continue;
+    for (const part of recipe) {
+      const index = have.indexOf(part);
+      if (index >= 0) have.splice(index, 1);
+      else if (COMPONENTS.includes(part)) missing.push(part);
+    }
+  }
+  return missing;
+}
+
+/**
+ * 82% and 15% carousel pick.
+ * A missing carry-core component comes before a fallback component, and that comes before a tank component.
+ * The 3% row does not use this. It stays a uniform draw from the eight.
+ */
+export function chooseCoreFirst(comp: Comp, bag: readonly string[], completed: readonly string[]): string {
+  const coreMissing = missingParts(comp.carryItems, completed, bag);
+  if (coreMissing[0]) return coreMissing[0];
+  const openSlots = Math.max(0, 3 - comp.carryItems.filter((id) => completed.includes(id)).length);
+  const fallbacks: string[] = [];
+  for (const id of carryFallbackIds(comp)) {
+    if (comp.carryItems.includes(id) || completed.includes(id)) continue;
+    if (fallbacks.length >= openSlots) break;
+    fallbacks.push(id);
+  }
+  const fallbackMissing = missingParts(fallbacks, completed, bag);
+  if (fallbackMissing[0]) return fallbackMissing[0];
+  const tankMissing = missingParts(
+    storedTankItems(comp).filter((id) => !comp.carryItems.includes(id)),
+    completed,
+    bag,
+  );
+  if (tankMissing[0]) return tankMissing[0];
+  return chooseFor([comp], bag, completed);
+}
+
 function chooseFor(comps: readonly Comp[], bag: readonly string[], completed: readonly string[]): string {
   let best = "";
   let bestKey: number[] | null = null;
@@ -806,21 +925,28 @@ function giveCreep(state: SimState, comp: Comp, stage: number, rng: () => number
   if (!table) return;
   const row = table[pickWeighted(rng, table.map((entry) => entry.weight))];
   if (!row) return;
-  for (let copy = 0; copy < row.components; copy += 1) drawComponent(state, rng);
+  for (let copy = 0; copy < row.components; copy += 1) drawComponent(state, rng, comp, pool);
   for (let copy = 0; copy < row.componentAnvils; copy += 1) takeComponentAnvil(state, comp, rng, pool);
   for (const color of row.orbs) openOrb(state, comp, stage, color, rng, pool);
   craftFocus(state, comp, pool);
 }
 
 function giveCarousel(state: SimState, comp: Comp, rng: () => number, pool?: readonly Comp[]) {
+  if (state.buffet) {
+    takeComponentAnvil(state, comp, rng, pool);
+    craftFocus(state, comp, pool);
+    return;
+  }
   const index = pickWeighted(rng, CAROUSEL_STAGE_2_TO_4.map((row) => row.weight));
   const grant = CAROUSEL_STAGE_2_TO_4[index]?.grant;
   if (grant === "choose") {
-    const pick = pool
-      ? pool.length > 0
-        ? chooseFor(pool, state.components, state.completed)
-        : ""
-      : chooseFor([comp], state.components, state.completed);
+    const pick = SHOP_RULES.coreCarousel
+      ? chooseCoreFirst(comp, state.components, state.completed)
+      : pool
+        ? pool.length > 0
+          ? chooseFor(pool, state.components, state.completed)
+          : ""
+        : chooseFor([comp], state.components, state.completed);
     if (pick) state.components.push(pick);
   } else if (grant === "random" && COMPONENTS.length) {
     const pick = COMPONENTS[Math.floor(rng() * COMPONENTS.length)] ?? COMPONENTS[0];
@@ -889,7 +1015,7 @@ export function finishGear(
     }
   }
   const wanted = storedTankItems(comp);
-  const tankUnit = tankItemUnit(comp);
+  const tankUnit = finishTankId(comp);
   const tankIds: string[] = [];
   if (wanted.length > 0 && tankUnit && fielded.has(tankUnit) && tankUnit !== comp.carryId) {
     for (const id of wanted) {
@@ -913,7 +1039,7 @@ function fieldBoard(state: SimState, comp: Comp, guide?: GuideFinish): { units: 
   const candidates = Object.keys(state.owned).filter((id) => (state.owned[id] ?? 0) > 0 && shares(comp, id));
   const chosen: string[] = [];
   if ((state.owned[comp.carryId] ?? 0) > 0 && candidates.includes(comp.carryId)) chosen.push(comp.carryId);
-  const tank = guide && state.level >= guide.level ? tankItemUnit(comp) : null;
+  const tank = guide && state.level >= guide.level ? finishTankId(comp) : null;
   if (tank && tank !== comp.carryId && chosen.length < slots && (state.owned[tank] ?? 0) > 0 && candidates.includes(tank) && !chosen.includes(tank)) {
     chosen.push(tank);
   }
@@ -1034,7 +1160,7 @@ function buyShop(state: SimState, slots: readonly string[], comp: Comp, guide: G
     needDamage: score.damage <= 0,
     needTank: score.tank <= 0,
   };
-  const tankId = tankItemUnit(comp);
+  const tankId = finishTankId(comp);
   const nextLevelGold = state.level < guide.level ? goldForOneLevel(state.level, state.xp, state.cheaper) : 0;
   const bought = slots.map(() => false);
   let boughtAny = false;
@@ -1162,7 +1288,7 @@ function sellSpare(state: SimState, comp: Comp, guide: GuideFinish) {
   const field = fieldBoard(state, comp, guide);
   const strong = field.units.length >= state.level && milestoneBoardOk(comp, field.units, field.items, state.level);
   const fielded = new Set(field.units.map((unit) => unit.championId));
-  const tank = tankItemUnit(comp);
+  const tank = finishTankId(comp);
   for (const id of Object.keys(state.owned)) {
     const cap = keptCopies(id === comp.carryId, guide.carryCopies, comp.threeStar.includes(id));
     const final = comp.units.includes(id) || id === comp.carryId || id === tank;
@@ -1179,7 +1305,7 @@ function remember(state: SimState, comp: Comp, guide: GuideFinish) {
 }
 
 const POLICY =
-  "라운드마다 리롤, 레벨, 50골드 이자 중 하나를 고른다. 한 라운드에서 나눌 수도 있다. 레벨 하나에 필요한 골드(4골드당 경험치 4)를 남기고 그 위로 리롤한 뒤, 남긴 골드로 레벨을 산다. 50골드 이자는 그대로 고를 수 있다. 레벨을 지날 때마다 조합 특성이 켜지고 피해와 수비가 모두 있는 보드면 통과다. 2성과 특성이 맞는 다른 구성도 통과한다. 2성은 비용의 2배, 3성은 3배이며 이 배수는 상점 확률이 아니다. 전투 승패는 반반이다. 조우 가중치, 상점, 이자, 경험치, 2·3·4단계 돌림판, 크립 전멸 보상을 공개된 표로 쓴다. 표에 적힌 재료 모루는 재료 8종에서 4개를 뽑아 핵심 아이템에 가장 도움이 되는 1개를 고르고, 완성 모루는 완성 아이템 4개 중 1개를 고른다. 구슬이 비용으로 적은 기물은 그 비용 상점 풀에서 균등하게 고른다. 구슬 표에 스패튤라 또는 뒤집개라고 적힌 줄은 그 아이템을 준다. 유물 모루가 적힌 줄은 유물 목록이 공개되어 있지 않아 유물을 만들지 않는다. 어느 쪽인지 적지 않은 아이콘, 복사기, 빛나는 상자는 넣지 않는다. 특정 증강, 협곡야수 상점, 기물이 쓰는 칸 수, 체력은 넣지 않는다. 재료는 받는 즉시 합치지 않는다. 캐리의 핵심 3개(핵심을 못 구하면 그 기물 표의 다음 완성 아이템)와 저장된 탱커 아이템을 모두 만들 수 있을 때 합친다. 마무리는 그 단계의 레벨, 핵심 기물, 골드, 별에 더해 아이템이 맞아야 한다. 캐리는 공개된 핵심 3개이고, 핵심을 못 구하면 그 기물 표의 다음 완성 아이템이다. 탱커는 가장 비싼 기물(리롤은 가장 비싼 3성)에 그 조합에 저장된 탱커 아이템을 둔다. 그 목록에 탱커 아이템이 없으면 새 목록을 만들지 않는다. 가이드 레벨에 오른 뒤에는 그 단계의 최소 골드를 리롤과 구매로 깎지 않는다. 그 레벨의 보드는 저장된 탱커 기물을 두고, 리롤 중에도 그 기물이 없으면 산다. 같은 가치의 상점 기물은 더 싼 쪽을 먼저 산다. 50골드 이자 라운드에서는 다음 레벨에 필요한 골드를 핵심이 아닌 기물에 쓰지 않는다. 강한 보드가 찬 뒤에는 최종 덱에 없는 대기 기물을 판다. 돌림판에서 고르는 재료는 모루와 같이 캐리 핵심과 저장된 탱커 아이템에 더 가까운 쪽이다.";
+  "라운드마다 리롤, 레벨, 50골드 이자 중 하나를 고른다. 한 라운드에서 나눌 수도 있다. 레벨 하나에 필요한 골드(4골드당 경험치 4)를 남기고 그 위로 리롤한 뒤, 남긴 골드로 레벨을 산다. 50골드 이자는 그대로 고를 수 있다. 레벨을 지날 때마다 조합 특성이 켜지고 피해와 수비가 모두 있는 보드면 통과다. 2성과 특성이 맞는 다른 구성도 통과한다. 2성은 비용의 2배, 3성은 3배이며 이 배수는 상점 확률이 아니다. 전투 승패는 반반이다. 조우 가중치, 상점, 이자, 경험치, 2·3·4단계 돌림판, 크립 전멸 보상을 공개된 표로 쓴다. 표에 적힌 재료 모루는 재료 8종에서 4개를 뽑아 핵심 아이템에 가장 도움이 되는 1개를 고르고, 완성 모루는 완성 아이템 4개 중 1개를 고른다. 구슬이 비용으로 적은 기물은 그 비용 상점 풀에서 균등하게 고른다. 구슬 표에 스패튤라 또는 뒤집개라고 적힌 줄은 그 아이템을 준다. 유물 모루가 적힌 줄은 유물 목록이 공개되어 있지 않아 유물을 만들지 않는다. 어느 쪽인지 적지 않은 아이콘, 복사기, 빛나는 상자는 넣지 않는다. 증강은 문장이 재료, 완성 아이템, 모루를 주는 것만 넣고, 같은 문장의 골드·경험치·기물·상징·유물은 넣지 않는다. 협곡야수 상점, 기물이 쓰는 칸 수, 체력은 넣지 않는다. 재료는 받는 즉시 합치지 않는다. 만들 수 있는 완성품은 캐리 핵심, 캐리 표의 다음 아이템, 저장된 탱커 아이템 순으로 하나씩 합친다. 마무리는 그 단계의 레벨, 핵심 기물, 골드, 별에 더해 아이템이 맞아야 한다. 캐리는 공개된 핵심 3개이고, 핵심을 못 구하면 그 기물 표의 다음 완성 아이템이다. 탱커는 그 조합에 저장된 탱커 기물이고, 그 기물이 필드에 있어야 한다. 아이템은 그 조합에 저장된 탱커 아이템만 쓴다. 그 목록에 탱커 아이템이 없으면 새 목록을 만들지 않는다. 가이드 레벨에 오른 뒤에는 그 단계의 최소 골드를 리롤과 구매로 깎지 않는다. 그 레벨의 보드는 저장된 탱커 기물을 두고, 리롤 중에도 그 기물이 없으면 산다. 같은 가치의 상점 기물은 더 싼 쪽을 먼저 산다. 50골드 이자 라운드에서는 다음 레벨에 필요한 골드를 핵심이 아닌 기물에 쓰지 않는다. 강한 보드가 찬 뒤에는 최종 덱에 없는 대기 기물을 판다. 돌림판의 82%와 15%는 지금 덱을 완성하는 재료 중 캐리 핵심 재료를 차선과 탱커 아이템보다 먼저 고른다. 3%는 재료 8종에서 균등하다. 팬과 스패튤라는 넣지 않는다.";
 
 const SET19_POLICY =
   " 세트 19에서 해금 문장이 적힌 기물은 그 페이지에 상점 확률이 없어 풀에 넣지 않는다. 공개된 해금 문장은 빌드업의 단계다.";
@@ -1336,6 +1462,329 @@ function boardLevels(guide: GuideFinish): number[] {
   return levels;
 }
 
+/**
+ * Item augments and the delayed grants they print.
+ * Read 2026-12-04 KST from https://tactics.tools/info/augments.
+ * That page does not print a per-augment offer rate, so a round draws 3 distinct augments
+ * with equal weight from the tier's full list and keeps the one with the most item value.
+ * A coin is assumed fair (rng() < 0.5 is heads). Heads is a radiant chest, which has no published contents, so it grants nothing.
+ * A random component is uniform over the eight components and does not touch the creep pool.
+ * A random completed item is uniform over the 36. A tank item is uniform over the ones ITEM_SIDE marks tank.
+ * Staffsmith and Swordsmith stay inside the completed items whose recipe contains that component.
+ * Gold, XP, champions, reforgers, emblems, and radiant items printed beside an item are not granted.
+ * Copies that depend on attacks, damage, or mana are not granted. This sim does not count those.
+ * Component Buffet turns a later component from the eight into a component anvil. Its own random component is given first.
+ * Named spatula and frying pan are not in those eight, so the buffet does not replace them.
+ */
+type GrantCtx = { state: SimState; comp: Comp; rng: () => number; pool?: readonly Comp[] };
+
+function betterRank(next: readonly number[], prev: readonly number[]): boolean {
+  for (let index = 0; index < next.length; index += 1) {
+    const a = next[index] ?? 0;
+    const b = prev[index] ?? 0;
+    if (a !== b) return a > b;
+  }
+  return false;
+}
+
+function grantRank(grant: ItemGrant | null, comp: Comp, state: SimState): number[] {
+  const rank = [0, 0, 0, 0, 0];
+  const coreParts = new Set(missingParts(comp.carryItems, state.completed, state.components));
+  const add = (row: ItemGrant | null) => {
+    if (!row) return;
+    if (row.kind === "all") {
+      for (const child of row.grants) add(child);
+      return;
+    }
+    if (row.kind === "at-level" || row.kind === "after-combats" || row.kind === "next-rounds") {
+      add(row.grant);
+      return;
+    }
+    if (row.kind === "named-components") {
+      for (const id of row.ids) rank[coreParts.has(id) ? 3 : 4] += 1;
+      return;
+    }
+    if (row.kind === "random-components") {
+      rank[4] += row.count * (row.copies ?? 1);
+      return;
+    }
+    if (row.kind === "random-completed" || row.kind === "gloves") {
+      rank[2] += row.count;
+      return;
+    }
+    if (row.kind === "component-anvil") {
+      rank[1] += row.count;
+      return;
+    }
+    if (row.kind === "level-anvils") {
+      rank[1] += row.levels.length;
+      return;
+    }
+    if (row.kind === "completed-anvil" || row.kind === "coin-completed-anvils") {
+      rank[0] += row.count;
+      return;
+    }
+    if (row.kind === "buffet") {
+      rank[1] += 1;
+      rank[4] += 1;
+      return;
+    }
+    if (row.kind === "choose-component") {
+      rank[coreParts.size > 0 ? 3 : 4] += row.rounds;
+      return;
+    }
+    if (row.kind === "win-components") rank[4] += row.wins;
+  };
+  add(grant);
+  return rank;
+}
+
+function completedChoices(builtFrom?: string, tankSide?: boolean): string[] {
+  return COMPLETED.filter((id) => {
+    const item = itemById.get(id);
+    if (!item?.recipe) return false;
+    if (builtFrom && !item.recipe.includes(builtFrom)) return false;
+    if (tankSide && itemSide()[id] !== "tank") return false;
+    return true;
+  });
+}
+
+function giveComponentId(ctx: GrantCtx, id: string) {
+  if (!id) return;
+  if (ctx.state.buffet && COMPONENTS.includes(id)) {
+    takeComponentAnvil(ctx.state, ctx.comp, ctx.rng, ctx.pool);
+    return;
+  }
+  ctx.state.components.push(id);
+}
+
+function applyGrant(ctx: GrantCtx, grant: ItemGrant) {
+  const { state, rng } = ctx;
+  if (grant.kind === "all") {
+    for (const child of grant.grants) applyGrant(ctx, child);
+    return;
+  }
+  if (grant.kind === "named-components") {
+    for (const id of grant.ids) giveComponentId(ctx, id);
+    return;
+  }
+  if (grant.kind === "random-components") {
+    const copies = grant.copies ?? 1;
+    for (let index = 0; index < grant.count; index += 1) {
+      const id = COMPONENTS[Math.floor(rng() * COMPONENTS.length)] ?? "";
+      for (let copy = 0; copy < copies; copy += 1) giveComponentId(ctx, id);
+    }
+    return;
+  }
+  if (grant.kind === "random-completed") {
+    const ids = completedChoices(grant.builtFrom, grant.tankSide);
+    for (let index = 0; index < grant.count; index += 1) {
+      if (!ids.length) return;
+      const id = ids[Math.floor(rng() * ids.length)] ?? "";
+      if (id && itemById.has(id)) state.completed.push(id);
+    }
+    return;
+  }
+  if (grant.kind === "component-anvil") {
+    for (let index = 0; index < grant.count; index += 1) takeComponentAnvil(state, ctx.comp, rng, ctx.pool);
+    return;
+  }
+  if (grant.kind === "completed-anvil") {
+    for (let index = 0; index < grant.count; index += 1) takeCompletedAnvil(state, ctx.comp, rng, ctx.pool);
+    return;
+  }
+  if (grant.kind === "gloves") {
+    for (let index = 0; index < grant.count; index += 1) {
+      if (itemById.has(GLOVES)) state.completed.push(GLOVES);
+    }
+    return;
+  }
+  if (grant.kind === "buffet") {
+    state.buffet = true;
+    return;
+  }
+  if (grant.kind === "coin-completed-anvils") {
+    if (rng() < 0.5) return;
+    for (let index = 0; index < grant.count; index += 1) takeCompletedAnvil(state, ctx.comp, rng, ctx.pool);
+    return;
+  }
+  if (grant.kind === "choose-component") {
+    const left = COMPONENTS.slice();
+    const offers: string[] = [];
+    for (let index = 0; index < grant.offers && left.length > 0; index += 1) {
+      const at = Math.floor(rng() * left.length);
+      const id = left.splice(at, 1)[0];
+      if (id) offers.push(id);
+    }
+    const wanted = [
+      ...missingParts(compCarry(ctx.comp), state.completed, state.components),
+      ...missingParts(fallbackWithin(ctx.comp, state.completed), state.completed, state.components),
+      ...missingParts(storedTankItems(ctx.comp), state.completed, state.components),
+    ];
+    const pick = wanted.find((id) => offers.includes(id)) ?? offers[0] ?? "";
+    if (pick) state.pending.push({ kind: "next-rounds", left: grant.rounds, grant: { kind: "named-components", ids: [pick] } });
+    return;
+  }
+  if (grant.kind === "level-anvils") {
+    state.pending.push({ kind: "level-anvil", levels: [...grant.levels], since: state.level });
+    return;
+  }
+  if (grant.kind === "at-level") {
+    if (state.level >= grant.level) applyGrant(ctx, grant.grant);
+    else state.pending.push({ kind: "at-level", level: grant.level, grant: grant.grant });
+    return;
+  }
+  if (grant.kind === "after-combats") {
+    state.pending.push({ kind: "after-combats", left: grant.combats, grant: grant.grant });
+    return;
+  }
+  if (grant.kind === "next-rounds") {
+    state.pending.push({ kind: "next-rounds", left: grant.rounds, grant: grant.grant });
+    return;
+  }
+  if (grant.kind === "win-components") state.pending.push({ kind: "win-components", left: grant.wins });
+}
+
+function compCarry(comp: Comp): readonly string[] {
+  return comp.carryItems;
+}
+
+function fallbackWithin(comp: Comp, completed: readonly string[]): string[] {
+  const open = Math.max(0, 3 - comp.carryItems.filter((id) => completed.includes(id)).length);
+  const ids: string[] = [];
+  for (const id of carryFallbackIds(comp)) {
+    if (comp.carryItems.includes(id) || completed.includes(id)) continue;
+    if (ids.length >= open) break;
+    ids.push(id);
+  }
+  return ids;
+}
+
+function rollAugmentTiers(state: SimState, rng: () => number, encounterId: string) {
+  const row = AUGMENT_PATTERNS[pickWeighted(rng, AUGMENT_PATTERNS.map((pattern) => pattern.weight))];
+  const tiers: ["Silver" | "Gold" | "Prismatic", "Silver" | "Gold" | "Prismatic", "Silver" | "Gold" | "Prismatic"] = [
+    ...(row?.tiers ?? ["Silver", "Silver", "Silver"]),
+  ];
+  // Codex, read 2026-12-04 KST: six encounters set a pick's tier outright.
+  // First is 2-1 and last is 4-2, the same order as the pattern table on that page.
+  if (encounterId === "golden-gala") tiers[0] = tiers[1] = tiers[2] = "Gold";
+  if (encounterId === "prismatic-party") tiers[0] = tiers[1] = tiers[2] = "Prismatic";
+  if (encounterId === "golden-prelude") tiers[0] = "Gold";
+  if (encounterId === "prismatic-opener") tiers[0] = "Prismatic";
+  if (encounterId === "golden-finale") tiers[2] = "Gold";
+  if (encounterId === "prismatic-finisher") tiers[2] = "Prismatic";
+  state.augmentTiers = tiers;
+}
+
+function offerAugment(ctx: GrantCtx) {
+  if (!SHOP_RULES.itemGrants) return;
+  const tier = ctx.state.augmentTiers?.[ctx.state.augmentIndex] ?? "Silver";
+  ctx.state.augmentIndex += 1;
+  const catalog = AUGMENT_OFFERS[tier];
+  const indexes = catalog.map((_, index) => index);
+  let best: ItemGrant | null = null;
+  let bestRank: number[] | null = null;
+  for (let offer = 0; offer < 3 && indexes.length > 0; offer += 1) {
+    const at = Math.floor(ctx.rng() * indexes.length);
+    const index = indexes.splice(at, 1)[0];
+    const grant = index == null ? null : (catalog[index]?.grant ?? null);
+    if (!grant) continue;
+    const rank = grantRank(grant, ctx.comp, ctx.state);
+    if (rank.every((value) => value === 0)) continue;
+    if (!bestRank || betterRank(rank, bestRank)) {
+      best = grant;
+      bestRank = rank;
+    }
+  }
+  if (!best) return;
+  applyGrant(ctx, best);
+  craftFocus(ctx.state, ctx.comp, ctx.pool);
+}
+
+function flushRoundGrants(ctx: GrantCtx) {
+  if (!SHOP_RULES.itemGrants) return;
+  const due = ctx.state.pending;
+  ctx.state.pending = [];
+  let granted = false;
+  for (const row of due) {
+    if (row.kind !== "next-rounds") {
+      ctx.state.pending.push(row);
+      continue;
+    }
+    applyGrant(ctx, row.grant);
+    granted = true;
+    if (row.left > 1) ctx.state.pending.push({ kind: "next-rounds", left: row.left - 1, grant: row.grant });
+  }
+  if (granted) craftFocus(ctx.state, ctx.comp, ctx.pool);
+}
+
+function flushLevelGrants(ctx: GrantCtx) {
+  if (!SHOP_RULES.itemGrants) return;
+  const due = ctx.state.pending;
+  ctx.state.pending = [];
+  let granted = false;
+  for (const row of due) {
+    if (row.kind === "level-anvil") {
+      let waiting = false;
+      for (const level of row.levels) {
+        if (level <= row.since || ctx.state.levelAnvils.includes(level)) continue;
+        if (ctx.state.level < level) {
+          waiting = true;
+          continue;
+        }
+        ctx.state.levelAnvils.push(level);
+        takeComponentAnvil(ctx.state, ctx.comp, ctx.rng, ctx.pool);
+        granted = true;
+      }
+      if (waiting) ctx.state.pending.push(row);
+      continue;
+    }
+    if (row.kind === "at-level") {
+      if (ctx.state.level >= row.level) {
+        applyGrant(ctx, row.grant);
+        granted = true;
+      } else ctx.state.pending.push(row);
+      continue;
+    }
+    ctx.state.pending.push(row);
+  }
+  if (granted) craftFocus(ctx.state, ctx.comp, ctx.pool);
+}
+
+function flushCombatGrants(ctx: GrantCtx, win: boolean) {
+  if (!SHOP_RULES.itemGrants) return;
+  const due = ctx.state.pending;
+  ctx.state.pending = [];
+  let granted = false;
+  for (const row of due) {
+    if (row.kind === "after-combats") {
+      const left = row.left - 1;
+      if (left <= 0) {
+        applyGrant(ctx, row.grant);
+        granted = true;
+      } else ctx.state.pending.push({ kind: "after-combats", left, grant: row.grant });
+      continue;
+    }
+    if (row.kind === "win-components") {
+      if (!win) {
+        ctx.state.pending.push(row);
+        continue;
+      }
+      const choices = COMPONENTS.filter((id) => !ctx.state.questSeen.includes(id));
+      const id = choices[Math.floor(ctx.rng() * choices.length)] ?? "";
+      if (id) {
+        ctx.state.questSeen.push(id);
+        giveComponentId(ctx, id);
+        granted = true;
+      }
+      if (row.left > 1) ctx.state.pending.push({ kind: "win-components", left: row.left - 1 });
+      continue;
+    }
+    ctx.state.pending.push(row);
+  }
+  if (granted) craftFocus(ctx.state, ctx.comp, ctx.pool);
+}
+
 function playTrial(
   comp: Comp,
   guide: GuideFinish,
@@ -1349,7 +1798,8 @@ function playTrial(
   const metrics = blankMetrics();
   const encounter = ENCOUNTERS[pickWeighted(rng, ENCOUNTERS.map((row) => row.weight))] ?? ENCOUNTERS[0];
   if (!encounter) throw new Error("encounter table is empty");
-  openEncounter(state, encounter.id, rng);
+  openEncounter(state, encounter.id, rng, comp);
+  if (SHOP_RULES.itemGrants) rollAugmentTiers(state, rng, encounter.id);
   sellJunk(state, comp);
   sellSpare(state, comp, guide);
   const actionAt = new Map(actions.map((row) => [row.stage, row.action]));
@@ -1369,13 +1819,18 @@ function playTrial(
     state.xp += XP_PER_ROUND;
     levelUp(state);
     const leveledNaturally = state.level > levelAtStart;
+    const grantCtx = { state, comp, rng };
+    flushRoundGrants(grantCtx);
+    flushLevelGrants(grantCtx);
     sellJunk(state, comp);
     sellSpare(state, comp, guide);
+    if (step.kind === "augment") offerAugment(grantCtx);
     if (step.kind === "carousel" && step.stage >= 2 && step.stage <= 4) giveCarousel(state, comp, rng);
     else if (step.kind !== "carousel") {
       const action = actionAt.get(step.id) ?? "save";
       applyShopAction(state, leveledNaturally, action, rng, comp, guide);
       remember(state, comp, guide);
+      flushLevelGrants(grantCtx);
     }
     if (step.kind === "combat" || step.kind === "augment") {
       const win = rng() < 0.5;
@@ -1387,6 +1842,7 @@ function playTrial(
         state.winStreak = 0;
       }
       state.gold += (win ? WIN_GOLD : 0) + streakGold(win ? state.winStreak : state.lossStreak);
+      if (step.kind === "combat") flushCombatGrants(grantCtx, win);
     }
     if (step.kind === "creep" || step.id === "1-4") giveCreep(state, comp, step.stage, rng);
     const combatGold = step.kind === "combat" ? state.gold : null;
@@ -1415,7 +1871,7 @@ function playTrial(
           metrics.itemRerolls = state.rerolls;
         }
         if (index === end) {
-          const tank = tankItemUnit(comp);
+          const tank = finishTankId(comp);
           metrics.unitOk = unitNow;
           metrics.itemOk = itemNow;
           if (!unitNow) {
@@ -1787,9 +2243,12 @@ function chainAlive(guide: GuideFinish, seen: ReadonlySet<number>, lastOk: Reado
 
 function playMatched(decks: readonly Comp[], rng: () => number): MatchedPlay {
   const state = freshState();
+  const anchor = decks[0];
+  if (!anchor) throw new Error("no stored deck");
   const encounter = ENCOUNTERS[pickWeighted(rng, ENCOUNTERS.map((row) => row.weight))] ?? ENCOUNTERS[0];
   if (!encounter) throw new Error("encounter table is empty");
-  openEncounter(state, encounter.id, rng);
+  openEncounter(state, encounter.id, rng, anchor, decks);
+  if (SHOP_RULES.itemGrants) rollAugmentTiers(state, rng, encounter.id);
   const opening = bestDeck(decks, state.components, state.completed);
   if (opening) {
     sellJunk(state, opening);
@@ -1803,8 +2262,6 @@ function playMatched(decks: readonly Comp[], rng: () => number): MatchedPlay {
   const lastOk = new Map<number, boolean>();
   const actions: RoundAction[] = [];
   const granted = new Set<string>();
-  const anchor = decks[0];
-  if (!anchor) throw new Error("no stored deck");
   for (let index = 0; index < ROUNDS.length; index += 1) {
     const step = ROUNDS[index];
     if (!step) break;
@@ -1815,10 +2272,14 @@ function playMatched(decks: readonly Comp[], rng: () => number): MatchedPlay {
     const leveledNaturally = state.level > levelAtStart;
     const open = openAt(decks, step.id);
     const target = bestDeck(open, state.components, state.completed);
+    const grantCtx = { state, comp: target ?? anchor, rng, pool: open };
+    flushRoundGrants(grantCtx);
+    flushLevelGrants(grantCtx);
     if (target) {
       sellJunk(state, target);
       sellSpare(state, target, guideFor(target.id));
     }
+    if (step.kind === "augment") offerAugment(grantCtx);
     if (step.kind === "carousel" && step.stage >= 2 && step.stage <= 4) giveCarousel(state, target ?? anchor, rng, open);
     else if (step.kind !== "carousel") {
       const action = target ? (storedActions(target.id).find((row) => row.stage === step.id)?.action ?? "save") : "save";
@@ -1827,6 +2288,7 @@ function playMatched(decks: readonly Comp[], rng: () => number): MatchedPlay {
         const guide = guideFor(target.id);
         applyShopAction(state, leveledNaturally, action, rng, target, guide);
         remember(state, target, guide);
+        flushLevelGrants(grantCtx);
       }
     }
     if (step.kind === "combat" || step.kind === "augment") {
@@ -1839,6 +2301,7 @@ function playMatched(decks: readonly Comp[], rng: () => number): MatchedPlay {
         state.winStreak = 0;
       }
       state.gold += (win ? WIN_GOLD : 0) + streakGold(win ? state.winStreak : state.lossStreak);
+      if (step.kind === "combat") flushCombatGrants(grantCtx, win);
     }
     if (step.kind === "creep" || step.id === "1-4") giveCreep(state, target ?? anchor, step.stage, rng, open);
     const combatGold = step.kind === "combat" ? state.gold : null;

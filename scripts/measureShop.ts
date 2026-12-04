@@ -20,6 +20,7 @@ import {
   type TrialMetrics,
 } from "../src/search/buildupSim.ts";
 import { moment, wilson, type Moment, type RateInterval } from "../src/search/shopStats.ts";
+import { shopRulesNamed } from "../src/search/shopRules.ts";
 import { MEASURE_DECKS, findComp, isSet19, set19Roster, type MeasureDeckId } from "./decks.ts";
 
 type StageRow = { round: number; stage: string };
@@ -206,6 +207,8 @@ function runDeck(compId: MeasureDeckId, indexes: readonly number[], stream: Meas
   return summarize(compId, comp.name, rows, Date.now() - started, flag("diagnose"));
 }
 
+const rulesName = arg("rules") ?? "all";
+const rules = shopRulesNamed(rulesName);
 const stream = streamOf(arg("stream"));
 const trials = Number(arg("trials") ?? (stream === "eval" ? 3000 : stream === "holdout" ? 1000 : 400));
 if (!Number.isInteger(trials) || trials < 1) throw new Error("--trials must be a positive integer");
@@ -238,6 +241,8 @@ const ordered = MEASURE_DECKS.filter((id) => deckIds.includes(id)).map((id) => {
 
 const report = {
   stream,
+  rules: rulesName,
+  ruleFlags: rules,
   trials,
   contest,
   contestNote: contest
@@ -254,4 +259,4 @@ const report = {
 const out = arg("out");
 if (out) writeFileSync(out, `${JSON.stringify(report, null, 2)}\n`);
 printTable(ordered);
-console.log(`total ${(report.runtimeMs / 1000).toFixed(2)}s ${stream} trials ${trials} contest ${contest ? "on" : "off"}`);
+console.log(`total ${(report.runtimeMs / 1000).toFixed(2)}s ${stream} trials ${trials} contest ${contest ? "on" : "off"} rules ${rulesName}`);

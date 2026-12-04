@@ -1,0 +1,73 @@
+{
+  "stream": "holdout",
+  "rules": "items",
+  "ruleFlags": {
+    "stagedCraft": false,
+    "itemGrants": true,
+    "coreCarousel": false
+  },
+  "trials": 1000,
+  "contest": false,
+  "contestNote": "Contest is off. Other players' copies are not removed.",
+  "seed": "mulberry32((fnv32(stream + NUL + compId) + index * 997) >>> 0), index 0..trials-1. Not the stored-path replay seed.",
+  "gold": "Gold paid for units, XP buys, and 2-gold rerolls, up to the first round the deadline gate held. Income is not subtracted. The free shop each round is not a reroll.",
+  "rounds": "Rounds from 2-1 through the first round the deadline gate held, among trials that still hold that gate at the guide stage.",
+  "generatedAt": "2026-12-04T14:45:38.862Z",
+  "runtimeMs": 6276,
+  "decks": [
+    {
+      "compId": "s19-hyperpop-ziggs",
+      "compName": "하이퍼팝 · 직스",
+      "set": "19",
+      "trials": 1000,
+      "unit": {
+        "hits": 872,
+        "n": 1000,
+        "p": 0.872,
+        "low": 0.8498599807293441,
+        "high": 0.8912928067223815
+      },
+      "item": {
+        "hits": 0,
+        "n": 1000,
+        "p": 0,
+        "low": 0,
+        "high": 0.003826898586390522
+      },
+      "unitRounds": {
+        "n": 872,
+        "mean": 17.603211009174313,
+        "median": 16,
+        "variance": 6.345248001348188,
+        "sd": 2.5189775706322175,
+        "ci95Low": 17.436016454309087,
+        "ci95High": 17.77040556403954
+      },
+      "itemRounds": null,
+      "unitGold": {
+        "n": 872,
+        "mean": 145.02866972477065,
+        "median": 148,
+        "variance": 690.8338498930885,
+        "sd": 26.28371834221879,
+        "ci95Low": 143.2841148547059,
+        "ci95High": 146.7732245948354
+      },
+      "itemGold": null,
+      "unitRerolls": {
+        "n": 872,
+        "mean": 42.99426605504587,
+        "median": 43,
+        "variance": 220.9104148453217,
+        "sd": 14.86305536709467,
+        "ci95Low": 42.00774598634398,
+        "ci95High": 43.98078612374776
+      },
+      "itemRerolls": null,
+      "unitMedianStage": "4-2",
+      "itemMedianStage": null,
+      "runtimeMs": 6264,
+      "checksum": "7c89c674"
+    }
+  ]
+}
