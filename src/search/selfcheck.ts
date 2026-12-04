@@ -573,7 +573,7 @@ assert(currentGuide().id === "18", "set 18 stays the default after the season ch
 const { OMITTED, GUIDE_FINISHES, GUIDE_READ, LOOT_READ, CREEP_PACKAGES, ENCOUNTERS, ORB_GRANTS, STAGE5_CLEAR } = await import("../data/published.ts");
 const { STORED_PATHS } = await import("../data/storedPaths.ts");
 const { fieldScore, milestoneBoardOk } = await import("./fieldStrength.ts");
-const { ANVIL_OFFERS, actionsCover, finishGear, helpfulAnvilPick, pathSignature, poolCountsMatch, publishedTablesHold, simulateBuildups, topSampledComps, withRoster } = await import("./buildupSim.ts");
+const { ANVIL_OFFERS, actionsCover, finishGear, helpfulAnvilPick, matchTarget, matchedSignature, pathSignature, poolCountsMatch, publishedTablesHold, simulateBuildups, simulateMatched, topSampledComps, withRoster } = await import("./buildupSim.ts");
 assert(publishedTablesHold(), "published odds tables");
 assert(poolCountsMatch(), "pool counts");
 assert(GUIDE_READ.readOn === "2026-12-02" && GUIDE_READ.zone === "KST", "guide read date");
@@ -667,6 +667,29 @@ if (guideBramble && guideAhri && guideAlune) {
   const ahriField = [{ championId: guideAhri.carryId }, { championId: "DA_Taric18" }];
   assert(!finishGear(guideAhri, ahriField, [...guideAhri.carryItems.slice(0, 2), "DA_RabadonsDeathcap", ...storedTankItems(guideAhri)]).ok, "ahri does not invent a carry item");
   assert(finishGear(guideAhri, ahriField, [...guideAhri.carryItems, ...storedTankItems(guideAhri)]).ok, "ahri cores plus stored tank items finish");
+  const openThree = [guideBramble, guideAhri, guideAlune];
+  assert(matchTarget(openThree, [], "2-1")?.id === guideBramble.id, "with no items the top stored deck stays");
+  assert(
+    matchTarget(openThree, [...guideAhri.carryItems, ...storedTankItems(guideAhri)], "4-2")?.id === guideAhri.id,
+    "ahri's completed items choose ahri while 4-2 is still open",
+  );
+  assert(
+    matchTarget(openThree, ["DA_Component_RecurveBow", "DA_Component_NeedlesslyLargeRod"], "3-2", new Set(), [])?.id === guideBramble.id,
+    "a bow and a rod are not ahri items",
+  );
+  assert(
+    matchTarget(
+      openThree,
+      [],
+      "3-2",
+      new Set(),
+      ["DA_Component_RecurveBow", "DA_Component_NeedlesslyLargeRod"],
+    )?.id === guideBramble.id,
+    "components that finish guinsoo stay on bramble",
+  );
+  assert(matchTarget(openThree, [...guideAhri.carryItems, ...storedTankItems(guideAhri)], "4-3")?.id === guideAlune.id, "after 4-2 only alune can still finish");
+  assert(matchTarget(openThree, [], "2-1", new Set([guideBramble.id]))?.id === guideAhri.id, "a deck that can no longer finish is skipped");
+  assert(matchTarget(openThree, ["DA_SunfireCape"], "4-2")?.id === guideBramble.id, "an unlisted item does not change the top deck");
   assert(milestoneBoardOk(guideBramble, damageOnly, ["DA_ProtectorsVow"], 4), "a tank item on the board");
   assert(fieldScore(damageOnly, ["DA_ProtectorsVow"]).tank === fieldScore(damageOnly, []).tank + 1, "equipped tank item");
   const brambleMixes = [
@@ -758,6 +781,28 @@ assert(STORED_PATHS.some((path) => path.policy.includes("아이템이 맞아야"
 console.log(
   STORED_PATHS.map((path) => `${path.compName} ${path.guide.stage} ${path.chainHits}/${path.trials}`).join(" · "),
 );
+const { MATCHED_PATH } = await import("../data/matchedPath.ts");
+const { MATCHED_PATH_19 } = await import("../data/matchedPath19.ts");
+const matched = simulateMatched();
+assert(matched.trials === 400 && matched.seed === MATCHED_PATH.seed, "matched seed");
+assert(JSON.stringify(matchedSignature(matched)) === JSON.stringify(matchedSignature(MATCHED_PATH)), "matched path is the seeded simulation");
+assert(matched.hits === matched.decks.reduce((sum, row) => sum + row.hits, 0), "each matched hit is one deck");
+assert(matched.actions.every((row) => ["reroll", "level", "save"].includes(row.action)), "matched action");
+assert(matched.policy.includes("한 조합으로 고정하지 않는다"), "matched policy");
+if (matched.hits > 0 && matched.example) {
+  const comp = COMPS.find((row) => row.id === matched.example?.compId);
+  const finish = GUIDE_FINISHES.find((row) => row.compId === matched.example?.compId);
+  assert(comp && finish, "matched example deck");
+  if (comp && finish && matched.example) {
+    assert(matched.example.stage === finish.stage, "matched example stage");
+    const gear = finishGear(comp, matched.example.units, matched.example.itemIds);
+    assert(gear.ok && gear.itemIds.join() === matched.example.itemIds.join(), `matched example items ${gear.itemIds.join()}`);
+    assert(milestoneBoardOk(comp, matched.example.units, matched.example.itemIds, finish.level), "matched example board");
+  }
+}
+console.log(
+  `matched ${matched.hits}/${matched.trials} ${matched.decks.map((row) => `${row.compName} ${row.hits}`).join(" · ")}`,
+);
 
 const { SET19 } = await import("../data/seasons/set19.ts");
 const { SET19_FINISHES, SET19_MARKS, SET19_UNLOCKS } = await import("../data/set19Guides.ts");
@@ -784,6 +829,23 @@ withRoster(
   () => {
     const fresh = simulateBuildups();
     assert(JSON.stringify(pathSignature(fresh)) === JSON.stringify(pathSignature(STORED_PATHS_19)), "set 19 stored paths are the seeded simulation");
+    const matched19 = simulateMatched();
+    assert(JSON.stringify(matchedSignature(matched19)) === JSON.stringify(matchedSignature(MATCHED_PATH_19)), "set 19 matched path is the seeded simulation");
+    assert(matched19.trials === 400, "set 19 matched trials");
+    assert(matched19.hits === matched19.decks.reduce((sum, row) => sum + row.hits, 0), "set 19 matched hits");
+    assert(matched19.actions.every((row) => ["reroll", "level", "save"].includes(row.action)), "set 19 matched action");
+    if (matched19.hits > 0 && matched19.example) {
+      const comp = SET19.comps.find((entry) => entry.id === matched19.example?.compId);
+      const finish = SET19_FINISHES.find((row) => row.compId === matched19.example?.compId);
+      assert(comp && finish && matched19.example.stage === finish.stage, "set 19 matched example stage");
+      if (comp && matched19.example) {
+        const gear = finishGear(comp, matched19.example.units, matched19.example.itemIds);
+        assert(gear.ok && gear.itemIds.join() === matched19.example.itemIds.join(), "set 19 matched example items");
+      }
+    }
+    console.log(
+      `matched 19 ${matched19.hits}/${matched19.trials} ${matched19.decks.map((row) => `${row.compName} ${row.hits}`).join(" · ")}`,
+    );
     assert(STORED_PATHS_19.length === SET19_FINISHES.length, "one set 19 path per published finish");
     for (const path of STORED_PATHS_19) {
       const comp = SET19.comps.find((entry) => entry.id === path.compId);

@@ -511,11 +511,8 @@ function countParts(ids: readonly string[], done: readonly string[], bag: string
   return parts;
 }
 
-/**
- * Cores, then stored tank items, then parts of those, then the carry table's next items.
- * A finished core still outranks a fallback. A tank item the comp does not store adds nothing.
- */
-function itemOutcome(components: readonly string[], completed: readonly string[], comp: Comp): number[] {
+/** Combine held components into this comp's stored recipes, in that same order. */
+function assembled(components: readonly string[], completed: readonly string[], comp: Comp): { done: string[]; bag: string[] } {
   const bag = components.slice();
   const done = completed.slice();
   let moved = true;
@@ -531,6 +528,15 @@ function itemOutcome(components: readonly string[], completed: readonly string[]
       break;
     }
   }
+  return { done, bag };
+}
+
+/**
+ * Cores, then stored tank items, then parts of those, then the carry table's next items.
+ * A finished core still outranks a fallback. A tank item the comp does not store adds nothing.
+ */
+function itemOutcome(components: readonly string[], completed: readonly string[], comp: Comp): number[] {
+  const { done, bag } = assembled(components, completed, comp);
   const tanks = storedTankItems(comp);
   const fallbacks = carryFallbackIds(comp).filter((id) => !comp.carryItems.includes(id) && !tanks.includes(id));
   return [
@@ -541,6 +547,23 @@ function itemOutcome(components: readonly string[], completed: readonly string[]
     countDone(fallbacks, done),
     countParts(fallbacks, done, bag),
   ];
+}
+
+/**
+ * How close this comp is to its item finish with the items already held.
+ * A full finish (3 carry slots, then every stored tank item) outranks a longer partial list.
+ * Missing cores are filled only from the carry table's next items. No other item is added.
+ */
+function progressKey(comp: Comp, components: readonly string[], completed: readonly string[]): number[] {
+  const { done } = assembled(components, completed, comp);
+  const cores = comp.carryItems.filter((id) => done.includes(id));
+  const fallbacks = carryFallbackIds(comp).filter((id) => !comp.carryItems.includes(id) && done.includes(id));
+  const carryIds = [...cores, ...fallbacks].slice(0, 3);
+  const wanted = storedTankItems(comp);
+  const tankIds = wanted.filter((id) => done.includes(id) && !carryIds.includes(id));
+  const carryDone = carryIds.length === 3;
+  const tankDone = wanted.length === 0 || tankIds.length === wanted.length;
+  return [carryDone && tankDone ? 1 : 0, carryIds.length, tankIds.length, ...itemOutcome(components, completed, comp)];
 }
 
 function betterOutcome(left: readonly number[], right: readonly number[]): boolean {
@@ -572,15 +595,68 @@ export function helpfulAnvilPick(
 
 export const ANVIL_OFFERS = 4;
 
-function takeComponentAnvil(state: SimState, comp: Comp, rng: () => number) {
+function bestProgress(comps: readonly Comp[], components: readonly string[], completed: readonly string[]): number[] {
+  let best: number[] | null = null;
+  for (const comp of comps) {
+    const key = progressKey(comp, components, completed);
+    if (!best || betterKey(key, best)) best = key;
+  }
+  return best ?? [];
+}
+
+/** First offer wins a tie. The deck list is already ranked, so a tied deck keeps the earlier one. */
+function pickOffer(
+  comps: readonly Comp[],
+  kind: "component" | "completed",
+  offers: readonly string[],
+  components: readonly string[],
+  completed: readonly string[],
+): string | null {
+  let best: string | null = null;
+  let bestKey: number[] | null = null;
+  for (const id of offers) {
+    const key =
+      kind === "component"
+        ? bestProgress(comps, [...components, id], completed)
+        : bestProgress(comps, components, [...completed, id]);
+    if (!bestKey || betterKey(key, bestKey)) {
+      best = id;
+      bestKey = key;
+    }
+  }
+  return best;
+}
+
+function chooseFor(comps: readonly Comp[], bag: readonly string[], completed: readonly string[]): string {
+  let best = "";
+  let bestKey: number[] | null = null;
+  for (const id of COMPONENTS) {
+    const key = bestProgress(comps, [...bag, id], completed);
+    if (!bestKey || betterKey(key, bestKey)) {
+      best = id;
+      bestKey = key;
+    }
+  }
+  return best;
+}
+
+function takeComponentAnvil(state: SimState, comp: Comp, rng: () => number, pool?: readonly Comp[]) {
   const offers = drawOffers(rng, COMPONENTS, ANVIL_OFFERS);
-  const pick = helpfulAnvilPick("component", offers, state.components, state.completed, comp);
+  const pick = pool
+    ? pool.length > 0
+      ? pickOffer(pool, "component", offers, state.components, state.completed)
+      : null
+    : helpfulAnvilPick("component", offers, state.components, state.completed, comp);
   if (pick) state.components.push(pick);
 }
 
-function takeCompletedAnvil(state: SimState, comp: Comp, rng: () => number) {
+function takeCompletedAnvil(state: SimState, comp: Comp, rng: () => number, pool?: readonly Comp[]) {
   const offers = drawOffers(rng, COMPLETED, ANVIL_OFFERS);
-  const pick = helpfulAnvilPick("completed", offers, state.components, state.completed, comp);
+  const pick = pool
+    ? pool.length > 0
+      ? pickOffer(pool, "completed", offers, state.components, state.completed)
+      : null
+    : helpfulAnvilPick("completed", offers, state.components, state.completed, comp);
   if (pick) state.completed.push(pick);
 }
 
@@ -591,26 +667,35 @@ function gainUniformCost(state: SimState, rng: () => number, cost: number) {
   if (id) gainUnit(state, id);
 }
 
-function openOrb(state: SimState, comp: Comp, stage: number, color: CreepOrb, rng: () => number) {
+function openOrb(state: SimState, comp: Comp, stage: number, color: CreepOrb, rng: () => number, pool?: readonly Comp[]) {
   const table = orbTable(stage, color);
   const row = table[pickWeighted(rng, table.map((entry) => entry.weight))];
   if (!row) return;
   state.gold += row.gold;
   if (row.gloves && itemById.has(GLOVES)) state.completed.push(GLOVES);
   for (const cost of row.champions) gainUniformCost(state, rng, cost);
-  for (let copy = 0; copy < row.componentAnvils; copy += 1) takeComponentAnvil(state, comp, rng);
-  for (let copy = 0; copy < row.completedAnvils; copy += 1) takeCompletedAnvil(state, comp, rng);
+  for (let copy = 0; copy < row.componentAnvils; copy += 1) takeComponentAnvil(state, comp, rng, pool);
+  for (let copy = 0; copy < row.completedAnvils; copy += 1) takeCompletedAnvil(state, comp, rng, pool);
+}
+
+function craftFocus(state: SimState, comp: Comp, pool?: readonly Comp[]) {
+  if (pool) {
+    const target = bestDeck(pool, state.components, state.completed);
+    if (target) craft(state, target);
+    return;
+  }
+  craft(state, comp);
 }
 
 /** Full clear of one creep stage. Stage 1 is granted once, on 1-4. */
-function giveCreep(state: SimState, comp: Comp, stage: number, rng: () => number) {
+function giveCreep(state: SimState, comp: Comp, stage: number, rng: () => number, pool?: readonly Comp[]) {
   if (stage >= 2 && stage <= 4) {
     for (const id of COMPONENTS) state.componentPool[id] = (state.componentPool[id] ?? 0) + 1;
   }
   if (stage >= 5) {
-    for (const color of STAGE5_CLEAR.orbs) openOrb(state, comp, stage, color, rng);
-    for (let copy = 0; copy < STAGE5_CLEAR.completedAnvils; copy += 1) takeCompletedAnvil(state, comp, rng);
-    craft(state, comp);
+    for (const color of STAGE5_CLEAR.orbs) openOrb(state, comp, stage, color, rng, pool);
+    for (let copy = 0; copy < STAGE5_CLEAR.completedAnvils; copy += 1) takeCompletedAnvil(state, comp, rng, pool);
+    craftFocus(state, comp, pool);
     return;
   }
   const table = CREEP_PACKAGES[stage];
@@ -618,22 +703,26 @@ function giveCreep(state: SimState, comp: Comp, stage: number, rng: () => number
   const row = table[pickWeighted(rng, table.map((entry) => entry.weight))];
   if (!row) return;
   for (let copy = 0; copy < row.components; copy += 1) drawComponent(state, rng);
-  for (let copy = 0; copy < row.componentAnvils; copy += 1) takeComponentAnvil(state, comp, rng);
-  for (const color of row.orbs) openOrb(state, comp, stage, color, rng);
-  craft(state, comp);
+  for (let copy = 0; copy < row.componentAnvils; copy += 1) takeComponentAnvil(state, comp, rng, pool);
+  for (const color of row.orbs) openOrb(state, comp, stage, color, rng, pool);
+  craftFocus(state, comp, pool);
 }
 
-function giveCarousel(state: SimState, comp: Comp, rng: () => number) {
+function giveCarousel(state: SimState, comp: Comp, rng: () => number, pool?: readonly Comp[]) {
   const index = pickWeighted(rng, CAROUSEL_STAGE_2_TO_4.map((row) => row.weight));
   const grant = CAROUSEL_STAGE_2_TO_4[index]?.grant;
   if (grant === "choose") {
-    const pick = chooseComponent(state.components, recipesFor(comp, state.completed));
+    const pick = pool
+      ? pool.length > 0
+        ? chooseFor(pool, state.components, state.completed)
+        : ""
+      : chooseComponent(state.components, recipesFor(comp, state.completed));
     if (pick) state.components.push(pick);
   } else if (grant === "random" && COMPONENTS.length) {
     const pick = COMPONENTS[Math.floor(rng() * COMPONENTS.length)] ?? COMPONENTS[0];
     if (pick) state.components.push(pick);
   }
-  craft(state, comp);
+  craftFocus(state, comp, pool);
 }
 
 type FieldUnit = { championId: string; copies: number };
@@ -1188,6 +1277,305 @@ export function countChain(comp: Comp, actions: readonly RoundAction[], trials: 
     if (playTrial(comp, guide, actions, rng, false).chain) hits += 1;
   }
   return hits;
+}
+
+const ROUND_INDEX = new Map(ROUNDS.map((step, index) => [step.id, index]));
+
+function stageStillOpen(stage: string, deadline: string): boolean {
+  const now = ROUND_INDEX.get(stage);
+  const end = ROUND_INDEX.get(deadline);
+  if (now == null || end == null) return false;
+  return now <= end;
+}
+
+function rankDecks(comps: readonly Comp[]): Comp[] {
+  return comps.slice().sort((a, b) => a.avgPlace - b.avgPlace || b.games - a.games || a.id.localeCompare(b.id));
+}
+
+/** Highest item-finish progress. An equal progress keeps the earlier deck in rank order. */
+function bestDeck(comps: readonly Comp[], components: readonly string[], completed: readonly string[]): Comp | null {
+  let best: Comp | null = null;
+  let bestKey: number[] | null = null;
+  for (const comp of rankDecks(comps)) {
+    const key = progressKey(comp, components, completed);
+    if (!best || !bestKey || betterOutcome(key, bestKey)) {
+      best = comp;
+      bestKey = key;
+    }
+  }
+  return best;
+}
+
+/** The stored decks that already have a guide stage. Set 18 is the top three. */
+export function storedDecks(): Comp[] {
+  const comps = activeRoster?.comps ?? topSampledComps();
+  const guides = activeRoster?.guides ?? GUIDE_FINISHES;
+  const ids = new Set(guides.map((row) => row.compId));
+  return rankDecks(comps.filter((comp) => ids.has(comp.id)));
+}
+
+function storedActions(compId: string): readonly RoundAction[] {
+  const actions = (activeRoster?.actions ?? BEST_ACTIONS)[compId];
+  if (!actions) throw new Error(`no stored actions for ${compId}`);
+  return actions;
+}
+
+/**
+ * The stored deck whose carry and tank items best match what is already held,
+ * among decks that can still finish by their guide stage. `missed` drops a deck
+ * that can no longer finish. No item is added that the deck does not already store.
+ */
+export function matchTarget(
+  comps: readonly Comp[],
+  completed: readonly string[],
+  stage: string,
+  missed: ReadonlySet<string> = new Set(),
+  components: readonly string[] = [],
+): Comp | null {
+  const open = comps.filter((comp) => !missed.has(comp.id) && stageStillOpen(stage, guideFor(comp.id).stage));
+  return bestDeck(open, components, completed);
+}
+
+function openAt(comps: readonly Comp[], stage: string): Comp[] {
+  return comps.filter((comp) => stageStillOpen(stage, guideFor(comp.id).stage));
+}
+
+function latestGuideStage(comps: readonly Comp[]): string {
+  let stage = "2-1";
+  let at = ROUND_INDEX.get(stage) ?? -1;
+  for (const comp of comps) {
+    const next = guideFor(comp.id).stage;
+    const nextAt = ROUND_INDEX.get(next) ?? -1;
+    if (nextAt > at) {
+      stage = next;
+      at = nextAt;
+    }
+  }
+  return stage;
+}
+
+const MATCHED_POLICY =
+  `${POLICY} 최종 덱은 한 조합으로 고정하지 않는다. 가이드 단계가 남은 저장 조합 중에서, 가진 완성 아이템으로 캐리 핵심(없으면 그 기물 표의 다음 완성 아이템)과 저장된 탱커 아이템을 가장 많이 맞추는 조합을 고른다. 그 라운드의 리롤, 레벨, 50골드 이자 중 하나는 고른 덱에 저장된 행동이다.`;
+
+export type MatchedExample = {
+  compId: string;
+  compName: string;
+  stage: string;
+  level: number;
+  url: string;
+  text: string;
+  units: { championId: string; copies: number; temporary: boolean }[];
+  itemIds: string[];
+  strength: number;
+  damage: number;
+  tank: number;
+  ratio: number;
+  breakpoints: number;
+};
+
+export type MatchedPath = {
+  trials: number;
+  seed: number;
+  hits: number;
+  label: string;
+  policy: string;
+  summary: string;
+  actions: RoundAction[];
+  example: MatchedExample | null;
+  decks: { compId: string; compName: string; stage: string; hits: number }[];
+};
+
+type MatchedPlay = {
+  hit: boolean;
+  comp: Comp | null;
+  actions: RoundAction[];
+  deadline: Snap | null;
+};
+
+function chainAlive(guide: GuideFinish, seen: ReadonlySet<number>, lastOk: ReadonlyMap<number, boolean>): boolean {
+  for (let level = 4; level < guide.level; level += 1) {
+    if (!seen.has(level) || lastOk.get(level) !== true) return false;
+  }
+  return true;
+}
+
+function playMatched(decks: readonly Comp[], rng: () => number): MatchedPlay {
+  const state = freshState();
+  const encounter = ENCOUNTERS[pickWeighted(rng, ENCOUNTERS.map((row) => row.weight))] ?? ENCOUNTERS[0];
+  if (!encounter) throw new Error("encounter table is empty");
+  openEncounter(state, encounter.id, rng);
+  const opening = bestDeck(decks, state.components, state.completed);
+  if (opening) sellJunk(state, opening);
+  const start = ROUNDS.findIndex((step) => step.id === "2-1");
+  const endStage = latestGuideStage(decks);
+  const end = ROUNDS.findIndex((step) => step.id === endStage);
+  if (start < 0 || end < start) throw new Error(`matched path missed ${endStage}`);
+  const seen = new Set<number>();
+  const lastOk = new Map<number, boolean>();
+  const actions: RoundAction[] = [];
+  const granted = new Set<string>();
+  const anchor = decks[0];
+  if (!anchor) throw new Error("no stored deck");
+  for (let index = 0; index < ROUNDS.length; index += 1) {
+    const step = ROUNDS[index];
+    if (!step) break;
+    state.gold += baseGold(step.stage, step.round);
+    const levelAtStart = state.level;
+    state.xp += XP_PER_ROUND;
+    levelUp(state);
+    const leveledNaturally = state.level > levelAtStart;
+    const open = openAt(decks, step.id);
+    const target = bestDeck(open, state.components, state.completed);
+    if (target) sellJunk(state, target);
+    if (step.kind === "carousel" && step.stage >= 2 && step.stage <= 4) giveCarousel(state, target ?? anchor, rng, open);
+    else if (step.kind !== "carousel") {
+      const action = target ? (storedActions(target.id).find((row) => row.stage === step.id)?.action ?? "save") : "save";
+      if (index >= start) actions.push({ stage: step.id, action });
+      if (target) {
+        const guide = guideFor(target.id);
+        if (action === "level") {
+          if (!leveledNaturally) buyOneLevel(state);
+          buyShop(state, rollShop(state, rng), target, guide, "level");
+        } else if (action === "reroll") rerollRound(state, rng, target, guide);
+        else buyShop(state, rollShop(state, rng), target, guide, "save");
+        remember(state, target);
+      }
+    }
+    if (step.kind === "combat" || step.kind === "augment") {
+      const win = rng() < 0.5;
+      if (win) {
+        state.winStreak += 1;
+        state.lossStreak = 0;
+      } else {
+        state.lossStreak += 1;
+        state.winStreak = 0;
+      }
+      state.gold += (win ? WIN_GOLD : 0) + streakGold(win ? state.winStreak : state.lossStreak);
+    }
+    if (step.kind === "creep" || step.id === "1-4") giveCreep(state, target ?? anchor, step.stage, rng, open);
+    const combatGold = step.kind === "combat" ? state.gold : null;
+    state.gold += interestGold(state.gold);
+    if (index >= start && index <= end) {
+      const openNow = openAt(decks, step.id);
+      const chosen = bestDeck(openNow, state.components, state.completed);
+      if (chosen) {
+        applyUnlocks(state, chosen, combatGold, granted);
+        const guide = guideFor(chosen.id);
+        const field = fieldBoard(state, chosen);
+        const ok = milestoneBoardOk(chosen, field.units, field.items, state.level);
+        if (state.level >= 4 && state.level < guide.level) {
+          seen.add(state.level);
+          lastOk.set(state.level, ok);
+        }
+        if (step.id === guide.stage) {
+          const carry = state.owned[chosen.carryId] ?? 0;
+          const onBoard = field.units.some((unit) => unit.championId === chosen.carryId);
+          const gear = finishGear(chosen, field.units, state.completed);
+          const finalOk =
+            state.level >= guide.level &&
+            state.gold >= guide.minGold &&
+            carry >= guide.carryCopies &&
+            onBoard &&
+            ok &&
+            gear.ok &&
+            chainAlive(guide, seen, lastOk);
+          if (finalOk) {
+            return {
+              hit: true,
+              comp: chosen,
+              actions,
+              deadline: { stage: step.id, level: state.level, units: field.units, itemIds: gear.itemIds },
+            };
+          }
+        }
+      }
+      if (index === end) return { hit: false, comp: null, actions, deadline: null };
+    }
+  }
+  throw new Error(`matched path missed ${endStage}`);
+}
+
+export function matchedSignature(path: MatchedPath) {
+  return {
+    trials: path.trials,
+    seed: path.seed,
+    hits: path.hits,
+    actions: path.actions.map((row) => `${row.stage}:${row.action}`).join(","),
+    example: path.example
+      ? {
+          compId: path.example.compId,
+          stage: path.example.stage,
+          level: path.example.level,
+          units: path.example.units.map((unit) => `${unit.championId}:${unit.copies}`).join(","),
+          items: path.example.itemIds.join(","),
+          strength: Math.round(path.example.strength * 1000),
+        }
+      : null,
+    decks: path.decks.map((row) => `${row.compId}:${row.hits}`).join(","),
+  };
+}
+
+/** One seeded run. The target deck follows the completed items, and a hit is any stored deck finishing with its own items. */
+export function simulateMatched(trials = TRIALS): MatchedPath {
+  const decks = storedDecks();
+  if (decks.length === 0) throw new Error("no stored deck");
+  for (const comp of decks) {
+    if (!actionsCover(comp.id, storedActions(comp.id))) throw new Error(`${comp.id} actions do not cover ${guideFor(comp.id).stage}`);
+  }
+  const seed = hashSeed(`matched:${decks.map((comp) => comp.id).join("|")}`);
+  const byDeck = new Map(decks.map((comp) => [comp.id, 0]));
+  let hits = 0;
+  let examplePlay: MatchedPlay | null = null;
+  let fallbackActions: RoundAction[] = [];
+  for (let trial = 0; trial < trials; trial += 1) {
+    const rng = mulberry32(seed + trial * 997);
+    const played = playMatched(decks, rng);
+    if (trial === 0) fallbackActions = played.actions;
+    if (!played.hit || !played.comp) continue;
+    hits += 1;
+    byDeck.set(played.comp.id, (byDeck.get(played.comp.id) ?? 0) + 1);
+    if (!examplePlay) examplePlay = played;
+  }
+  const shown = examplePlay?.actions ?? fallbackActions;
+  const exampleComp = examplePlay?.comp ?? null;
+  const snap = examplePlay?.deadline ?? null;
+  const units = snap?.units ?? [];
+  const itemIds = snap?.itemIds ?? [];
+  const score = exampleComp ? scored(units, itemIds) : null;
+  const guide = exampleComp ? guideFor(exampleComp.id) : null;
+  return {
+    trials,
+    seed,
+    hits,
+    label: "나온 아이템",
+    policy: MATCHED_POLICY + (activeRoster?.unlocks?.length ? SET19_POLICY : ""),
+    summary: summarizeActions(shown),
+    actions: shown.map((row) => ({ ...row })),
+    example:
+      exampleComp && guide && score
+        ? {
+            compId: exampleComp.id,
+            compName: exampleComp.name,
+            stage: guide.stage,
+            level: snap?.level ?? guide.level,
+            url: guide.url,
+            text: guide.text,
+            units: units.map((unit) => ({ ...unit, temporary: !exampleComp.units.includes(unit.championId) })),
+            itemIds: [...itemIds],
+            strength: score.strength,
+            damage: score.damage,
+            tank: score.tank,
+            ratio: score.ratio,
+            breakpoints: score.breakpoints,
+          }
+        : null,
+    decks: decks.map((comp) => ({
+      compId: comp.id,
+      compName: comp.name,
+      stage: guideFor(comp.id).stage,
+      hits: byDeck.get(comp.id) ?? 0,
+    })),
+  };
 }
 
 export function topSampledComps(): Comp[] {

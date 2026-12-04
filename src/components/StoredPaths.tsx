@@ -1,8 +1,10 @@
 import { useSyncExternalStore } from "react";
 import { GUIDE_READ, ODDS_READ, ODDS_SOURCES, OMITTED } from "../data/published.ts";
+import { MATCHED_PATH } from "../data/matchedPath.ts";
+import { MATCHED_PATH_19 } from "../data/matchedPath19.ts";
 import { STORED_PATHS } from "../data/storedPaths.ts";
 import { STORED_PATHS_19 } from "../data/storedPaths19.ts";
-import type { BuildPath, UnlockStep } from "../search/buildupSim.ts";
+import type { BuildPath, MatchedPath, UnlockStep } from "../search/buildupSim.ts";
 import { champion, comps, guideId, itemOf, subscribeGuide } from "../data/guide.ts";
 import type { Comp } from "../data/types.ts";
 import { carryFallbackIds, knownItemName, storedTankItems, tankItemUnit } from "../search/gear.ts";
@@ -48,10 +50,11 @@ export function StoredPaths() {
           ? "세트 19에서 같은 8인 보드의 마무리 단계가 공개된 조합입니다. 해금 기물은 상점에 없고, 공개된 해금 문장이 빌드업의 단계입니다. 게임 수와 평균 등수는 그 8인 보드의 표이고, "
           : "200게임 이상인 세트 18 보드 중 평균 등수가 가장 좋은 조합입니다. "}
         가이드를 읽은 날은 {readOn} ({GUIDE_READ.zone})이고, 그 단계까지 {paths[0]?.trials ?? 0}판을 굴린 도달 비율입니다. 레벨마다 미리 정한 보드
-        하나가 아니라, 특성이 켜지고 피해와 수비가 있는 강한 보드면 통과입니다. 지금 올려 둔 기물에서 최종 덱을 다시 찾지 않습니다. 최종 덱은 그
-        단계의 레벨, 핵심 기물, 골드, 별에 더해 아이템이 맞아야 끝난다.
+        하나가 아니라, 특성이 켜지고 피해와 수비가 있는 강한 보드면 통과입니다. 최종 덱은 가이드 단계가 남은 저장 조합 중에서, 그때 가진 완성
+        아이템이 캐리와 탱커 아이템에 가장 많이 맞는 조합입니다. 아래 각 조합의 비율은 그 조합만 고정했을 때입니다.
       </p>
       <p className="muted">{policy}</p>
+      <MatchedReach path={seasonId === "19" ? MATCHED_PATH_19 : MATCHED_PATH} />
       {compIds.map((compId) => {
         const pathsForComp = paths.filter((path) => path.compId === compId);
         const head = pathsForComp[0];
@@ -75,7 +78,7 @@ export function StoredPaths() {
             {pathsForComp.map((path) => (
               <div key={path.pathId} className="stored-path">
                 <h4>
-                  {path.label} · 최종까지 {percent(path.chainHits, path.trials)}
+                  이 덱만 고정 · 최종까지 {percent(path.chainHits, path.trials)}
                   <small>
                     {path.chainHits}/{path.trials}
                   </small>
@@ -158,6 +161,64 @@ export function StoredPaths() {
         </ul>
       </details>
     </section>
+  );
+}
+
+function MatchedReach({ path }: { path: MatchedPath }) {
+  return (
+    <article className="stored-comp">
+      <div className="stored-path">
+        <h4>
+          {path.label} · 최종까지 {percent(path.hits, path.trials)}
+          <small>
+            {path.hits}/{path.trials}
+          </small>
+        </h4>
+        <p>{path.summary}</p>
+        <p className="muted">{path.decks.map((row) => `${row.compName} ${row.hits}/${path.trials}`).join(" · ")}</p>
+        {path.example ? (
+          <>
+            <p>
+              <a href={path.example.url} target="_blank" rel="noreferrer">
+                {path.example.compName} · {path.example.text}
+              </a>
+            </p>
+            <p className="muted">
+              강도 {path.example.strength.toFixed(1)} · 피해 {path.example.damage.toFixed(1)} · 수비 {path.example.tank.toFixed(1)} · 특성{" "}
+              {path.example.breakpoints}
+            </p>
+            <div className="route-units">
+              {path.example.units.map((unit) => {
+                const champ = champion(unit.championId);
+                return (
+                  <div key={unit.championId} className="deck-unit">
+                    <div className={`slot slot--hex cost-${champ.cost}`}>
+                      <span className="slot-face" style={{ ["--cost" as string]: costColor(champ.cost) }}>
+                        <span className="slot-art">
+                          <Portrait src={champ.icon} alt={champ.name} />
+                        </span>
+                        <Pips stars={starsOf(unit.copies)} />
+                      </span>
+                    </div>
+                    <span className="stored-name">
+                      {champ.name}
+                      {unit.temporary ? " · 임시" : ""}
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+            {path.example.itemIds.length > 0 ? (
+              path.example.itemIds.map((id) => <ItemLine key={id} id={id} />)
+            ) : (
+              <p className="muted">이 예시에 올라간 완성 아이템 없음</p>
+            )}
+          </>
+        ) : (
+          <p className="muted">이 {path.trials}판에서 아이템까지 끝난 저장 덱이 없다.</p>
+        )}
+      </div>
+    </article>
   );
 }
 
