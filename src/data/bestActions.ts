@@ -49,11 +49,11 @@ export const BEST_ACTIONS: Readonly<Record<string, readonly RoundAction[]>> = {
     },
     {
       "stage": "3-7",
-      "action": "level"
+      "action": "save"
     },
     {
       "stage": "4-1",
-      "action": "save"
+      "action": "level"
     },
     {
       "stage": "4-2",

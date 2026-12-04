@@ -1,0 +1,91 @@
+{
+  "stream": "eval",
+  "trials": 1000,
+  "contest": true,
+  "contestNote": "Each final-board unit loses 3 pool copies at the start, the shop panel's middle labeled what-if. This is not a published contest rate. The same removal is used whenever --contest is set.",
+  "seed": "mulberry32((fnv32(stream + NUL + compId) + index * 997) >>> 0), index 0..trials-1. Not the stored-path replay seed.",
+  "gold": "Gold paid for units, XP buys, and 2-gold rerolls, up to the first round the deadline gate held. Income is not subtracted. The free shop each round is not a reroll.",
+  "rounds": "Rounds from 2-1 through the first round the deadline gate held, among trials that still hold that gate at the guide stage.",
+  "generatedAt": "2026-12-04T09:37:21.163Z",
+  "runtimeMs": 7166,
+  "decks": [
+    {
+      "compId": "s19-da-mel19-254",
+      "compName": "락 · 멜",
+      "set": "19",
+      "trials": 1000,
+      "unit": {
+        "hits": 660,
+        "n": 1000,
+        "p": 0.66,
+        "low": 0.6300767604052682,
+        "high": 0.6886986320470869
+      },
+      "item": {
+        "hits": 105,
+        "n": 1000,
+        "p": 0.105,
+        "low": 0.08748748752043772,
+        "high": 0.1255357623628108
+      },
+      "unitRounds": {
+        "n": 660,
+        "mean": 16,
+        "median": 16,
+        "variance": 0,
+        "sd": 0,
+        "ci95Low": 16,
+        "ci95High": 16
+      },
+      "itemRounds": {
+        "n": 105,
+        "mean": 16,
+        "median": 16,
+        "variance": 0,
+        "sd": 0,
+        "ci95Low": 16,
+        "ci95High": 16
+      },
+      "unitGold": {
+        "n": 660,
+        "mean": 140.78030303030303,
+        "median": 138,
+        "variance": 390.83026394445204,
+        "sd": 19.769427506745156,
+        "ci95Low": 139.2720361431165,
+        "ci95High": 142.28856991748955
+      },
+      "itemGold": {
+        "n": 105,
+        "mean": 140.38095238095238,
+        "median": 137,
+        "variance": 372.8150183150183,
+        "sd": 19.308418327636737,
+        "ci95Low": 136.68770735747793,
+        "ci95High": 144.07419740442683
+      },
+      "unitRerolls": {
+        "n": 660,
+        "mean": 11.156060606060606,
+        "median": 10,
+        "variance": 91.50671586885545,
+        "sd": 9.565914272501894,
+        "ci95Low": 10.426249298274534,
+        "ci95High": 11.885871913846678
+      },
+      "itemRerolls": {
+        "n": 105,
+        "mean": 10.790476190476191,
+        "median": 8,
+        "variance": 86.97490842490846,
+        "sd": 9.326033906485032,
+        "ci95Low": 9.006625865222981,
+        "ci95High": 12.574326515729402
+      },
+      "unitMedianStage": "4-2",
+      "itemMedianStage": "4-2",
+      "runtimeMs": 7150,
+      "checksum": "94586731"
+    }
+  ]
+}

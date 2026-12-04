@@ -1,0 +1,67 @@
+{
+  "stream": "tune",
+  "trials": 400,
+  "contest": false,
+  "contestNote": "Contest is off. Other players' copies are not removed.",
+  "seed": "mulberry32((fnv32(stream + NUL + compId) + index * 997) >>> 0), index 0..trials-1. Not the stored-path replay seed.",
+  "gold": "Gold paid for units, XP buys, and 2-gold rerolls, up to the first round the deadline gate held. Income is not subtracted. The free shop each round is not a reroll.",
+  "rounds": "Rounds from 2-1 through the first round the deadline gate held, among trials that still hold that gate at the guide stage.",
+  "generatedAt": "2026-12-04T09:37:27.369Z",
+  "runtimeMs": 4106,
+  "decks": [
+    {
+      "compId": "da-18-ahri-21947260",
+      "compName": "아리 · 세트 · 라칸",
+      "set": "18",
+      "trials": 400,
+      "unit": {
+        "hits": 389,
+        "n": 400,
+        "p": 0.9725,
+        "low": 0.951434030711826,
+        "high": 0.984576523921476
+      },
+      "item": {
+        "hits": 0,
+        "n": 400,
+        "p": 0,
+        "low": 0,
+        "high": 0.009512640599680667
+      },
+      "unitRounds": {
+        "n": 389,
+        "mean": 15.701799485861182,
+        "median": 16,
+        "variance": 0.20981634113375594,
+        "sd": 0.45805713741165077,
+        "ci95Low": 15.656279625055573,
+        "ci95High": 15.74731934666679
+      },
+      "itemRounds": null,
+      "unitGold": {
+        "n": 389,
+        "mean": 129.30334190231363,
+        "median": 126,
+        "variance": 261.2479527204304,
+        "sd": 16.1631665437324,
+        "ci95Low": 127.69711195596662,
+        "ci95High": 130.90957184866065
+      },
+      "itemGold": null,
+      "unitRerolls": {
+        "n": 389,
+        "mean": 5.395886889460154,
+        "median": 3,
+        "variance": 42.997508811915395,
+        "sd": 6.557248570240066,
+        "ci95Low": 4.744254117461967,
+        "ci95High": 6.047519661458342
+      },
+      "itemRerolls": null,
+      "unitMedianStage": "4-2",
+      "itemMedianStage": null,
+      "runtimeMs": 4092,
+      "checksum": "4951b47c"
+    }
+  ]
+}

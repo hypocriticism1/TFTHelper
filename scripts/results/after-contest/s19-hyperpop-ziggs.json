@@ -1,0 +1,67 @@
+{
+  "stream": "eval",
+  "trials": 1000,
+  "contest": true,
+  "contestNote": "Each final-board unit loses 3 pool copies at the start, the shop panel's middle labeled what-if. This is not a published contest rate. The same removal is used whenever --contest is set.",
+  "seed": "mulberry32((fnv32(stream + NUL + compId) + index * 997) >>> 0), index 0..trials-1. Not the stored-path replay seed.",
+  "gold": "Gold paid for units, XP buys, and 2-gold rerolls, up to the first round the deadline gate held. Income is not subtracted. The free shop each round is not a reroll.",
+  "rounds": "Rounds from 2-1 through the first round the deadline gate held, among trials that still hold that gate at the guide stage.",
+  "generatedAt": "2026-12-04T09:37:20.293Z",
+  "runtimeMs": 8141,
+  "decks": [
+    {
+      "compId": "s19-hyperpop-ziggs",
+      "compName": "하이퍼팝 · 직스",
+      "set": "19",
+      "trials": 1000,
+      "unit": {
+        "hits": 807,
+        "n": 1000,
+        "p": 0.807,
+        "low": 0.7813828923861693,
+        "high": 0.830267391881787
+      },
+      "item": {
+        "hits": 0,
+        "n": 1000,
+        "p": 0,
+        "low": 0,
+        "high": 0.003826898586390522
+      },
+      "unitRounds": {
+        "n": 807,
+        "mean": 18.133828996282528,
+        "median": 16,
+        "variance": 7.483308273450901,
+        "sd": 2.7355636116623026,
+        "ci95Low": 17.94508805260395,
+        "ci95High": 18.322569939961106
+      },
+      "itemRounds": null,
+      "unitGold": {
+        "n": 807,
+        "mean": 150.32961586121436,
+        "median": 153,
+        "variance": 726.0276950135444,
+        "sd": 26.9449010948926,
+        "ci95Low": 148.47054519720388,
+        "ci95High": 152.18868652522485
+      },
+      "itemGold": null,
+      "unitRerolls": {
+        "n": 807,
+        "mean": 46.08798017348203,
+        "median": 46,
+        "variance": 236.21185286312965,
+        "sd": 15.3691851723873,
+        "ci95Low": 45.02757912828591,
+        "ci95High": 47.14838121867815
+      },
+      "itemRerolls": null,
+      "unitMedianStage": "4-2",
+      "itemMedianStage": null,
+      "runtimeMs": 8127,
+      "checksum": "7ec0d59b"
+    }
+  ]
+}

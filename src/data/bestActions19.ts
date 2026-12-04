@@ -13,7 +13,7 @@ export const BEST_ACTIONS_19: Readonly<Record<string, readonly RoundAction[]>> =
     },
     {
       "stage": "2-3",
-      "action": "reroll"
+      "action": "save"
     },
     {
       "stage": "2-5",
@@ -21,15 +21,15 @@ export const BEST_ACTIONS_19: Readonly<Record<string, readonly RoundAction[]>> =
     },
     {
       "stage": "2-6",
-      "action": "reroll"
+      "action": "save"
     },
     {
       "stage": "2-7",
-      "action": "reroll"
+      "action": "save"
     },
     {
       "stage": "3-1",
-      "action": "reroll"
+      "action": "save"
     },
     {
       "stage": "3-2",
@@ -119,7 +119,7 @@ export const BEST_ACTIONS_19: Readonly<Record<string, readonly RoundAction[]>> =
     },
     {
       "stage": "3-5",
-      "action": "reroll"
+      "action": "save"
     },
     {
       "stage": "3-6",

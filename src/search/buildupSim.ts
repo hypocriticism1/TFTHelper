@@ -37,6 +37,7 @@ import { TRAIT_SIDE } from "../data/snapshot.ts";
 import type { Comp } from "../data/types.ts";
 import { bindField, fieldScore, milestoneBoardOk, resetField, starFactor } from "./fieldStrength.ts";
 import { carryFallbackIds, storedTankItems, tankItemUnit } from "./gear.ts";
+import { CONTEST_COPIES, blocksNextLevel, holdOut, keptCopies, levelEssential, protectedGold, stillWanted } from "./shopPolicy.ts";
 
 export const TRIALS = 400;
 
@@ -335,6 +336,10 @@ type SimState = {
   lossStreak: number;
   kept: string[];
   componentPool: Record<string, number>;
+  /** Gold paid for units, XP, and paid rerolls. Income is not subtracted. */
+  spent: number;
+  /** Paid 2-gold refreshes. The free shop each round is not included. */
+  rerolls: number;
 };
 
 function freshState(): SimState {
@@ -351,7 +356,16 @@ function freshState(): SimState {
     lossStreak: 0,
     kept: [],
     componentPool: Object.fromEntries(COMPONENTS.map((id) => [id, 1])),
+    spent: 0,
+    rerolls: 0,
   };
+}
+
+/** Other players hold a fixed number of each final-board unit. Those copies never return. */
+function holdContest(state: SimState, comp: Comp) {
+  const keys: string[] = [];
+  for (const id of comp.units) keys.push(poolKey(id));
+  holdOut(state.pool, keys, CONTEST_COPIES);
 }
 
 function gainUnit(state: SimState, id: string, copies = 1) {
@@ -535,28 +549,6 @@ function craft(state: SimState, comp: Comp) {
   }
   state.components = bag;
   for (const id of made) state.completed.push(id);
-}
-
-function recipesFor(comp: Comp, completed: readonly string[]): [string, string][] {
-  const recipes: [string, string][] = [];
-  for (const id of targetIds(comp)) {
-    if (completed.includes(id)) continue;
-    const recipe = itemById.get(id)?.recipe;
-    if (recipe) recipes.push([recipe[0], recipe[1]]);
-  }
-  return recipes;
-}
-
-function chooseComponent(bag: readonly string[], recipes: readonly [string, string][]): string {
-  for (const [left, right] of recipes) {
-    if (bag.includes(left) && !bag.includes(right)) return right;
-    if (bag.includes(right) && !bag.includes(left)) return left;
-  }
-  for (const [left, right] of recipes) {
-    if (!bag.includes(left)) return left;
-    if (!bag.includes(right)) return right;
-  }
-  return COMPONENTS[0] ?? "";
 }
 
 const GLOVES = "DA_ThiefsGloves";
@@ -828,7 +820,7 @@ function giveCarousel(state: SimState, comp: Comp, rng: () => number, pool?: rea
       ? pool.length > 0
         ? chooseFor(pool, state.components, state.completed)
         : ""
-      : chooseComponent(state.components, recipesFor(comp, state.completed));
+      : chooseFor([comp], state.components, state.completed);
     if (pick) state.components.push(pick);
   } else if (grant === "random" && COMPONENTS.length) {
     const pick = COMPONENTS[Math.floor(rng() * COMPONENTS.length)] ?? COMPONENTS[0];
@@ -916,11 +908,15 @@ function betterKey(left: readonly number[], right: readonly number[]): boolean {
   return false;
 }
 
-function fieldBoard(state: SimState, comp: Comp): { units: FieldUnit[]; items: string[] } {
+function fieldBoard(state: SimState, comp: Comp, guide?: GuideFinish): { units: FieldUnit[]; items: string[] } {
   const slots = state.level;
   const candidates = Object.keys(state.owned).filter((id) => (state.owned[id] ?? 0) > 0 && shares(comp, id));
   const chosen: string[] = [];
   if ((state.owned[comp.carryId] ?? 0) > 0 && candidates.includes(comp.carryId)) chosen.push(comp.carryId);
+  const tank = guide && state.level >= guide.level ? tankItemUnit(comp) : null;
+  if (tank && tank !== comp.carryId && chosen.length < slots && (state.owned[tank] ?? 0) > 0 && candidates.includes(tank) && !chosen.includes(tank)) {
+    chosen.push(tank);
+  }
   while (chosen.length < slots) {
     let best: string | null = null;
     let bestKey: number[] | null = null;
@@ -980,16 +976,32 @@ function offerValue(
   id: string,
   action: ShopAction,
   board: { full: boolean; strong: boolean; needDamage: boolean; needTank: boolean },
+  tankId: string | null,
 ): number {
-  if (!shares(comp, id)) return 0;
   const have = state.owned[id] ?? 0;
-  if (have >= copyCap(comp, guide, id)) return 0;
   const needCarry = id === comp.carryId && have < guide.carryCopies;
+  const needTankUnit = tankId === id && have < 1;
   const needFinal = comp.units.includes(id) && have < 1;
-  if (board.strong && board.full && !needCarry && !(action !== "reroll" && needFinal)) return 0;
+  if (
+    !stillWanted({
+      shares: shares(comp, id),
+      have,
+      cap: copyCap(comp, guide, id),
+      carry: id === comp.carryId,
+      carryCopies: guide.carryCopies,
+      tank: tankId === id,
+      finalUnit: comp.units.includes(id),
+      action,
+      boardFull: board.full,
+      boardStrong: board.strong,
+    })
+  ) {
+    return 0;
+  }
   const sides = unitSides(id);
   let value = 1;
   if (needCarry) value += 500;
+  if (needTankUnit) value += 400;
   if (needFinal) value += 200;
   if (!board.full && have < 1) value += 80;
   if (completesTrait(comp, Object.keys(state.owned), id)) value += 70;
@@ -1013,8 +1025,8 @@ function rollShop(state: SimState, rng: () => number): string[] {
   return slots;
 }
 
-function buyShop(state: SimState, slots: readonly string[], comp: Comp, guide: GuideFinish, action: ShopAction, floor = 0) {
-  const field = fieldBoard(state, comp);
+function buyShop(state: SimState, slots: readonly string[], comp: Comp, guide: GuideFinish, action: ShopAction, floor = 0): boolean {
+  const field = fieldBoard(state, comp, guide);
   const score = fieldScore(field.units, field.items);
   const board = {
     full: field.units.length >= state.level,
@@ -1022,27 +1034,37 @@ function buyShop(state: SimState, slots: readonly string[], comp: Comp, guide: G
     needDamage: score.damage <= 0,
     needTank: score.tank <= 0,
   };
+  const tankId = tankItemUnit(comp);
+  const nextLevelGold = state.level < guide.level ? goldForOneLevel(state.level, state.xp, state.cheaper) : 0;
   const bought = slots.map(() => false);
+  let boughtAny = false;
   const order = slots
-    .map((id, index) => ({ id, index, value: offerValue(state, comp, guide, id, action, board) }))
-    .sort((left, right) => right.value - left.value || left.index - right.index);
+    .map((id, index) => ({ id, index, price: costOf(id), value: offerValue(state, comp, guide, id, action, board, tankId) }))
+    .sort((left, right) => right.value - left.value || left.price - right.price || left.index - right.index);
   for (const row of order) {
     if (bought[row.index]) continue;
     const have = state.owned[row.id] ?? 0;
     if (have >= copyCap(comp, guide, row.id)) continue;
-    const value = offerValue(state, comp, guide, row.id, action, board);
+    const value = offerValue(state, comp, guide, row.id, action, board, tankId);
     if (value <= 0) continue;
-    const price = costOf(row.id);
+    const price = row.price;
     if (state.gold < price) continue;
     if (state.gold - price < floor) continue;
     if (action === "save" && state.gold >= 50 && state.gold - price < 50) continue;
+    const needCarry = row.id === comp.carryId && have < guide.carryCopies;
+    const needTankUnit = tankId === row.id && have < 1;
+    const needFinal = comp.units.includes(row.id) && have < 1;
+    if (blocksNextLevel(action, levelEssential(needCarry, needTankUnit, needFinal, board.full, have), state.gold, price, nextLevelGold)) continue;
     state.gold -= price;
+    state.spent += price;
     state.owned[row.id] = have + 1;
     bought[row.index] = true;
+    boughtAny = true;
   }
   slots.forEach((id, index) => {
     if (!bought[index]) state.pool[id] = (state.pool[id] ?? 0) + 1;
   });
+  return boughtAny;
 }
 
 /** Gold to buy exactly one level from this XP, at 4 gold for 4 XP. */
@@ -1057,12 +1079,14 @@ export function goldForOneLevel(level: number, xp: number, cheaper: boolean): nu
   return Math.ceil(missing / XP_BUY_AMOUNT) * XP_BUY_GOLD;
 }
 
-function buyOneLevel(state: SimState) {
+function buyOneLevel(state: SimState, protect = 0) {
   const target = Math.min(10, state.level + 1);
   let guard = 0;
   while (state.level < target && state.gold >= XP_BUY_GOLD && guard < 30) {
+    if (state.gold - XP_BUY_GOLD < protect) break;
     guard += 1;
     state.gold -= XP_BUY_GOLD;
+    state.spent += XP_BUY_GOLD;
     state.xp += XP_BUY_AMOUNT;
     levelUp(state);
   }
@@ -1074,26 +1098,35 @@ function carryReady(state: SimState, comp: Comp, guide: GuideFinish): boolean {
   return have >= guide.carryCopies || odds <= 0;
 }
 
+function boardReady(state: SimState, comp: Comp, guide: GuideFinish): boolean {
+  const field = fieldBoard(state, comp, guide);
+  return milestoneBoardOk(comp, field.units, field.items, state.level) && carryReady(state, comp, guide);
+}
+
 function rerollRound(state: SimState, rng: () => number, comp: Comp, guide: GuideFinish, floor = 0) {
   let slots = rollShop(state, rng);
-  buyShop(state, slots, comp, guide, "reroll", floor);
+  let bought = buyShop(state, slots, comp, guide, "reroll", floor);
+  let ready = boardReady(state, comp, guide);
   let guard = 0;
-  while (guard < 36) {
-    const field = fieldBoard(state, comp);
-    if (milestoneBoardOk(comp, field.units, field.items, state.level) && carryReady(state, comp, guide)) break;
+  while (guard < 36 && !ready) {
     if (state.gold - REROLL_GOLD < floor) break;
     guard += 1;
     state.gold -= REROLL_GOLD;
+    state.spent += REROLL_GOLD;
+    state.rerolls += 1;
     slots = rollShop(state, rng);
-    buyShop(state, slots, comp, guide, "reroll", floor);
+    bought = buyShop(state, slots, comp, guide, "reroll", floor);
+    if (!bought) continue;
+    ready = boardReady(state, comp, guide);
   }
 }
 
 /** Keep the published cost of one level, reroll with the gold above it, then buy that level. */
 function splitRound(state: SimState, rng: () => number, comp: Comp, guide: GuideFinish, leveledNaturally: boolean) {
-  const floor = leveledNaturally ? 0 : goldForOneLevel(state.level, state.xp, state.cheaper);
-  rerollRound(state, rng, comp, guide, floor);
-  if (!leveledNaturally) buyOneLevel(state);
+  const levelFloor = leveledNaturally ? 0 : goldForOneLevel(state.level, state.xp, state.cheaper);
+  const hold = protectedGold(state.level, guide.level, guide.minGold);
+  rerollRound(state, rng, comp, guide, Math.max(levelFloor, hold));
+  if (!leveledNaturally) buyOneLevel(state, protectedGold(state.level, guide.level, guide.minGold));
 }
 
 function applyShopAction(
@@ -1104,20 +1137,49 @@ function applyShopAction(
   comp: Comp,
   guide: GuideFinish,
 ) {
+  const hold = () => protectedGold(state.level, guide.level, guide.minGold);
   if (action === "level") {
-    if (!leveledNaturally) buyOneLevel(state);
-    buyShop(state, rollShop(state, rng), comp, guide, "level");
+    if (!leveledNaturally) buyOneLevel(state, hold());
+    buyShop(state, rollShop(state, rng), comp, guide, "level", hold());
   } else if (action === "split") splitRound(state, rng, comp, guide, leveledNaturally);
-  else if (action === "reroll") rerollRound(state, rng, comp, guide);
-  else buyShop(state, rollShop(state, rng), comp, guide, "save");
+  else if (action === "reroll") rerollRound(state, rng, comp, guide, hold());
+  else buyShop(state, rollShop(state, rng), comp, guide, "save", hold());
 }
 
-function remember(state: SimState, comp: Comp) {
-  state.kept = fieldBoard(state, comp).units.map((unit) => unit.championId);
+function refundCopies(state: SimState, id: string, nextCopies: number) {
+  const have = state.owned[id] ?? 0;
+  if (nextCopies >= have) return;
+  const cost = costOf(id);
+  state.gold += sellValue(cost, have) - sellValue(cost, nextCopies);
+  const key = poolKey(id);
+  state.pool[key] = (state.pool[key] ?? 0) + (have - nextCopies);
+  if (nextCopies <= 0) delete state.owned[id];
+  else state.owned[id] = nextCopies;
+}
+
+/** Sell a temp that is not on a full strong board, and copies above the star the comp keeps. */
+function sellSpare(state: SimState, comp: Comp, guide: GuideFinish) {
+  const field = fieldBoard(state, comp, guide);
+  const strong = field.units.length >= state.level && milestoneBoardOk(comp, field.units, field.items, state.level);
+  const fielded = new Set(field.units.map((unit) => unit.championId));
+  const tank = tankItemUnit(comp);
+  for (const id of Object.keys(state.owned)) {
+    const cap = keptCopies(id === comp.carryId, guide.carryCopies, comp.threeStar.includes(id));
+    const final = comp.units.includes(id) || id === comp.carryId || id === tank;
+    if (final || fielded.has(id) || !strong) {
+      refundCopies(state, id, cap);
+      continue;
+    }
+    refundCopies(state, id, 0);
+  }
+}
+
+function remember(state: SimState, comp: Comp, guide: GuideFinish) {
+  state.kept = fieldBoard(state, comp, guide).units.map((unit) => unit.championId);
 }
 
 const POLICY =
-  "라운드마다 리롤, 레벨, 50골드 이자 중 하나를 고른다. 한 라운드에서 나눌 수도 있다. 레벨 하나에 필요한 골드(4골드당 경험치 4)를 남기고 그 위로 리롤한 뒤, 남긴 골드로 레벨을 산다. 50골드 이자는 그대로 고를 수 있다. 레벨을 지날 때마다 조합 특성이 켜지고 피해와 수비가 모두 있는 보드면 통과다. 2성과 특성이 맞는 다른 구성도 통과한다. 2성은 비용의 2배, 3성은 3배이며 이 배수는 상점 확률이 아니다. 전투 승패는 반반이다. 조우 가중치, 상점, 이자, 경험치, 2·3·4단계 돌림판, 크립 전멸 보상을 공개된 표로 쓴다. 표에 적힌 재료 모루는 재료 8종에서 4개를 뽑아 핵심 아이템에 가장 도움이 되는 1개를 고르고, 완성 모루는 완성 아이템 4개 중 1개를 고른다. 구슬이 비용으로 적은 기물은 그 비용 상점 풀에서 균등하게 고른다. 구슬 표에 스패튤라 또는 뒤집개라고 적힌 줄은 그 아이템을 준다. 유물 모루가 적힌 줄은 유물 목록이 공개되어 있지 않아 유물을 만들지 않는다. 어느 쪽인지 적지 않은 아이콘, 복사기, 빛나는 상자는 넣지 않는다. 특정 증강, 협곡야수 상점, 기물이 쓰는 칸 수, 체력은 넣지 않는다. 재료는 받는 즉시 합치지 않는다. 캐리의 핵심 3개(핵심을 못 구하면 그 기물 표의 다음 완성 아이템)와 저장된 탱커 아이템을 모두 만들 수 있을 때 합친다. 마무리는 그 단계의 레벨, 핵심 기물, 골드, 별에 더해 아이템이 맞아야 한다. 캐리는 공개된 핵심 3개이고, 핵심을 못 구하면 그 기물 표의 다음 완성 아이템이다. 탱커는 가장 비싼 기물(리롤은 가장 비싼 3성)에 그 조합에 저장된 탱커 아이템을 둔다. 그 목록에 탱커 아이템이 없으면 새 목록을 만들지 않는다.";
+  "라운드마다 리롤, 레벨, 50골드 이자 중 하나를 고른다. 한 라운드에서 나눌 수도 있다. 레벨 하나에 필요한 골드(4골드당 경험치 4)를 남기고 그 위로 리롤한 뒤, 남긴 골드로 레벨을 산다. 50골드 이자는 그대로 고를 수 있다. 레벨을 지날 때마다 조합 특성이 켜지고 피해와 수비가 모두 있는 보드면 통과다. 2성과 특성이 맞는 다른 구성도 통과한다. 2성은 비용의 2배, 3성은 3배이며 이 배수는 상점 확률이 아니다. 전투 승패는 반반이다. 조우 가중치, 상점, 이자, 경험치, 2·3·4단계 돌림판, 크립 전멸 보상을 공개된 표로 쓴다. 표에 적힌 재료 모루는 재료 8종에서 4개를 뽑아 핵심 아이템에 가장 도움이 되는 1개를 고르고, 완성 모루는 완성 아이템 4개 중 1개를 고른다. 구슬이 비용으로 적은 기물은 그 비용 상점 풀에서 균등하게 고른다. 구슬 표에 스패튤라 또는 뒤집개라고 적힌 줄은 그 아이템을 준다. 유물 모루가 적힌 줄은 유물 목록이 공개되어 있지 않아 유물을 만들지 않는다. 어느 쪽인지 적지 않은 아이콘, 복사기, 빛나는 상자는 넣지 않는다. 특정 증강, 협곡야수 상점, 기물이 쓰는 칸 수, 체력은 넣지 않는다. 재료는 받는 즉시 합치지 않는다. 캐리의 핵심 3개(핵심을 못 구하면 그 기물 표의 다음 완성 아이템)와 저장된 탱커 아이템을 모두 만들 수 있을 때 합친다. 마무리는 그 단계의 레벨, 핵심 기물, 골드, 별에 더해 아이템이 맞아야 한다. 캐리는 공개된 핵심 3개이고, 핵심을 못 구하면 그 기물 표의 다음 완성 아이템이다. 탱커는 가장 비싼 기물(리롤은 가장 비싼 3성)에 그 조합에 저장된 탱커 아이템을 둔다. 그 목록에 탱커 아이템이 없으면 새 목록을 만들지 않는다. 가이드 레벨에 오른 뒤에는 그 단계의 최소 골드를 리롤과 구매로 깎지 않는다. 그 레벨의 보드는 저장된 탱커 기물을 두고, 리롤 중에도 그 기물이 없으면 산다. 같은 가치의 상점 기물은 더 싼 쪽을 먼저 산다. 50골드 이자 라운드에서는 다음 레벨에 필요한 골드를 핵심이 아닌 기물에 쓰지 않는다. 강한 보드가 찬 뒤에는 최종 덱에 없는 대기 기물을 판다. 돌림판에서 고르는 재료는 모루와 같이 캐리 핵심과 저장된 탱커 아이템에 더 가까운 쪽이다.";
 
 const SET19_POLICY =
   " 세트 19에서 해금 문장이 적힌 기물은 그 페이지에 상점 확률이 없어 풀에 넣지 않는다. 공개된 해금 문장은 빌드업의 단계다.";
@@ -1163,6 +1225,54 @@ export type BuildPath = {
 
 type Snap = { stage: string; level: number; units: FieldUnit[]; itemIds: string[] };
 
+export type TrialMetrics = {
+  /** Deadline gate. The same check the stored path uses for unitHits and itemHits. */
+  unitOk: boolean;
+  itemOk: boolean;
+  /** First round, counting from 2-1, where that gate held. Null when the deadline gate failed. */
+  unitRound: number | null;
+  itemRound: number | null;
+  unitStage: string | null;
+  itemStage: string | null;
+  unitSpent: number;
+  itemSpent: number;
+  unitRerolls: number;
+  itemRerolls: number;
+  /** Deadline facts. They do not add a finish the gate itself rejected. */
+  levelShort: boolean;
+  carryOff: boolean;
+  copiesShort: boolean;
+  goldShort: boolean;
+  gearShort: boolean;
+  /** Completed items already satisfy the stored lists, whether or not they are worn. */
+  itemsCrafted: boolean;
+  tankOwned: boolean;
+  tankFielded: boolean;
+};
+
+function blankMetrics(): TrialMetrics {
+  return {
+    unitOk: false,
+    itemOk: false,
+    unitRound: null,
+    itemRound: null,
+    unitStage: null,
+    itemStage: null,
+    unitSpent: 0,
+    itemSpent: 0,
+    unitRerolls: 0,
+    itemRerolls: 0,
+    levelShort: false,
+    carryOff: false,
+    copiesShort: false,
+    goldShort: false,
+    gearShort: false,
+    itemsCrafted: false,
+    tankOwned: false,
+    tankFielded: false,
+  };
+}
+
 type Play = {
   chain: boolean;
   levelOk: boolean[];
@@ -1174,7 +1284,10 @@ type Play = {
   snaps: Map<number, Snap>;
   deadline: Snap | null;
   granted: string[];
+  metrics: TrialMetrics;
 };
+
+type TrialOptions = { trace?: boolean; contest?: boolean };
 
 function unlocksFor(comp: Comp): UnlockDef[] {
   const defs = activeRoster?.unlocks ?? [];
@@ -1223,12 +1336,22 @@ function boardLevels(guide: GuideFinish): number[] {
   return levels;
 }
 
-function playTrial(comp: Comp, guide: GuideFinish, actions: readonly RoundAction[], rng: () => number, record: boolean): Play {
+function playTrial(
+  comp: Comp,
+  guide: GuideFinish,
+  actions: readonly RoundAction[],
+  rng: () => number,
+  record: boolean,
+  options?: TrialOptions,
+): Play {
   const state = freshState();
+  if (options?.contest) holdContest(state, comp);
+  const metrics = blankMetrics();
   const encounter = ENCOUNTERS[pickWeighted(rng, ENCOUNTERS.map((row) => row.weight))] ?? ENCOUNTERS[0];
   if (!encounter) throw new Error("encounter table is empty");
   openEncounter(state, encounter.id, rng);
   sellJunk(state, comp);
+  sellSpare(state, comp, guide);
   const actionAt = new Map(actions.map((row) => [row.stage, row.action]));
   const start = ROUNDS.findIndex((step) => step.id === "2-1");
   const end = ROUNDS.findIndex((step) => step.id === guide.stage);
@@ -1247,11 +1370,12 @@ function playTrial(comp: Comp, guide: GuideFinish, actions: readonly RoundAction
     levelUp(state);
     const leveledNaturally = state.level > levelAtStart;
     sellJunk(state, comp);
+    sellSpare(state, comp, guide);
     if (step.kind === "carousel" && step.stage >= 2 && step.stage <= 4) giveCarousel(state, comp, rng);
     else if (step.kind !== "carousel") {
       const action = actionAt.get(step.id) ?? "save";
       applyShopAction(state, leveledNaturally, action, rng, comp, guide);
-      remember(state, comp);
+      remember(state, comp, guide);
     }
     if (step.kind === "combat" || step.kind === "augment") {
       const win = rng() < 0.5;
@@ -1269,8 +1393,49 @@ function playTrial(comp: Comp, guide: GuideFinish, actions: readonly RoundAction
     state.gold += interestGold(state.gold);
     if (index >= start && index <= end) {
       applyUnlocks(state, comp, combatGold, granted);
-      const field = fieldBoard(state, comp);
+      const field = fieldBoard(state, comp, guide);
       const ok = milestoneBoardOk(comp, field.units, field.items, state.level);
+      if (options?.trace) {
+        const roundNo = index - start + 1;
+        const carry = state.owned[comp.carryId] ?? 0;
+        const onBoard = field.units.some((unit) => unit.championId === comp.carryId);
+        const gear = finishGear(comp, field.units, state.completed);
+        const unitNow = state.level >= guide.level && onBoard && state.gold >= guide.minGold && carry >= guide.carryCopies;
+        const itemNow = unitNow && gear.ok;
+        if (unitNow && metrics.unitRound == null) {
+          metrics.unitRound = roundNo;
+          metrics.unitStage = step.id;
+          metrics.unitSpent = state.spent;
+          metrics.unitRerolls = state.rerolls;
+        }
+        if (itemNow && metrics.itemRound == null) {
+          metrics.itemRound = roundNo;
+          metrics.itemStage = step.id;
+          metrics.itemSpent = state.spent;
+          metrics.itemRerolls = state.rerolls;
+        }
+        if (index === end) {
+          const tank = tankItemUnit(comp);
+          metrics.unitOk = unitNow;
+          metrics.itemOk = itemNow;
+          if (!unitNow) {
+            metrics.unitRound = null;
+            metrics.unitStage = null;
+          }
+          if (!itemNow) {
+            metrics.itemRound = null;
+            metrics.itemStage = null;
+          }
+          metrics.levelShort = state.level < guide.level;
+          metrics.carryOff = !onBoard;
+          metrics.copiesShort = carry < guide.carryCopies;
+          metrics.goldShort = state.gold < guide.minGold;
+          metrics.gearShort = !gear.ok;
+          metrics.itemsCrafted = storedItemsReady(comp, state.completed);
+          metrics.tankOwned = tank != null && (state.owned[tank] ?? 0) > 0;
+          metrics.tankFielded = tank != null && field.units.some((unit) => unit.championId === tank);
+        }
+      }
       if (state.level >= 4 && state.level < guide.level) {
         seen.add(state.level);
         lastOk.set(state.level, ok);
@@ -1285,7 +1450,17 @@ function playTrial(comp: Comp, guide: GuideFinish, actions: readonly RoundAction
         const finalOk = state.level >= guide.level && state.gold >= guide.minGold && carry >= guide.carryCopies && onBoard && ok && gear.ok;
         if (record) deadline = { stage: step.id, level: state.level, units: field.units, itemIds: gear.ok ? gear.itemIds : field.items };
         const levelOk = levels.map((level) => seen.has(level) && lastOk.get(level) === true);
-        return { chain: levelOk.every(Boolean) && finalOk, levelOk, finalOk, unitOk, itemOk, snaps, deadline, granted: [...granted] };
+        return {
+          chain: levelOk.every(Boolean) && finalOk,
+          levelOk,
+          finalOk,
+          unitOk,
+          itemOk,
+          snaps,
+          deadline,
+          granted: [...granted],
+          metrics,
+        };
       }
     }
   }
@@ -1439,6 +1614,57 @@ export function countChain(comp: Comp, actions: readonly RoundAction[], trials: 
   return hits;
 }
 
+/** Streams used to measure the shop. Tuning never reads eval or holdout. */
+export const MEASURE_STREAMS = ["eval", "tune", "holdout"] as const;
+
+export type MeasureStream = (typeof MEASURE_STREAMS)[number];
+
+/**
+ * One reproducible trial seed.
+ * The stored-path replay seed (`hashSeed(compId) + trial * 997`) is a different stream and is not used here.
+ */
+export function measureSeed(stream: MeasureStream, compId: string, index: number): number {
+  if (!MEASURE_STREAMS.includes(stream)) throw new Error(`bad measure stream ${stream}`);
+  if (!Number.isInteger(index) || index < 0) throw new Error(`bad measure index ${index}`);
+  return (hashSeed(`${stream}\0${compId}`) + index * 997) >>> 0;
+}
+
+export type MeasureOptions = { contest?: boolean };
+
+/** How often switching stored decks finishes one of them. Uses the measure stream, not the stored replay seed. */
+export function measureMatched(indexes: readonly number[], stream: MeasureStream): number {
+  const decks = storedDecks();
+  let hits = 0;
+  for (const index of indexes) {
+    if (playMatched(decks, mulberry32(measureSeed(stream, "matched", index))).hit) hits += 1;
+  }
+  return hits;
+}
+
+/** Replay one stored action list. `contest` removes a fixed number of enemy copies. The default leaves the pool full. */
+export function measureTrials(
+  comp: Comp,
+  actions: readonly RoundAction[],
+  indexes: readonly number[],
+  stream: MeasureStream,
+  options?: MeasureOptions,
+): TrialMetrics[] {
+  const guide = guideFor(comp.id);
+  if (!actionsCover(comp.id, actions)) throw new Error(`${comp.id} actions do not cover ${guide.stage}`);
+  const contest = options?.contest === true;
+  const rows: TrialMetrics[] = [];
+  for (const index of indexes) {
+    const played = playTrial(comp, guide, actions, mulberry32(measureSeed(stream, comp.id, index)), false, { trace: true, contest });
+    if (played.unitOk !== played.metrics.unitOk || played.itemOk !== played.metrics.itemOk) {
+      throw new Error(`${comp.id} trace disagreed with the deadline gate`);
+    }
+    if (played.unitOk && played.metrics.unitRound == null) throw new Error(`${comp.id} unit finish had no round`);
+    if (played.itemOk && played.metrics.itemRound == null) throw new Error(`${comp.id} item finish had no round`);
+    rows.push(played.metrics);
+  }
+  return rows;
+}
+
 const ROUND_INDEX = new Map(ROUNDS.map((step, index) => [step.id, index]));
 
 function stageStillOpen(stage: string, deadline: string): boolean {
@@ -1565,7 +1791,10 @@ function playMatched(decks: readonly Comp[], rng: () => number): MatchedPlay {
   if (!encounter) throw new Error("encounter table is empty");
   openEncounter(state, encounter.id, rng);
   const opening = bestDeck(decks, state.components, state.completed);
-  if (opening) sellJunk(state, opening);
+  if (opening) {
+    sellJunk(state, opening);
+    sellSpare(state, opening, guideFor(opening.id));
+  }
   const start = ROUNDS.findIndex((step) => step.id === "2-1");
   const endStage = latestGuideStage(decks);
   const end = ROUNDS.findIndex((step) => step.id === endStage);
@@ -1586,7 +1815,10 @@ function playMatched(decks: readonly Comp[], rng: () => number): MatchedPlay {
     const leveledNaturally = state.level > levelAtStart;
     const open = openAt(decks, step.id);
     const target = bestDeck(open, state.components, state.completed);
-    if (target) sellJunk(state, target);
+    if (target) {
+      sellJunk(state, target);
+      sellSpare(state, target, guideFor(target.id));
+    }
     if (step.kind === "carousel" && step.stage >= 2 && step.stage <= 4) giveCarousel(state, target ?? anchor, rng, open);
     else if (step.kind !== "carousel") {
       const action = target ? (storedActions(target.id).find((row) => row.stage === step.id)?.action ?? "save") : "save";
@@ -1594,7 +1826,7 @@ function playMatched(decks: readonly Comp[], rng: () => number): MatchedPlay {
       if (target) {
         const guide = guideFor(target.id);
         applyShopAction(state, leveledNaturally, action, rng, target, guide);
-        remember(state, target);
+        remember(state, target, guide);
       }
     }
     if (step.kind === "combat" || step.kind === "augment") {
@@ -1617,7 +1849,7 @@ function playMatched(decks: readonly Comp[], rng: () => number): MatchedPlay {
       if (chosen) {
         applyUnlocks(state, chosen, combatGold, granted);
         const guide = guideFor(chosen.id);
-        const field = fieldBoard(state, chosen);
+        const field = fieldBoard(state, chosen, guide);
         const ok = milestoneBoardOk(chosen, field.units, field.items, state.level);
         if (state.level >= 4 && state.level < guide.level) {
           seen.add(state.level);
