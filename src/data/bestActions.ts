@@ -49,11 +49,11 @@ export const BEST_ACTIONS: Readonly<Record<string, readonly RoundAction[]>> = {
     },
     {
       "stage": "3-7",
-      "action": "save"
+      "action": "level"
     },
     {
       "stage": "4-1",
-      "action": "level"
+      "action": "save"
     },
     {
       "stage": "4-2",
@@ -121,7 +121,7 @@ export const BEST_ACTIONS: Readonly<Record<string, readonly RoundAction[]>> = {
   "da-18-alune": [
     {
       "stage": "2-1",
-      "action": "save"
+      "action": "reroll"
     },
     {
       "stage": "2-2",
@@ -133,7 +133,7 @@ export const BEST_ACTIONS: Readonly<Record<string, readonly RoundAction[]>> = {
     },
     {
       "stage": "2-5",
-      "action": "level"
+      "action": "reroll"
     },
     {
       "stage": "2-6",
@@ -181,11 +181,11 @@ export const BEST_ACTIONS: Readonly<Record<string, readonly RoundAction[]>> = {
     },
     {
       "stage": "4-5",
-      "action": "reroll"
+      "action": "level"
     },
     {
       "stage": "4-6",
-      "action": "reroll"
+      "action": "save"
     },
     {
       "stage": "4-7",
@@ -193,7 +193,7 @@ export const BEST_ACTIONS: Readonly<Record<string, readonly RoundAction[]>> = {
     },
     {
       "stage": "5-1",
-      "action": "level"
+      "action": "reroll"
     }
   ]
 };
