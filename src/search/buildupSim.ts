@@ -15,6 +15,7 @@ import {
   SELL_GOLD,
   SHOP_ODDS_18,
   SHOP_SLOTS_18,
+  STAGE5_CLEAR,
   START_LEVEL,
   WIN_GOLD,
   XP_BUY_AMOUNT,
@@ -105,6 +106,7 @@ let champById = new Map<string, SimChampion>(CHAMPIONS.map((unit) => [unit.id, u
 let traitById = new Map<string, SimTrait>(TRAITS.map((trait) => [trait.id, trait]));
 let itemById = new Map<string, SimItem>(ITEMS.map((item) => [item.id, item]));
 let COMPONENTS = ITEMS.filter((item) => item.kind === "component" && !item.id.includes("Spatula") && !item.id.includes("FryingPan")).map((item) => item.id).sort();
+let COMPLETED: string[] = [];
 let compTraits = new Map<string, Set<string>>();
 let poolIdsByCost: Record<number, string[]> = { 1: [], 2: [], 3: [], 4: [], 5: [] };
 let initialPool: Record<string, number> = {};
@@ -143,6 +145,21 @@ function unitSides(id: string): { damage: boolean; tank: boolean } {
   return { damage, tank };
 }
 
+function componentIdsOf(items: readonly SimItem[]): string[] {
+  return items
+    .filter((item) => item.kind === "component" && !item.id.includes("Spatula") && !item.id.includes("FryingPan"))
+    .map((item) => item.id)
+    .sort();
+}
+
+function completedIdsOf(items: readonly SimItem[], components: readonly string[]): string[] {
+  const pool = new Set(components);
+  return items
+    .filter((item) => item.kind === "completed" && item.recipe?.every((part) => pool.has(part)))
+    .map((item) => item.id)
+    .sort();
+}
+
 function fillPool(units: readonly SimChampion[]) {
   poolIdsByCost = { 1: [], 2: [], 3: [], 4: [], 5: [] };
   initialPool = {};
@@ -166,10 +183,8 @@ function applyRoster(roster: SimRoster | null) {
   champById = new Map(champions.map((unit) => [unit.id, unit]));
   traitById = new Map(traits.map((trait) => [trait.id, trait]));
   itemById = new Map(items.map((item) => [item.id, item]));
-  COMPONENTS = items
-    .filter((item) => item.kind === "component" && !item.id.includes("Spatula") && !item.id.includes("FryingPan"))
-    .map((item) => item.id)
-    .sort();
+  COMPONENTS = componentIdsOf(items);
+  COMPLETED = completedIdsOf(items, COMPONENTS);
   fillPool(roster?.poolChampions ?? CHAMPIONS);
   if (roster) {
     bindField({ champions, traits, traitSide: roster.traitSide, itemSide: roster.itemSide });
@@ -449,12 +464,119 @@ function drawComponent(state: SimState, rng: () => number): string | null {
   return id;
 }
 
-function openOrb(state: SimState, stage: number, color: CreepOrb, rng: () => number) {
+function drawOffers(rng: () => number, source: readonly string[], count: number): string[] {
+  const bag = source.slice();
+  const offers: string[] = [];
+  for (let n = 0; n < count && bag.length > 0; n += 1) {
+    const index = Math.floor(rng() * bag.length);
+    const id = bag.splice(index, 1)[0];
+    if (id) offers.push(id);
+  }
+  return offers;
+}
+
+function consumeRecipe(bag: string[], recipe: readonly [string, string]): number {
+  let got = 0;
+  for (const part of recipe) {
+    const index = bag.indexOf(part);
+    if (index < 0) continue;
+    bag.splice(index, 1);
+    got += 1;
+  }
+  return got;
+}
+
+/** Carry items, then tank items, then leftover parts of the ones still missing. */
+function itemOutcome(components: readonly string[], completed: readonly string[], comp: Comp): [number, number, number, number] {
+  const bag = components.slice();
+  const done = completed.slice();
+  let moved = true;
+  while (moved) {
+    moved = false;
+    for (const id of compItemIds(comp)) {
+      if (done.includes(id)) continue;
+      const recipe = itemById.get(id)?.recipe;
+      if (!recipe || consumeRecipe(bag.slice(), recipe) < 2) continue;
+      consumeRecipe(bag, recipe);
+      done.push(id);
+      moved = true;
+      break;
+    }
+  }
+  const carry = comp.carryItems.filter((id) => done.includes(id)).length;
+  const tank = comp.tankItems.filter((id) => done.includes(id)).length;
+  let carryParts = 0;
+  let tankParts = 0;
+  for (const id of comp.carryItems) {
+    if (done.includes(id)) continue;
+    const recipe = itemById.get(id)?.recipe;
+    if (recipe) carryParts += consumeRecipe(bag, recipe);
+  }
+  for (const id of comp.tankItems) {
+    if (done.includes(id)) continue;
+    const recipe = itemById.get(id)?.recipe;
+    if (recipe) tankParts += consumeRecipe(bag, recipe);
+  }
+  return [carry, tank, carryParts, tankParts];
+}
+
+function betterOutcome(left: readonly number[], right: readonly number[]): boolean {
+  for (let index = 0; index < left.length; index += 1) {
+    if (left[index] !== right[index]) return (left[index] ?? 0) > (right[index] ?? 0);
+  }
+  return false;
+}
+
+/** First offer wins a tie. The draw order is the offer order. */
+export function helpfulAnvilPick(
+  kind: "component" | "completed",
+  offers: readonly string[],
+  components: readonly string[],
+  completed: readonly string[],
+  comp: Comp,
+): string | null {
+  let best: string | null = null;
+  let bestKey: readonly number[] | null = null;
+  for (const id of offers) {
+    const key = kind === "component" ? itemOutcome([...components, id], completed, comp) : itemOutcome(components, [...completed, id], comp);
+    if (!bestKey || betterOutcome(key, bestKey)) {
+      best = id;
+      bestKey = key;
+    }
+  }
+  return best;
+}
+
+export const ANVIL_OFFERS = 4;
+
+function takeComponentAnvil(state: SimState, comp: Comp, rng: () => number) {
+  const offers = drawOffers(rng, COMPONENTS, ANVIL_OFFERS);
+  const pick = helpfulAnvilPick("component", offers, state.components, state.completed, comp);
+  if (pick) state.components.push(pick);
+}
+
+function takeCompletedAnvil(state: SimState, comp: Comp, rng: () => number) {
+  const offers = drawOffers(rng, COMPLETED, ANVIL_OFFERS);
+  const pick = helpfulAnvilPick("completed", offers, state.components, state.completed, comp);
+  if (pick) state.completed.push(pick);
+}
+
+function gainUniformCost(state: SimState, rng: () => number, cost: number) {
+  const ids = (poolIdsByCost[cost] ?? []).filter((id) => (state.pool[id] ?? 0) > 0);
+  if (!ids.length) return;
+  const id = ids[Math.floor(rng() * ids.length)];
+  if (id) gainUnit(state, id);
+}
+
+function openOrb(state: SimState, comp: Comp, stage: number, color: CreepOrb, rng: () => number) {
   const table = orbTable(stage, color);
   const row = table[pickWeighted(rng, table.map((entry) => entry.weight))];
   if (!row) return;
   state.gold += row.gold;
   if (row.gloves && itemById.has(GLOVES)) state.completed.push(GLOVES);
+  for (const cost of row.champions) gainUniformCost(state, rng, cost);
+  for (let copy = 0; copy < row.componentAnvils; copy += 1) takeComponentAnvil(state, comp, rng);
+  for (let copy = 0; copy < row.completedAnvils; copy += 1) takeCompletedAnvil(state, comp, rng);
 }
 
 /** Full clear of one creep stage. Stage 1 is granted once, on 1-4. */
@@ -463,8 +585,8 @@ function giveCreep(state: SimState, comp: Comp, stage: number, rng: () => number
     for (const id of COMPONENTS) state.componentPool[id] = (state.componentPool[id] ?? 0) + 1;
   }
   if (stage >= 5) {
-    openOrb(state, stage, "silver", rng);
-    openOrb(state, stage, "blue", rng);
+    for (const color of STAGE5_CLEAR.orbs) openOrb(state, comp, stage, color, rng);
+    for (let copy = 0; copy < STAGE5_CLEAR.completedAnvils; copy += 1) takeCompletedAnvil(state, comp, rng);
     craft(state, comp);
     return;
   }
@@ -473,7 +595,8 @@ function giveCreep(state: SimState, comp: Comp, stage: number, rng: () => number
   const row = table[pickWeighted(rng, table.map((entry) => entry.weight))];
   if (!row) return;
   for (let copy = 0; copy < row.components; copy += 1) drawComponent(state, rng);
-  for (const color of row.orbs) openOrb(state, stage, color, rng);
+  for (let copy = 0; copy < row.componentAnvils; copy += 1) takeComponentAnvil(state, comp, rng);
+  for (const color of row.orbs) openOrb(state, comp, stage, color, rng);
   craft(state, comp);
 }
 
@@ -697,7 +820,7 @@ function remember(state: SimState, comp: Comp) {
 }
 
 const POLICY =
-  "라운드마다 리롤, 레벨, 50골드 이자 중 하나만 고른다. 레벨을 지날 때마다 조합 특성이 켜지고 피해와 수비가 모두 있는 보드면 통과다. 2성과 특성이 맞는 다른 구성도 통과한다. 2성은 비용의 2배, 3성은 3배이며 이 배수는 상점 확률이 아니다. 전투 승패는 반반이다. 조우 가중치, 상점, 이자, 경험치, 2·3·4단계 돌림판, 크립 전멸 보상을 공개된 표로 쓴다. 크립 구슬의 기물, 모루, 뒤집개, 스패튤라는 넣지 않는다. 특정 증강, 협곡야수 상점, 기물이 쓰는 칸 수, 체력은 넣지 않는다.";
+  "라운드마다 리롤, 레벨, 50골드 이자 중 하나만 고른다. 레벨을 지날 때마다 조합 특성이 켜지고 피해와 수비가 모두 있는 보드면 통과다. 2성과 특성이 맞는 다른 구성도 통과한다. 2성은 비용의 2배, 3성은 3배이며 이 배수는 상점 확률이 아니다. 전투 승패는 반반이다. 조우 가중치, 상점, 이자, 경험치, 2·3·4단계 돌림판, 크립 전멸 보상을 공개된 표로 쓴다. 표에 적힌 재료 모루는 재료 8종에서 4개를 뽑아 핵심 아이템에 가장 도움이 되는 1개를 고르고, 완성 모루는 완성 아이템 4개 중 1개를 고른다. 구슬이 비용으로 적은 기물은 그 비용 상점 풀에서 균등하게 고른다. 유물 모루, 뒤집개, 스패튤라는 넣지 않는다. 특정 증강, 협곡야수 상점, 기물이 쓰는 칸 수, 체력은 넣지 않는다.";
 
 const SET19_POLICY =
   " 세트 19에서 해금 문장이 적힌 기물은 그 페이지에 상점 확률이 없어 풀에 넣지 않는다. 공개된 해금 문장은 빌드업의 단계다.";
@@ -1064,5 +1187,5 @@ export function publishedTablesHold(): boolean {
     return rows.reduce((sum, row) => sum + row.weight, 0) === packageSums[index];
   });
   const orbsHold = Object.values(ORB_GRANTS).every((rows) => rows.reduce((sum, row) => sum + row.weight, 0) === 100);
-  return shopSums && patternSum === 999 && encounterSum === 103 && carouselSum === 100 && packagesHold && orbsHold && xpToEight === 130 && COMPONENTS.length === 8;
+  return shopSums && patternSum === 999 && encounterSum === 103 && carouselSum === 100 && packagesHold && orbsHold && xpToEight === 130 && COMPONENTS.length === 8 && COMPLETED.length === 36;
 }

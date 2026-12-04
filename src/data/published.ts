@@ -41,7 +41,7 @@ export const ODDS_SOURCES = [
     id: "loot",
     name: "Little Buddy Bot loot",
     url: "https://www.littlebuddybot.com/en/loot-distribution/",
-    note: "Patch 18.7, read 2026-12-03 KST. A full clear rolls that stage's package. Random components come from the eight-piece pool. Orb gold is the printed count on the loot-orb page. A component anvil, a finished-item anvil, a champion, a spatula, or a pan is not given an item name.",
+    note: "Patch 18.7, read 2026-12-03 KST. A full clear rolls that stage's package. Random components come from the eight-piece pool. Orb gold is the printed count on the loot-orb page. A component anvil on that page offers 4 of those components and keeps 1. A finished-item anvil offers 4 completed items and keeps 1. A unit icon is a random champion of that cost. A spatula, a pan, or an artifact anvil is not given an item name.",
   },
   {
     id: "portals",
@@ -226,7 +226,8 @@ export const CAROUSEL_STAGE_2_TO_4 = [
  * Component pool: https://www.tftclimb.com/en/tools/tft-item-drop-odds (page labeled Set 19 on that read; the eight-piece pool rule).
  * Stage 5+ clear: https://www.tftclimb.com/en/cheatsheet/tft-loot-distribution (gray orb, blue orb, and a finished-item anvil on a win).
  * Weights are the printed percents times 100. Stage 3 sums to 100.25 and stage 4 to 101.03, so those weights are not rescaled.
- * Stage 4's printed component count includes one component anvil. That anvil has no item name, so the count here is the random components only.
+ * Stage 4's printed component count includes one component anvil. The count here is the random components only, and each stage 4 row also grants that anvil.
+ * Orb rows keep the printed weight. A unit icon is that many champions of that cost. An anvil icon is that anvil. Rows that do not show one do not grant one.
  */
 export const LOOT_READ = { readOn: "2026-12-03", zone: "KST" } as const;
 
@@ -243,12 +244,39 @@ export type CreepPackage = {
   weight: number;
   components: number;
   orbs: readonly CreepOrb[];
+  /** Component anvils the stage row names. Stage 4 names one on every row. */
+  componentAnvils: number;
 };
 
-export type OrbGrant = { weight: number; gold: number; gloves: boolean };
+export type OrbGrant = {
+  weight: number;
+  gold: number;
+  gloves: boolean;
+  /** One champion per entry, of that cost. Empty when the row has no unit icon. */
+  champions: readonly number[];
+  componentAnvils: number;
+  completedAnvils: number;
+};
 
-const pack = (weight: number, components: number, orbs: readonly CreepOrb[]): CreepPackage => ({ weight, components, orbs });
-const orb = (weight: number, gold: number, gloves = false): OrbGrant => ({ weight, gold, gloves });
+const pack = (weight: number, components: number, orbs: readonly CreepOrb[], componentAnvils = 0): CreepPackage => ({
+  weight,
+  components,
+  orbs,
+  componentAnvils,
+});
+
+const orb = (
+  weight: number,
+  gold: number,
+  extra?: { gloves?: boolean; champions?: readonly number[]; componentAnvils?: number; completedAnvils?: number },
+): OrbGrant => ({
+  weight,
+  gold,
+  gloves: extra?.gloves ?? false,
+  champions: extra?.champions ?? [],
+  componentAnvils: extra?.componentAnvils ?? 0,
+  completedAnvils: extra?.completedAnvils ?? 0,
+});
 
 /** One package for the stage. Stage 1 is the 1-2 through 1-4 clear, not one package per minion round. */
 export const CREEP_PACKAGES: Readonly<Record<number, readonly CreepPackage[]>> = {
@@ -291,29 +319,66 @@ export const CREEP_PACKAGES: Readonly<Record<number, readonly CreepPackage[]>> =
     pack(25, 4, ["silver", "gold"]),
   ],
   4: [
-    pack(1800, 2, ["silver", "silver"]),
-    pack(1800, 2, ["silver", "blue"]),
-    pack(1800, 2, ["silver", "silver", "blue"]),
-    pack(1500, 3, ["silver"]),
-    pack(1300, 2, ["silver", "silver", "silver"]),
-    pack(500, 4, ["silver"]),
-    pack(400, 3, ["silver", "blue"]),
-    pack(400, 2, ["silver", "gold"]),
-    pack(300, 1, ["blue", "blue"]),
-    pack(200, 1, ["silver", "silver", "prism"]),
-    pack(100, 2, ["blue", "blue", "gold"]),
-    pack(3, 1, ["gold", "prism"]),
+    pack(1800, 2, ["silver", "silver"], 1),
+    pack(1800, 2, ["silver", "blue"], 1),
+    pack(1800, 2, ["silver", "silver", "blue"], 1),
+    pack(1500, 3, ["silver"], 1),
+    pack(1300, 2, ["silver", "silver", "silver"], 1),
+    pack(500, 4, ["silver"], 1),
+    pack(400, 3, ["silver", "blue"], 1),
+    pack(400, 2, ["silver", "gold"], 1),
+    pack(300, 1, ["blue", "blue"], 1),
+    pack(200, 1, ["silver", "silver", "prism"], 1),
+    pack(100, 2, ["blue", "blue", "gold"], 1),
+    pack(3, 1, ["gold", "prism"], 1),
   ],
 };
 
+/** Stage 5+ full clear. The cheatsheet names a gray orb, a blue orb, and one finished-item anvil on a win. */
+export const STAGE5_CLEAR = { orbs: ["silver", "blue"] as const, completedAnvils: 1 };
+
 export const ORB_GRANTS: Readonly<Record<string, readonly OrbGrant[]>> = {
-  "silver-1": [orb(48, 0), orb(47, 0), orb(3, 2), orb(1, 2), orb(1, 0)],
-  "silver-3": [orb(49, 0), orb(46, 1), orb(3, 3), orb(1, 3), orb(1, 0)],
-  "blue-1": [orb(33, 0), orb(31, 3), orb(31, 0), orb(2, 0), orb(2, 6), orb(1, 0)],
-  "blue-4": [orb(49, 4), orb(47, 2), orb(3, 8), orb(1, 3)],
-  "gold-2": [orb(20, 15), orb(18, 0), orb(15, 4), orb(15, 6), orb(13, 2), orb(10, 1, true), orb(3, 6), orb(3, 2), orb(3, 5)],
-  "gold-4": [orb(21, 13), orb(21, 2), orb(16, 10), orb(16, 2), orb(11, 3, true), orb(5, 8), orb(5, 7), orb(5, 1)],
-  prism: [orb(15, 0), orb(15, 0), orb(15, 24), orb(15, 10), orb(15, 18), orb(15, 18), orb(10, 25)],
+  "silver-1": [orb(48, 0, { champions: [1, 1] }), orb(47, 0, { champions: [2] }), orb(3, 2), orb(1, 2), orb(1, 0)],
+  "silver-3": [orb(49, 0, { champions: [3] }), orb(46, 1, { champions: [2] }), orb(3, 3), orb(1, 3), orb(1, 0)],
+  "blue-1": [
+    orb(33, 0, { champions: [3, 3] }),
+    orb(31, 3, { champions: [3] }),
+    orb(31, 0, { champions: [2, 2, 2] }),
+    orb(2, 0, { champions: [2, 2] }),
+    orb(2, 6),
+    orb(1, 0, { champions: [3] }),
+  ],
+  "blue-4": [orb(49, 4, { champions: [4] }), orb(47, 2, { champions: [3, 3] }), orb(3, 8), orb(1, 3)],
+  "gold-2": [
+    orb(20, 15),
+    orb(18, 0, { completedAnvils: 1 }),
+    orb(15, 4),
+    orb(15, 6, { champions: [4, 4] }),
+    orb(13, 2, { champions: [3] }),
+    orb(10, 1, { gloves: true }),
+    orb(3, 6),
+    orb(3, 2),
+    orb(3, 5, { champions: [3] }),
+  ],
+  "gold-4": [
+    orb(21, 13, { champions: [5] }),
+    orb(21, 2, { componentAnvils: 2 }),
+    orb(16, 10, { champions: [4, 4] }),
+    orb(16, 2, { completedAnvils: 1 }),
+    orb(11, 3, { gloves: true }),
+    orb(5, 8),
+    orb(5, 7, { champions: [5, 5] }),
+    orb(5, 1, { componentAnvils: 1 }),
+  ],
+  prism: [
+    orb(15, 0),
+    orb(15, 0, { componentAnvils: 1 }),
+    orb(15, 24),
+    orb(15, 10),
+    orb(15, 18, { componentAnvils: 1, completedAnvils: 1 }),
+    orb(15, 18, { componentAnvils: 1, completedAnvils: 1 }),
+    orb(10, 25),
+  ],
 };
 
 export function orbTable(stage: number, color: CreepOrb): readonly OrbGrant[] {
@@ -325,9 +390,9 @@ export function orbTable(stage: number, color: CreepOrb): readonly OrbGrant[] {
 
 export const OMITTED = [
   { id: "spells", name: "주문(Wisp)의 종류별 확률, 가격, 효과" },
-  { id: "creep-orb-rest", name: "크립 구슬의 기물, 모루, 유물, 뒤집개, 스패튤라. 그 줄에 골드가 없으면 비운다" },
+  { id: "creep-orb-rest", name: "크립 구슬의 유물 모루, 뒤집개, 스패튤라, 복사기, 빛나는 상자" },
   { id: "augment-rate", name: "등급 안에서 특정 증강이 나오는 확률" },
-  { id: "anvil", name: "완성 아이템 모루와 재료 모루의 내용" },
+  { id: "anvil", name: "조우의 완성 아이템 모루와 재료 모루. 전리품 표에 없는 모루는 넣지 않는다" },
   { id: "gold-sub", name: "골드 구독이 주는 골드의 양" },
   { id: "reroll-sub", name: "리롤 구독이 주는 리롤 수" },
   { id: "upgraded", name: "업그레이드 시작의 2성 기물 비용" },

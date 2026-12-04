@@ -570,17 +570,39 @@ for (const guide of seasons()) {
 selectGuide(saved);
 assert(currentGuide().id === "18", "set 18 stays the default after the season check");
 
-const { OMITTED, GUIDE_FINISHES, GUIDE_READ, LOOT_READ, CREEP_PACKAGES } = await import("../data/published.ts");
+const { OMITTED, GUIDE_FINISHES, GUIDE_READ, LOOT_READ, CREEP_PACKAGES, ENCOUNTERS, ORB_GRANTS, STAGE5_CLEAR } = await import("../data/published.ts");
 const { STORED_PATHS } = await import("../data/storedPaths.ts");
 const { fieldScore, milestoneBoardOk } = await import("./fieldStrength.ts");
-const { actionsCover, pathSignature, poolCountsMatch, publishedTablesHold, simulateBuildups, topSampledComps, withRoster } = await import("./buildupSim.ts");
+const { ANVIL_OFFERS, actionsCover, helpfulAnvilPick, pathSignature, poolCountsMatch, publishedTablesHold, simulateBuildups, topSampledComps, withRoster } = await import("./buildupSim.ts");
 assert(publishedTablesHold(), "published odds tables");
 assert(poolCountsMatch(), "pool counts");
 assert(GUIDE_READ.readOn === "2026-12-02" && GUIDE_READ.zone === "KST", "guide read date");
 assert(OMITTED.some((row) => row.id === "spells"), "spells left out");
 assert(LOOT_READ.readOn === "2026-12-03" && LOOT_READ.zone === "KST", "loot read date");
 assert(OMITTED.some((row) => row.id === "creep-orb-rest"), "unnamed creep orb drops left out");
-assert((CREEP_PACKAGES[4] ?? []).every((row) => row.components >= 1), "stage 4 keeps a random component after the anvil");
+assert(ANVIL_OFFERS === 4, "an anvil offers 4");
+assert([1, 2, 3].every((stage) => (CREEP_PACKAGES[stage] ?? []).every((row) => row.componentAnvils === 0)), "stages 1-3 name no component anvil");
+assert((CREEP_PACKAGES[4] ?? []).every((row) => row.components >= 1 && row.componentAnvils === 1), "stage 4 names one component anvil and keeps a random component");
+assert(STAGE5_CLEAR.orbs.join() === "silver,blue" && STAGE5_CLEAR.completedAnvils === 1, "stage 5 names one finished-item anvil");
+assert(ENCOUNTERS.find((row) => row.id === "completed-anvil")?.kind === "none", "an encounter anvil is not a loot drop");
+assert(ENCOUNTERS.find((row) => row.id === "component-anvils")?.kind === "none", "encounter component anvils are not a loot drop");
+const orbShape = (key: string) =>
+  (ORB_GRANTS[key] ?? [])
+    .map((row) => `${row.weight}:${row.gold}:${row.gloves ? 1 : 0}:${row.champions.join(".")}:${row.componentAnvils}:${row.completedAnvils}`)
+    .join(",");
+assert(orbShape("silver-1") === "48:0:0:1.1:0:0,47:0:0:2:0:0,3:2:0::0:0,1:2:0::0:0,1:0:0::0:0", "stage 1 gray orb rows");
+assert(orbShape("silver-3") === "49:0:0:3:0:0,46:1:0:2:0:0,3:3:0::0:0,1:3:0::0:0,1:0:0::0:0", "stage 3 gray orb rows");
+assert(orbShape("blue-1") === "33:0:0:3.3:0:0,31:3:0:3:0:0,31:0:0:2.2.2:0:0,2:0:0:2.2:0:0,2:6:0::0:0,1:0:0:3:0:0", "early blue orb rows");
+assert(orbShape("blue-4") === "49:4:0:4:0:0,47:2:0:3.3:0:0,3:8:0::0:0,1:3:0::0:0", "stage 4 blue orb rows");
+assert(
+  orbShape("gold-2") === "20:15:0::0:0,18:0:0::0:1,15:4:0::0:0,15:6:0:4.4:0:0,13:2:0:3:0:0,10:1:1::0:0,3:6:0::0:0,3:2:0::0:0,3:5:0:3:0:0",
+  "early gold orb rows",
+);
+assert(
+  orbShape("gold-4") === "21:13:0:5:0:0,21:2:0::2:0,16:10:0:4.4:0:0,16:2:0::0:1,11:3:1::0:0,5:8:0::0:0,5:7:0:5.5:0:0,5:1:0::1:0",
+  "stage 4 gold orb rows",
+);
+assert(orbShape("prism") === "15:0:0::0:0,15:0:0::1:0,15:24:0::0:0,15:10:0::0:0,15:18:0::1:1,15:18:0::1:1,10:25:0::0:0", "prismatic orb rows");
 assert(OMITTED.some((row) => row.id === "augment-rate"), "augment offer rates left out");
 assert(OMITTED.some((row) => row.id === "riftbeast-shop"), "riftbeast shop left out");
 assert(OMITTED.some((row) => row.id === "unit-slots"), "unit slots left out");
@@ -600,6 +622,24 @@ if (guideBramble && guideAhri && guideAlune) {
   const damageOnly = copies(["DA_Cinderling18", "DA_18_Sentry", "DA_Murkwolf18", "DA_18_Akali_AD"], 3);
   assert(!milestoneBoardOk(guideBramble, damageOnly, [], 4), "damage-only board");
   assert(!milestoneBoardOk(guideBramble, damageOnly, ["DA_Component_NeedlesslyLargeRod"], 4), "a component is not on the ratio");
+  assert(
+    helpfulAnvilPick("component", ["DA_Component_GiantsBelt", "DA_Component_NeedlesslyLargeRod"], ["DA_Component_RecurveBow"], [], guideBramble) ===
+      "DA_Component_NeedlesslyLargeRod",
+    "component anvil takes the rod that finishes Guinsoo",
+  );
+  assert(
+    helpfulAnvilPick("completed", ["DA_SunfireCape", "DA_GuinsoosRageblade"], [], [], guideBramble) === "DA_GuinsoosRageblade",
+    "completed anvil takes the carry item",
+  );
+  assert(
+    helpfulAnvilPick("completed", ["DA_GuinsoosRageblade", "DA_ProtectorsVow"], ["DA_Component_RecurveBow", "DA_Component_NeedlesslyLargeRod"], [], guideBramble) ===
+      "DA_ProtectorsVow",
+    "completed anvil takes the tank item the bag cannot craft",
+  );
+  assert(
+    helpfulAnvilPick("component", ["DA_Component_BFSword", "DA_Component_RecurveBow"], [], [], guideBramble) === "DA_Component_BFSword",
+    "an anvil tie keeps the first offer",
+  );
   assert(milestoneBoardOk(guideBramble, damageOnly, ["DA_ProtectorsVow"], 4), "a tank item on the board");
   assert(fieldScore(damageOnly, ["DA_ProtectorsVow"]).tank === fieldScore(damageOnly, []).tank + 1, "equipped tank item");
   const brambleMixes = [
