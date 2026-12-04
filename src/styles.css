@@ -366,6 +366,7 @@ a { color: var(--gold); }
 .stored-comp { margin-top: 18px; }
 .stored-path { margin-top: 14px; }
 .stored-path h4 small, .stored-odds small { display: block; color: var(--muted); font-weight: 400; }
+.stored-gates { display: grid; gap: 8px; margin: 8px 0; }
 .stored-augments { margin: 8px 0; padding-left: 18px; }
 .stored-name { display: block; max-width: 64px; color: var(--muted); font-size: 12px; text-align: center; }
 .stored-item { display: flex; align-items: center; gap: 8px; }

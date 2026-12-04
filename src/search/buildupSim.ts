@@ -1042,6 +1042,10 @@ export type BuildPath = {
   policy: string;
   trials: number;
   seed: number;
+  /** Trials that reach the guide stage with the level, key unit, gold, and stars. */
+  unitHits: number;
+  /** Trials that meet the unit gate and the stored carry and tank item gate. */
+  itemHits: number;
   guide: { stage: string; level: number; url: string; readOn: string; text: string };
   actions: RoundAction[];
   chainHits: number;
@@ -1072,6 +1076,10 @@ type Play = {
   chain: boolean;
   levelOk: boolean[];
   finalOk: boolean;
+  /** Guide stage: level, key unit on the board, gold, and stars. */
+  unitOk: boolean;
+  /** Those same trials that also meet the stored carry and tank item gate. */
+  itemOk: boolean;
   snaps: Map<number, Snap>;
   deadline: Snap | null;
   granted: string[];
@@ -1181,10 +1189,12 @@ function playTrial(comp: Comp, guide: GuideFinish, actions: readonly RoundAction
         const carry = state.owned[comp.carryId] ?? 0;
         const onBoard = field.units.some((unit) => unit.championId === comp.carryId);
         const gear = finishGear(comp, field.units, state.completed);
+        const unitOk = state.level >= guide.level && onBoard && state.gold >= guide.minGold && carry >= guide.carryCopies;
+        const itemOk = unitOk && gear.ok;
         const finalOk = state.level >= guide.level && state.gold >= guide.minGold && carry >= guide.carryCopies && onBoard && ok && gear.ok;
         if (record) deadline = { stage: step.id, level: state.level, units: field.units, itemIds: gear.ok ? gear.itemIds : field.items };
         const levelOk = levels.map((level) => seen.has(level) && lastOk.get(level) === true);
-        return { chain: levelOk.every(Boolean) && finalOk, levelOk, finalOk, snaps, deadline, granted: [...granted] };
+        return { chain: levelOk.every(Boolean) && finalOk, levelOk, finalOk, unitOk, itemOk, snaps, deadline, granted: [...granted] };
       }
     }
   }
@@ -1204,6 +1214,8 @@ export function runPath(comp: Comp, actions: readonly RoundAction[], trials = TR
   const priorHits = Array.from({ length: count }, () => 0);
   const hitsGivenPrior = Array.from({ length: count }, () => 0);
   let chainHits = 0;
+  let unitHits = 0;
+  let itemHits = 0;
   let example: Play | null = null;
   const fallback = new Map<number, Snap>();
   const unlockDefs = unlocksFor(comp);
@@ -1216,6 +1228,8 @@ export function runPath(comp: Comp, actions: readonly RoundAction[], trials = TR
     const rng = mulberry32(seed + trial * 997);
     const played = playTrial(comp, guide, actions, rng, example === null);
     if (played.chain) chainHits += 1;
+    if (played.unitOk) unitHits += 1;
+    if (played.itemOk) itemHits += 1;
     if (played.chain && !example) example = played;
     for (const id of played.granted) unlockHits.set(id, (unlockHits.get(id) ?? 0) + 1);
     if (!example) {
@@ -1297,6 +1311,8 @@ export function runPath(comp: Comp, actions: readonly RoundAction[], trials = TR
     policy: POLICY + (unlockDefs.length ? SET19_POLICY : ""),
     trials,
     seed,
+    unitHits,
+    itemHits,
     guide: { stage: guide.stage, level: guide.level, url: guide.url, readOn: guide.readOn ?? GUIDE_READ.readOn, text: guide.text },
     actions: actions.map((row) => ({ ...row })),
     chainHits,
@@ -1643,6 +1659,8 @@ export function pathSignature(paths: readonly BuildPath[]) {
     trials: path.trials,
     seed: path.seed,
     chainHits: path.chainHits,
+    unitHits: path.unitHits,
+    itemHits: path.itemHits,
     actions: path.actions.map((row) => `${row.stage}:${row.action}`).join(","),
     milestones: path.milestones.map((step) => ({
       stage: step.stage,

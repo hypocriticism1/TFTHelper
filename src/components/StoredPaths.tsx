@@ -49,9 +49,10 @@ export function StoredPaths() {
         {seasonId === "19"
           ? "세트 19에서 같은 8인 보드의 마무리 단계가 공개된 조합입니다. 해금 기물은 상점에 없고, 공개된 해금 문장이 빌드업의 단계입니다. 게임 수와 평균 등수는 그 8인 보드의 표이고, "
           : "200게임 이상인 세트 18 보드 중 평균 등수가 가장 좋은 조합입니다. "}
-        가이드를 읽은 날은 {readOn} ({GUIDE_READ.zone})이고, 그 단계까지 {paths[0]?.trials ?? 0}판을 굴린 도달 비율입니다. 레벨마다 미리 정한 보드
-        하나가 아니라, 특성이 켜지고 피해와 수비가 있는 강한 보드면 통과입니다. 최종 덱은 가이드 단계가 남은 저장 조합 중에서, 그때 가진 완성
-        아이템이 캐리와 탱커 아이템에 가장 많이 맞는 조합입니다. 아래 각 조합의 비율은 그 조합만 고정했을 때입니다.
+        가이드를 읽은 날은 {readOn} ({GUIDE_READ.zone})이고, 같은 {paths[0]?.trials ?? 0}판에서 기물과 아이템을 따로 센다. 기물은 그 단계의 레벨,
+        핵심 기물, 골드, 별이다. 아이템은 그 기물을 맞춘 판 중에서 캐리 핵심 3개(없으면 그 기물 표의 다음 완성 아이템)와 저장된 탱커 아이템까지
+        맞은 판이다. 레벨마다 미리 정한 보드 하나가 아니라, 특성이 켜지고 피해와 수비가 있는 강한 보드면 통과입니다. 최종 덱은 가이드 단계가 남은
+        저장 조합 중에서, 그때 가진 완성 아이템이 캐리와 탱커 아이템에 가장 많이 맞는 조합입니다. 아래 각 조합의 두 수는 그 조합만 고정했을 때입니다.
       </p>
       <p className="muted">{policy}</p>
       <MatchedReach path={seasonId === "19" ? MATCHED_PATH_19 : MATCHED_PATH} />
@@ -77,12 +78,21 @@ export function StoredPaths() {
             {comp ? <p className="muted">{itemFinishLine(comp)}</p> : null}
             {pathsForComp.map((path) => (
               <div key={path.pathId} className="stored-path">
-                <h4>
-                  이 덱만 고정 · 최종까지 {percent(path.chainHits, path.trials)}
-                  <small>
-                    {path.chainHits}/{path.trials}
-                  </small>
-                </h4>
+                <h4>이 덱만 고정</h4>
+                <div className="stored-gates">
+                  <p className="stored-odds">
+                    기물 {percent(path.unitHits, path.trials)}
+                    <small>
+                      {path.unitHits}/{path.trials} · 레벨, 핵심 기물, 골드, 별
+                    </small>
+                  </p>
+                  <p className="stored-odds">
+                    아이템 {percent(path.itemHits, path.trials)}
+                    <small>
+                      {path.itemHits}/{path.trials} · 기물을 맞춘 판 중 캐리 핵심 3개(없으면 표의 다음 완성 아이템)와 저장된 탱커 아이템
+                    </small>
+                  </p>
+                </div>
                 <p>{path.summary}</p>
                 {(path.unlocks ?? []).length > 0 ? <UnlockList steps={path.unlocks ?? []} trials={path.trials} /> : null}
                 <ol className="route">

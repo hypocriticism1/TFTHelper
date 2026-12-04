@@ -769,6 +769,8 @@ for (const path of STORED_PATHS) {
   const finalStep = path.milestones[path.milestones.length - 1];
   assert(finalStep?.kind === "final" && finalStep.stage === finish.stage, `${comp.name} final stage`);
   assert(path.chainHits === finalStep?.hitsGivenPrior, `${comp.name} chain`);
+  assert(path.trials === 400, `${comp.name} trials`);
+  assert(path.unitHits >= path.itemHits && path.itemHits >= path.chainHits, `${comp.name} unit ${path.unitHits} item ${path.itemHits} finish ${path.chainHits}`);
   const boardLevels = path.milestones.filter((step) => step.kind === "board").map((step) => step.level);
   assert(boardLevels.join() === Array.from({ length: finish.level - 4 }, (_, index) => index + 4).join(), `${comp.name} levels`);
   for (const step of path.milestones) {
@@ -803,7 +805,9 @@ assert(STORED_PATHS.some((path) => path.policy.includes("아이템이 맞아야"
 assert(STORED_PATHS.some((path) => path.policy.includes("남긴 골드로 레벨")), "policy names the split");
 assert(STORED_PATHS.some((path) => path.policy.includes("유물 목록이 공개되어 있지 않아")), "policy names the unpublished artifact set");
 console.log(
-  STORED_PATHS.map((path) => `${path.compName} ${path.guide.stage} ${path.chainHits}/${path.trials}`).join(" · "),
+  STORED_PATHS.map(
+    (path) => `${path.compName} ${path.guide.stage} unit ${path.unitHits}/${path.trials} item ${path.itemHits}/${path.trials} finish ${path.chainHits}/${path.trials}`,
+  ).join(" · "),
 );
 const { MATCHED_PATH } = await import("../data/matchedPath.ts");
 const { MATCHED_PATH_19 } = await import("../data/matchedPath19.ts");
@@ -895,6 +899,8 @@ withRoster(
       } else {
         assert(path.chainHits === finalStep?.hitsGivenPrior, `${comp.name} chain`);
       }
+      assert(path.trials === 400, `${comp.name} trials`);
+      assert(path.unitHits >= path.itemHits && path.itemHits >= path.chainHits, `${comp.name} unit ${path.unitHits} item ${path.itemHits} finish ${path.chainHits}`);
       const boardLevels = path.milestones.filter((step) => step.kind === "board").map((step) => step.level);
       assert(boardLevels.join() === Array.from({ length: finish.level - 4 }, (_, index) => index + 4).join(), `${comp.name} levels`);
       for (const step of path.milestones) {
@@ -930,5 +936,7 @@ selectGuide("18");
 assert(poolCountsMatch(), "set 18 pool restored");
 assert(currentGuide().id === "18", "set 18 stays the default after set 19");
 console.log(
-  STORED_PATHS_19.map((path) => `${path.compName} ${path.guide.stage} ${path.chainHits}/${path.trials}`).join(" · "),
+  STORED_PATHS_19.map(
+    (path) => `${path.compName} ${path.guide.stage} unit ${path.unitHits}/${path.trials} item ${path.itemHits}/${path.trials} finish ${path.chainHits}/${path.trials}`,
+  ).join(" · "),
 );
