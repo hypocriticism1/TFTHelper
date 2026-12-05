@@ -1,0 +1,91 @@
+{
+  "stream": "eval",
+  "trials": 1000,
+  "contest": true,
+  "contestNote": "Each final-board unit loses 3 pool copies at the start, the shop panel's middle labeled what-if. This is not a published contest rate. The same removal is used whenever --contest is set.",
+  "seed": "mulberry32((fnv32(stream + NUL + compId) + index * 997) >>> 0), index 0..trials-1. Not the stored-path replay seed.",
+  "gold": "Gold paid for units, XP buys, and 2-gold rerolls, up to the first round the deadline gate held. Income is not subtracted. The free shop each round is not a reroll.",
+  "rounds": "Rounds from 2-1 through the first round the deadline gate held, among trials that still hold that gate at the guide stage.",
+  "generatedAt": "2026-12-04T09:37:27.567Z",
+  "runtimeMs": 7573,
+  "decks": [
+    {
+      "compId": "s19-da-jinx19-1115",
+      "compName": "Ionic Spark · 징크스",
+      "set": "19",
+      "trials": 1000,
+      "unit": {
+        "hits": 998,
+        "n": 1000,
+        "p": 0.998,
+        "low": 0.9927370411104123,
+        "high": 0.9994513678975429
+      },
+      "item": {
+        "hits": 76,
+        "n": 1000,
+        "p": 0.076,
+        "low": 0.061149203004722485,
+        "high": 0.0940960069965367
+      },
+      "unitRounds": {
+        "n": 998,
+        "mean": 13.26753507014028,
+        "median": 13,
+        "variance": 0.3004695449072678,
+        "sd": 0.5481510238130253,
+        "ci95Low": 13.233526291895375,
+        "ci95High": 13.301543848385185
+      },
+      "itemRounds": {
+        "n": 76,
+        "mean": 14.618421052631579,
+        "median": 14,
+        "variance": 0.6391228070175435,
+        "sd": 0.7994515663988304,
+        "ci95Low": 14.438682420188208,
+        "ci95High": 14.79815968507495
+      },
+      "unitGold": {
+        "n": 998,
+        "mean": 123.17735470941884,
+        "median": 123,
+        "variance": 40.41886481086543,
+        "sd": 6.357583252373926,
+        "ci95Low": 122.78291297783272,
+        "ci95High": 123.57179644100495
+      },
+      "itemGold": {
+        "n": 76,
+        "mean": 128.18421052631578,
+        "median": 127.5,
+        "variance": 44.23228070175438,
+        "sd": 6.650735350452187,
+        "ci95Low": 126.68894286173696,
+        "ci95High": 129.6794781908946
+      },
+      "unitRerolls": {
+        "n": 998,
+        "mean": 0.018036072144288578,
+        "median": 0,
+        "variance": 0.02174057241865875,
+        "sd": 0.14744684607904893,
+        "ci95Low": 0.008888069361530688,
+        "ci95High": 0.02718407492704647
+      },
+      "itemRerolls": {
+        "n": 76,
+        "mean": 0,
+        "median": 0,
+        "variance": 0,
+        "sd": 0,
+        "ci95Low": 0,
+        "ci95High": 0
+      },
+      "unitMedianStage": "3-6",
+      "itemMedianStage": "3-7",
+      "runtimeMs": 7551,
+      "checksum": "49d9289b"
+    }
+  ]
+}

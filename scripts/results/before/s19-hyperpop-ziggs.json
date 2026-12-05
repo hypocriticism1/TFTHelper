@@ -1,0 +1,67 @@
+{
+  "stream": "eval",
+  "trials": 3000,
+  "contest": false,
+  "contestNote": "Contest is off. Other players' copies are not removed.",
+  "seed": "mulberry32((fnv32(stream + NUL + compId) + index * 997) >>> 0), index 0..trials-1. Not the stored-path replay seed.",
+  "gold": "Gold paid for units, XP buys, and 2-gold rerolls, up to the first round the deadline gate held. Income is not subtracted. The free shop each round is not a reroll.",
+  "rounds": "Rounds from 2-1 through the first round the deadline gate held, among trials that still hold that gate at the guide stage.",
+  "generatedAt": "2026-12-04T09:21:19.631Z",
+  "runtimeMs": 22946,
+  "decks": [
+    {
+      "compId": "s19-hyperpop-ziggs",
+      "compName": "하이퍼팝 · 직스",
+      "set": "19",
+      "trials": 3000,
+      "unit": {
+        "hits": 2008,
+        "n": 3000,
+        "p": 0.6693333333333333,
+        "low": 0.6522911965838165,
+        "high": 0.6859423507510363
+      },
+      "item": {
+        "hits": 0,
+        "n": 3000,
+        "p": 0,
+        "low": 1.0842021724855044e-19,
+        "high": 0.0012788956648046956
+      },
+      "unitRounds": {
+        "n": 2008,
+        "mean": 19.409860557768923,
+        "median": 21,
+        "variance": 7.794561415523915,
+        "sd": 2.791874176162657,
+        "ci95Low": 19.28774526393973,
+        "ci95High": 19.531975851598116
+      },
+      "itemRounds": null,
+      "unitGold": {
+        "n": 2008,
+        "mean": 118.1957171314741,
+        "median": 117,
+        "variance": 340.2631206613514,
+        "sd": 18.446222395421547,
+        "ci95Low": 117.38888783841776,
+        "ci95High": 119.00254642453044
+      },
+      "itemGold": null,
+      "unitRerolls": {
+        "n": 2008,
+        "mean": 36.860059760956176,
+        "median": 37,
+        "variance": 124.24398445083644,
+        "sd": 11.14647856728018,
+        "ci95Low": 36.37251790931188,
+        "ci95High": 37.34760161260047
+      },
+      "itemRerolls": null,
+      "unitMedianStage": "4-7",
+      "itemMedianStage": null,
+      "runtimeMs": 22928,
+      "checksum": "b7d32949"
+    }
+  ]
+}

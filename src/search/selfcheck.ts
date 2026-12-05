@@ -589,6 +589,38 @@ assert(goldForOneLevel(4, 0, false) === 12, "level 5 costs 12 gold from 0 xp");
 assert(goldForOneLevel(4, 8, false) === 4, "two xp short of level 5 is one buy");
 assert(goldForOneLevel(7, 0, false) === 56, "level 8 costs 56 gold");
 assert(goldForOneLevel(4, 0, true) === 8, "cheaper level 5 costs 8 gold");
+const { median, moment, sampleVariance, wilson } = await import("./shopStats.ts");
+const { CONTEST_COPIES, acceptFinish, betterFinish, blocksNextLevel, holdOut, keptCopies, protectedGold, stillWanted } = await import("./shopPolicy.ts");
+assert(median([1, 2, 3]) === 2 && median([1, 2, 3, 4]) === 2.5 && median([]) === null, "median");
+assert(sampleVariance([1, 2, 3]) === 1 && sampleVariance([1]) === null, "sample variance");
+const spread = moment([1, 2, 3]);
+assert(spread?.mean === 2 && spread.variance === 1 && spread.ci95Low != null && spread.ci95Low < 2 && spread.ci95High != null && spread.ci95High > 2, "mean interval");
+const even = wilson(500, 1000);
+assert(even.low < 0.5 && even.high > 0.5 && even.low > 0.45 && even.high < 0.55, "wilson around one half");
+const none = wilson(0, 1000);
+assert(none.low === 0 && none.high > 0 && none.high < 0.01, "wilson empty rate");
+assert(CONTEST_COPIES === 3, "contest copies stay the labeled middle hold");
+assert(OMITTED.some((row) => row.id === "contest"), "enemy copy count stays unpublished");
+const pool: Record<string, number> = { a: 10, b: 2 };
+holdOut(pool, ["a", "a", "b", "missing"], 3);
+assert(pool.a === 7 && pool.b === 0 && pool.missing == null, "contest hold does not invent copies");
+assert(protectedGold(7, 8, 20) === 0 && protectedGold(8, 8, 20) === 20, "min gold waits for the guide level");
+assert(blocksNextLevel("save", false, 10, 4, 8) && !blocksNextLevel("save", true, 10, 4, 8) && !blocksNextLevel("reroll", false, 10, 4, 8), "save keeps the next level");
+assert(keptCopies(true, 9, false) === 9 && keptCopies(false, 1, true) === 9 && keptCopies(false, 1, false) === 3, "copies kept");
+const fastMiss = { itemHits: 1, unitHits: 50, itemRoundsMedian: 1, itemGoldMean: 0, itemRerollMean: 0, unitRoundsMedian: 1, unitGoldMean: 0, unitRerollMean: 0 };
+const slowHit = { itemHits: 2, unitHits: 0, itemRoundsMedian: 99, itemGoldMean: 99, itemRerollMean: 99, unitRoundsMedian: 99, unitGoldMean: 99, unitRerollMean: 99 };
+assert(betterFinish(slowHit, fastMiss), "item finishes outrank a faster miss");
+const slower = { itemHits: 1, unitHits: 1, itemRoundsMedian: 8, itemGoldMean: 10, itemRerollMean: 1, unitRoundsMedian: 8, unitGoldMean: 10, unitRerollMean: 1 };
+const quicker = { itemHits: 1, unitHits: 1, itemRoundsMedian: 7, itemGoldMean: 10, itemRerollMean: 1, unitRoundsMedian: 7, unitGoldMean: 10, unitRerollMean: 1 };
+assert(!betterFinish(slower, quicker), "a slower tie is not better");
+assert(acceptFinish({ ...fastMiss, itemHits: 8 }, { ...fastMiss, itemHits: 2 }), "a clear item gain is accepted");
+assert(!acceptFinish({ ...fastMiss, itemHits: 2 }, { ...fastMiss, itemHits: 1 }), "one item hit is not a tune-set win");
+assert(acceptFinish({ ...fastMiss, unitHits: 40, itemHits: 0 }, { ...fastMiss, unitHits: 30, itemHits: 0 }), "a clear unit gain is accepted");
+const full = { shares: true, have: 0, cap: 3, carry: false, carryCopies: 1, tank: false, finalUnit: true, action: "reroll", boardFull: true, boardStrong: true };
+assert(stillWanted({ ...full, tank: true }), "a reroll still buys the tank item unit");
+assert(stillWanted({ ...full, carry: true, have: 0 }), "a reroll still buys the carry");
+assert(!stillWanted(full), "a full reroll skips other units");
+assert(stillWanted({ ...full, action: "level" }), "a level round can still buy a missing final unit");
 assert([1, 2, 3].every((stage) => (CREEP_PACKAGES[stage] ?? []).every((row) => row.componentAnvils === 0)), "stages 1-3 name no component anvil");
 assert((CREEP_PACKAGES[4] ?? []).every((row) => row.components >= 1 && row.componentAnvils === 1), "stage 4 names one component anvil and keeps a random component");
 assert(STAGE5_CLEAR.orbs.join() === "silver,blue" && STAGE5_CLEAR.completedAnvils === 1, "stage 5 names one finished-item anvil");
@@ -981,3 +1013,20 @@ console.log(
     (path) => `${path.compName} ${path.guide.stage} unit ${path.unitHits}/${path.trials} item ${path.itemHits}/${path.trials} finish ${path.chainHits}/${path.trials}`,
   ).join(" · "),
 );
+const { BEST_ACTIONS } = await import("../data/bestActions.ts");
+const { measureSeed, measureTrials } = await import("./buildupSim.ts");
+const measureBramble = COMPS.find((comp) => comp.id === "da-brambleback18-12222be6");
+const brambleActions = BEST_ACTIONS["da-brambleback18-12222be6"];
+assert(measureBramble && brambleActions, "bramble measure deck");
+if (measureBramble && brambleActions) {
+  assert(measureSeed("eval", measureBramble.id, 0) !== measureSeed("tune", measureBramble.id, 0), "eval and tune seeds differ");
+  assert(measureSeed("tune", measureBramble.id, 0) !== measureSeed("holdout", measureBramble.id, 0), "tune and holdout seeds differ");
+  const traced = measureTrials(measureBramble, brambleActions, [0, 1], "tune");
+  assert(traced.length === 2, "two traced trials");
+  for (const row of traced) {
+    assert(row.itemOk ? row.unitOk : true, "item finish includes the unit gate");
+    if (row.unitOk) assert(row.unitRound != null && row.unitSpent >= 0 && row.unitRerolls >= 0, "unit finish records a round");
+    if (row.itemOk) assert(row.itemRound != null && row.itemRound >= (row.unitRound ?? 0), "item finish is not before the unit finish");
+    if (!row.unitOk) assert(row.unitRound == null, "a missed unit gate has no finish round");
+  }
+}
