@@ -1,0 +1,97 @@
+{
+  "stream": "holdout",
+  "rules": "items",
+  "ruleFlags": {
+    "stagedCraft": false,
+    "itemGrants": true,
+    "coreCarousel": false
+  },
+  "trials": 1000,
+  "contest": false,
+  "contestNote": "Contest is off. Other players' copies are not removed.",
+  "seed": "mulberry32((fnv32(stream + NUL + compId) + index * 997) >>> 0), index 0..trials-1. Not the stored-path replay seed.",
+  "gold": "Gold paid for units, XP buys, and 2-gold rerolls, up to the first round the deadline gate held. Income is not subtracted. The free shop each round is not a reroll.",
+  "rounds": "Rounds from 2-1 through the first round the deadline gate held, among trials that still hold that gate at the guide stage.",
+  "generatedAt": "2026-12-04T14:45:05.770Z",
+  "runtimeMs": 4643,
+  "decks": [
+    {
+      "compId": "da-18-ahri-21947260",
+      "compName": "아리 · 세트 · 라칸",
+      "set": "18",
+      "trials": 1000,
+      "unit": {
+        "hits": 970,
+        "n": 1000,
+        "p": 0.97,
+        "low": 0.95749631851849,
+        "high": 0.978906396810303
+      },
+      "item": {
+        "hits": 12,
+        "n": 1000,
+        "p": 0.012,
+        "low": 0.006877579092159561,
+        "high": 0.020857473928157594
+      },
+      "unitRounds": {
+        "n": 970,
+        "mean": 15.745360824742267,
+        "median": 16,
+        "variance": 0.18999393571862033,
+        "sd": 0.43588293809074513,
+        "ci95Low": 15.717929923673209,
+        "ci95High": 15.772791725811325
+      },
+      "itemRounds": {
+        "n": 12,
+        "mean": 15.916666666666666,
+        "median": 16,
+        "variance": 0.08333333333333333,
+        "sd": 0.28867513459481287,
+        "ci95Low": 15.753333333333332,
+        "ci95High": 16.08
+      },
+      "unitGold": {
+        "n": 970,
+        "mean": 130.20618556701032,
+        "median": 127,
+        "variance": 243.3361846094924,
+        "sd": 15.599236667526151,
+        "ci95Low": 129.2244974108874,
+        "ci95High": 131.18787372313324
+      },
+      "itemGold": {
+        "n": 12,
+        "mean": 143.33333333333334,
+        "median": 140.5,
+        "variance": 251.87878787878796,
+        "sd": 15.870689584223742,
+        "ci95Low": 134.3536453677303,
+        "ci95High": 152.31302129893638
+      },
+      "unitRerolls": {
+        "n": 970,
+        "mean": 5.34020618556701,
+        "median": 3,
+        "variance": 43.291777047227114,
+        "sd": 6.579648702417715,
+        "ci95Low": 4.926137001267799,
+        "ci95High": 5.754275369866221
+      },
+      "itemRerolls": {
+        "n": 12,
+        "mean": 7.583333333333333,
+        "median": 6.5,
+        "variance": 57.901515151515156,
+        "sd": 7.609304511682731,
+        "ci95Low": 3.2779640053307917,
+        "ci95High": 11.888702661335874
+      },
+      "unitMedianStage": "4-2",
+      "itemMedianStage": "4-2",
+      "runtimeMs": 4634,
+      "checksum": "9ceacdcf"
+    }
+  ]
+}

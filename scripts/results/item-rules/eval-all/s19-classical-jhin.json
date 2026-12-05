@@ -1,0 +1,73 @@
+{
+  "stream": "eval",
+  "rules": "all",
+  "ruleFlags": {
+    "stagedCraft": true,
+    "itemGrants": true,
+    "coreCarousel": true
+  },
+  "trials": 3000,
+  "contest": false,
+  "contestNote": "Contest is off. Other players' copies are not removed.",
+  "seed": "mulberry32((fnv32(stream + NUL + compId) + index * 997) >>> 0), index 0..trials-1. Not the stored-path replay seed.",
+  "gold": "Gold paid for units, XP buys, and 2-gold rerolls, up to the first round the deadline gate held. Income is not subtracted. The free shop each round is not a reroll.",
+  "rounds": "Rounds from 2-1 through the first round the deadline gate held, among trials that still hold that gate at the guide stage.",
+  "generatedAt": "2026-12-04T14:46:00.536Z",
+  "runtimeMs": 9906,
+  "decks": [
+    {
+      "compId": "s19-classical-jhin",
+      "compName": "클래식 · 진",
+      "set": "19",
+      "trials": 3000,
+      "unit": {
+        "hits": 2906,
+        "n": 3000,
+        "p": 0.9686666666666667,
+        "low": 0.9618082395220909,
+        "high": 0.9743263422747656
+      },
+      "item": {
+        "hits": 0,
+        "n": 3000,
+        "p": 0,
+        "low": 1.0842021724855044e-19,
+        "high": 0.0012788956648046956
+      },
+      "unitRounds": {
+        "n": 2906,
+        "mean": 15.78079834824501,
+        "median": 16,
+        "variance": 0.17121120407300036,
+        "sd": 0.41377675632277894,
+        "ci95Low": 15.765753966077135,
+        "ci95High": 15.795842730412886
+      },
+      "itemRounds": null,
+      "unitGold": {
+        "n": 2906,
+        "mean": 134.28045423262216,
+        "median": 132,
+        "variance": 204.7801823753573,
+        "sd": 14.310142639937496,
+        "ci95Low": 133.76015614564096,
+        "ci95High": 134.80075231960336
+      },
+      "itemGold": null,
+      "unitRerolls": {
+        "n": 2906,
+        "mean": 5.283895388850654,
+        "median": 3,
+        "variance": 39.26154433879474,
+        "sd": 6.26590331387221,
+        "ci95Low": 5.056075332164543,
+        "ci95High": 5.511715445536765
+      },
+      "itemRerolls": null,
+      "unitMedianStage": "4-2",
+      "itemMedianStage": null,
+      "runtimeMs": 9886,
+      "checksum": "ae99445c"
+    }
+  ]
+}

@@ -573,7 +573,9 @@ assert(currentGuide().id === "18", "set 18 stays the default after the season ch
 const { OMITTED, GUIDE_FINISHES, GUIDE_READ, LOOT_READ, ORB_NAMED_READ, ARTIFACT_IDS, SPATULA_ID, FRYING_PAN_ID, CREEP_PACKAGES, ENCOUNTERS, ORB_GRANTS, STAGE5_CLEAR } = await import("../data/published.ts");
 const { STORED_PATHS } = await import("../data/storedPaths.ts");
 const { fieldScore, milestoneBoardOk } = await import("./fieldStrength.ts");
-const { ANVIL_OFFERS, actionsCover, finishGear, goldForOneLevel, helpfulAnvilPick, matchTarget, matchedSignature, pathSignature, poolCountsMatch, publishedTablesHold, simulateBuildups, simulateMatched, slamWhenReady, topSampledComps, withRoster } = await import("./buildupSim.ts");
+const { ANVIL_OFFERS, actionsCover, chooseCoreFirst, finishGear, finishTankId, goldForOneLevel, helpfulAnvilPick, matchTarget, matchedSignature, pathSignature, poolCountsMatch, publishedTablesHold, simulateBuildups, simulateMatched, slamStaged, slamWhenReady, topSampledComps, withRoster } = await import("./buildupSim.ts");
+const { AUGMENT_OFFERS } = await import("../data/itemAugments.ts");
+const { setShopRules } = await import("./shopRules.ts");
 assert(publishedTablesHold(), "published odds tables");
 assert(poolCountsMatch(), "pool counts");
 assert(GUIDE_READ.readOn === "2026-12-02" && GUIDE_READ.zone === "KST", "guide read date");
@@ -705,7 +707,7 @@ if (guideBramble && guideAhri && guideAlune) {
     helpfulAnvilPick("completed", ["DA_SpiritVisage", "DA_ProtectorsVow"], [], [], guideBramble) === "DA_ProtectorsVow",
     "anvil keeps the stored tank item over one the side table does not mark",
   );
-  const brambleField = [{ championId: guideBramble.carryId }, { championId: "DA_Taric18" }];
+  const brambleField = [{ championId: guideBramble.carryId }, { championId: guideBramble.tankId }];
   const brambleCores = [...guideBramble.carryItems];
   assert(finishGear(guideBramble, brambleField, [...brambleCores, "DA_ProtectorsVow"]).ok, "bramble cores plus vow finish");
   assert(!finishGear(guideBramble, brambleField, [...brambleCores, "DA_SpiritVisage"]).ok, "spirit visage does not finish the tank");
@@ -715,10 +717,10 @@ if (guideBramble && guideAhri && guideAlune) {
     finishGear(guideBramble, brambleField, [...brambleCores.slice(0, 2), "DA_HandOfJustice", "DA_ProtectorsVow"]).ok,
     "the next stored carry item fills the missing core",
   );
-  assert(!finishGear(guideBramble, [{ championId: "DA_Taric18" }], [...brambleCores, "DA_ProtectorsVow"]).ok, "the carry has to be on the board");
+  assert(!finishGear(guideBramble, [{ championId: guideBramble.tankId }], [...brambleCores, "DA_ProtectorsVow"]).ok, "the carry has to be on the board");
   assert(carryFallbackIds(guideAhri).length === 0, "ahri has no stored next carry item");
   assert(storedTankItems(guideAhri).join() === "DA_GargoyleStoneplate,DA_WarmogsArmor", "ahri tank list");
-  const ahriField = [{ championId: guideAhri.carryId }, { championId: "DA_Taric18" }];
+  const ahriField = [{ championId: guideAhri.carryId }, { championId: guideAhri.tankId }];
   assert(!finishGear(guideAhri, ahriField, [...guideAhri.carryItems.slice(0, 2), "DA_RabadonsDeathcap", ...storedTankItems(guideAhri)]).ok, "ahri does not invent a carry item");
   assert(finishGear(guideAhri, ahriField, [...guideAhri.carryItems, ...storedTankItems(guideAhri)]).ok, "ahri cores plus stored tank items finish");
   const parts = (ids: readonly string[]) => ids.flatMap((id) => [...(itemOf(id).recipe ?? [])]);
@@ -761,6 +763,35 @@ if (guideBramble && guideAhri && guideAlune) {
     !slamWhenReady(parts([...guideAhri.carryItems, ...storedTankItems(guideAhri), "DA_RabadonsDeathcap"]), [], guideAhri)?.includes("DA_RabadonsDeathcap"),
     "ahri does not combine an unlisted item",
   );
+  assert(slamStaged(parts(["DA_GuinsoosRageblade"]), [], guideBramble)?.join() === "DA_GuinsoosRageblade", "one payable core is combined");
+  assert(slamStaged(parts(["DA_ProtectorsVow"]), [], guideBramble)?.join() === "DA_ProtectorsVow", "a payable tank item is combined without the cores");
+  const stagedBoth = slamStaged(parts([...brambleCores, "DA_ProtectorsVow"]), [], guideBramble);
+  assert(
+    stagedBoth?.[0] === brambleCores[0] && stagedBoth.at(-1) === "DA_ProtectorsVow" && !stagedBoth.includes("DA_GargoyleStoneplate"),
+    "cores are combined before the stored tank item",
+  );
+  assert(
+    slamStaged(parts([...brambleCores, "DA_ProtectorsVow", "DA_GargoyleStoneplate"]), [], guideBramble)?.includes("DA_GargoyleStoneplate") === false,
+    "an unlisted item is not combined one at a time",
+  );
+  assert(chooseCoreFirst(guideBramble, [], []) === "DA_Component_RecurveBow", "carousel takes the first missing core component");
+  assert(
+    chooseCoreFirst(guideBramble, ["DA_Component_RecurveBow", "DA_Component_NeedlesslyLargeRod"], []) !== "DA_Component_RecurveBow",
+    "a core component already in the bag is not chosen again",
+  );
+  assert(AUGMENT_OFFERS.Silver.length === 69 && AUGMENT_OFFERS.Gold.length === 111 && AUGMENT_OFFERS.Prismatic.length === 68, "augment lists keep every published row");
+  assert(AUGMENT_OFFERS.Silver.find((row) => row.name === "Iron Assets")?.grant?.kind === "component-anvil", "iron assets is a component anvil");
+  assert(AUGMENT_OFFERS.Silver.some((row) => row.grant == null), "a non-item augment stays in the list and grants nothing");
+  assert(AUGMENT_OFFERS.Gold.find((row) => row.name === "Portable Forge")?.grant == null, "an artifact anvil augment grants nothing");
+  assert(AUGMENT_OFFERS.Prismatic.find((row) => row.name === "We Stick Together")?.grant?.kind === "completed-anvil", "we stick together keeps the completed anvil");
+  setShopRules({ stagedCraft: false });
+  try {
+    const taricField = [{ championId: guideBramble.carryId }, { championId: "DA_Taric18" }];
+    assert(finishGear(guideBramble, taricField, [...brambleCores, "DA_ProtectorsVow"]).ok, "flag off keeps the highest-cost tank");
+    assert(!finishGear(guideBramble, brambleField, [...brambleCores, "DA_ProtectorsVow"]).ok, "flag off does not accept the stored tank unit");
+  } finally {
+    setShopRules({ stagedCraft: true });
+  }
   const openThree = [guideBramble, guideAhri, guideAlune];
   assert(matchTarget(openThree, [], "2-1")?.id === guideBramble.id, "with no items the top stored deck stays");
   assert(
@@ -868,7 +899,7 @@ for (const path of STORED_PATHS) {
       const allowed = new Set([...comp.carryItems, ...carryFallbackIds(comp)]);
       assert((finalStep?.itemIds ?? []).every((id) => allowed.has(id)), `${comp.name} invented a tank item`);
     } else {
-      const tank = tankItemUnit(comp);
+      const tank = finishTankId(comp);
       assert(tank && finalStep?.units.some((unit) => unit.championId === tank), `${comp.name} tank unit ${tank}`);
     }
   }
@@ -998,7 +1029,7 @@ withRoster(
           const allowed = new Set([...comp.carryItems, ...carryFallbackIds(comp)]);
           assert((finalStep?.itemIds ?? []).every((id) => allowed.has(id)), `${comp.name} invented a tank item`);
         } else {
-          const tank = tankItemUnit(comp);
+          const tank = finishTankId(comp);
           assert(tank && finalStep?.units.some((unit) => unit.championId === tank), `${comp.name} tank unit ${tank}`);
         }
       }

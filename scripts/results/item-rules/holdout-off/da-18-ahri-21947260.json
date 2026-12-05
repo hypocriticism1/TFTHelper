@@ -1,0 +1,73 @@
+{
+  "stream": "holdout",
+  "rules": "off",
+  "ruleFlags": {
+    "stagedCraft": false,
+    "itemGrants": false,
+    "coreCarousel": false
+  },
+  "trials": 1000,
+  "contest": false,
+  "contestNote": "Contest is off. Other players' copies are not removed.",
+  "seed": "mulberry32((fnv32(stream + NUL + compId) + index * 997) >>> 0), index 0..trials-1. Not the stored-path replay seed.",
+  "gold": "Gold paid for units, XP buys, and 2-gold rerolls, up to the first round the deadline gate held. Income is not subtracted. The free shop each round is not a reroll.",
+  "rounds": "Rounds from 2-1 through the first round the deadline gate held, among trials that still hold that gate at the guide stage.",
+  "generatedAt": "2026-12-04T14:45:01.386Z",
+  "runtimeMs": 4855,
+  "decks": [
+    {
+      "compId": "da-18-ahri-21947260",
+      "compName": "아리 · 세트 · 라칸",
+      "set": "18",
+      "trials": 1000,
+      "unit": {
+        "hits": 960,
+        "n": 1000,
+        "p": 0.96,
+        "low": 0.9459900625744302,
+        "high": 0.9704891907260906
+      },
+      "item": {
+        "hits": 0,
+        "n": 1000,
+        "p": 0,
+        "low": 0,
+        "high": 0.003826898586390522
+      },
+      "unitRounds": {
+        "n": 960,
+        "mean": 15.735416666666667,
+        "median": 16,
+        "variance": 0.19478189085853673,
+        "sd": 0.4413410142492274,
+        "ci95Low": 15.707497995496304,
+        "ci95High": 15.763335337837031
+      },
+      "itemRounds": null,
+      "unitGold": {
+        "n": 960,
+        "mean": 128.965625,
+        "median": 127,
+        "variance": 222.62968261209642,
+        "sd": 14.92078022799399,
+        "ci95Low": 128.02175542218777,
+        "ci95High": 129.9094945778122
+      },
+      "itemGold": null,
+      "unitRerolls": {
+        "n": 960,
+        "mean": 4.886458333333334,
+        "median": 3,
+        "variance": 36.901589111922064,
+        "sd": 6.074667819059909,
+        "ci95Low": 4.502182574149635,
+        "ci95High": 5.270734092517032
+      },
+      "itemRerolls": null,
+      "unitMedianStage": "4-2",
+      "itemMedianStage": null,
+      "runtimeMs": 4841,
+      "checksum": "95533b65"
+    }
+  ]
+}
