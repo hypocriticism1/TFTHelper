@@ -372,6 +372,10 @@ a { color: var(--gold); }
 .stored-item { display: flex; align-items: center; gap: 8px; }
 .stored details { margin-top: 16px; }
 .stored details li { margin: 6px 0; }
+.playbook { margin: 12px 0 4px; }
+.playbook h4, .stored .playbook h4 { margin: 0 0 6px; }
+.playbook h5 { margin: 12px 0 4px; font-size: 15px; }
+.playbook p, .stored .playbook p { margin: 0 0 8px; line-height: 1.55; }
 
 .foot { color: var(--muted); font-size: 14px; }
 .foot p { margin: 0; }

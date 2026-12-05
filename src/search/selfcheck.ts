@@ -9,6 +9,8 @@ import { HALF_THREE, HALF_TWO, SHOP_ODDS, catalogAgreesWithPool, deckRoll, forma
 import { balanceReport, scoreBoard } from "./balance.ts";
 import { carryFallbackIds, fallbackItems, finalBoardGear, itemAdvice, placeExtraItem, storedTankItems, tankItemUnit } from "./gear.ts";
 import { buildRoute, isTankUnit, pickHolder } from "./plan.ts";
+import { HOLDOUT_RULES, holdoutCard } from "../data/holdoutCards.ts";
+import { formatRate, playbookFor, playbookText } from "./playbook.ts";
 import { chaseClosed, rankComps, rerollClosed, scoreComp } from "./recommend.ts";
 
 function assert(condition: unknown, message: string): void {
@@ -1156,6 +1158,38 @@ withRoster(
           setShopRules({ craftSave: true, jhinCraftSave: true, jhinGloveBow: false, gapCarousel: true });
         }
       }
+      const jhinGuide = playbookText(jhin);
+      const ziggsGuide = playbookText(ziggs);
+      assert(jhinGuide.includes("가정") && jhinGuide.includes("8회째는 3-6"), "jhin labels the thresh combat count");
+      assert(jhinGuide.includes("무한의 대검") && jhinGuide.includes("B.F. 대검 차선"), "jhin names the sword items");
+      assert(jhinGuide.includes("서두르지 않는다"), "jhin says not to rush the sword fallback");
+      assert(jhinGuide.includes("2844/3000 (94.8%, 93.9–95.5)"), "jhin unit rate");
+      assert(jhinGuide.includes("873/3000 (29.1%, 27.5–30.8)"), "jhin 4-2 item rate");
+      assert(jhinGuide.includes("1820/3000 (60.7%, 58.9–62.4)"), "jhin 4-5 item rate");
+      assert(jhinGuide.includes("2664/3000 (88.8%, 87.6–89.9)"), "jhin 5-1 item rate");
+      assert(jhinGuide.includes("2170/3000 (72.3%, 70.7–73.9)"), "jhin keeps the glove-bow measurement");
+      assert(!jhinGuide.includes("2317"), "jhin guide does not show the craft-off item count");
+      assert(jhinGuide.includes("등수와 강함은 이 글의 범위 밖이다"), "jhin guide does not rank a board");
+      assert(!jhinGuide.includes("평균 등수"), "jhin guide does not repeat placement");
+      assert(ziggsGuide.includes("가정") && ziggsGuide.includes("2회째는 2-3") && ziggsGuide.includes("8회째는 3-6"), "ziggs labels the combat counts");
+      assert(ziggsGuide.includes("앞당기지 않는다"), "ziggs does not pull Seraphine rerolls forward");
+      assert(ziggsGuide.includes("3장에서 멈추고"), "ziggs shop stops non-carry three-stars at 3");
+      setShopRules({ jhinGloveBow: true });
+      try {
+        const gloveOn = playbookText(jhin);
+        assert(gloveOn.includes("4-2, 4-3, 4-4, 4-5") && gloveOn.includes("연습용 장갑"), "glove-bow on names the window");
+        assert(!gloveOn.includes("지금은 가장 부족한 재료를 집는다"), "glove-bow on does not say that pick is off");
+      } finally {
+        setShopRules({ jhinGloveBow: false });
+      }
+      for (const id of ["s19-hyperpop-ziggs", "s19-da-mel19-254", "s19-classical-jhin", "s19-da-jinx19-1115", "s19-choreographer-ahri"]) {
+        const comp = SET19.comps.find((row) => row.id === id);
+        const sections = comp ? playbookFor(comp) : null;
+        assert(
+          sections != null && sections.some((section) => section.heading === "초반") && sections.some((section) => section.heading === "홀드아웃"),
+          `${id} playbook`,
+        );
+      }
     }
     const fresh = simulateBuildups();
     assert(JSON.stringify(pathSignature(fresh)) === JSON.stringify(pathSignature(STORED_PATHS_19)), "set 19 stored paths are the seeded simulation");
@@ -1236,6 +1270,22 @@ withRoster(
 );
 selectGuide("18");
 assert(poolCountsMatch(), "set 18 pool restored");
+for (const key of Object.keys(SHOP_RULES) as (keyof typeof SHOP_RULES)[]) {
+  assert(HOLDOUT_RULES[key] === SHOP_RULES[key], `holdout card flag ${key}`);
+}
+assert(holdoutCard("s19-classical-jhin")?.itemAt51.hits === 2664, "jhin card uses the craft-save item count");
+assert(holdoutCard("s19-classical-jhin")?.itemAt42.hits === 873, "jhin card 4-2");
+assert(holdoutCard("da-brambleback18-12222be6")?.unit.hits === 1500, "bramble card unit count");
+assert(formatRate(2664, 3000) === "2664/3000 (88.8%, 87.6–89.9)", `rate format ${formatRate(2664, 3000)}`);
+const brambleGuideComp = COMPS.find((comp) => comp.id === "da-brambleback18-12222be6");
+assert(brambleGuideComp, "bramble playbook comp");
+if (brambleGuideComp) {
+  const brambleGuide = playbookText(brambleGuideComp);
+  assert(brambleGuide.includes("1500/3000 (50.0%, 48.2–51.8)"), "bramble unit rate");
+  assert(brambleGuide.includes("2033/3000") && brambleGuide.includes("2743/3000") && brambleGuide.includes("2949/3000"), "bramble item rates");
+  assert(!brambleGuide.includes("룰루"), "set 18 guide has no hyperpop unlock");
+  assert(playbookFor(brambleGuideComp)?.every((section) => section.paragraphs.length > 0), "bramble sections");
+}
 assert(currentGuide().id === "18", "set 18 stays the default after set 19");
 console.log(
   STORED_PATHS_19.map(
