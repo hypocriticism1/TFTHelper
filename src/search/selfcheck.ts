@@ -18,7 +18,8 @@ import { COMBAT_ROWS } from "../data/combatRows.ts";
 import { SET19_STATS } from "../data/set19Stats.ts";
 import { combatSplit, completedBoard, itemFit, pairCall, searchHpWeight, spearman, COMBAT_DECK_IDS } from "./combatScore.ts";
 import { COMBAT_WEIGHT_SEED, leastSquares, publicPlaceFit, scaledBody, unitKey } from "./combatWeights.ts";
-import { eliminationOrder, liveScore, LOBBY_SCALE_GRID, LOBBY_START_HP, pairAlive, playerDamage, winProbability } from "./lobbyHealth.ts";
+import { centeredPlaceMse, eliminationOrder, liveScore, LOBBY_SCALE_GRID, LOBBY_START_HP, pairAlive, playerDamage, selectLobbyScale, winProbability } from "./lobbyHealth.ts";
+import { liveCombatReport } from "./liveAdvice.ts";
 import { PSEUDO_PUBLIC } from "../data/pseudoPublic.ts";
 import { ensemblePlace, LATE_STAGE, lobbyExcludeKey, MATCH_MIN_UNITS, MIN_PAIR_GAMES, PSEUDO_FIT, pseudoPlace, shrunkDelta, SHRINK_GRID } from "./pseudoScore.ts";
 
@@ -1559,4 +1560,44 @@ assert(winProbability(null, 1, 1) === null, "a missing score has no win chance")
   selectGuide("15");
   assert(poolChampionCount(5) === champions().filter((unit) => unit.cost === 5).length, "set 15 uses its own 5-cost pool size");
   selectGuide("18");
+
+  const shiftedMse = centeredPlaceMse([
+    { compId: "s19-da-mel19-254", set: "19", meanPlace: 4.04, publicPlace: 4.44 },
+    { compId: "s19-classical-jhin", set: "19", meanPlace: 4.96, publicPlace: 5.36 },
+    { compId: "da-18-ahri-21947260", set: "18", meanPlace: 3.6, publicPlace: 5.46 },
+  ]);
+  const collapsedMse = centeredPlaceMse([
+    { compId: "s19-da-mel19-254", set: "19", meanPlace: 4.48, publicPlace: 4.44 },
+    { compId: "s19-classical-jhin", set: "19", meanPlace: 4.52, publicPlace: 5.36 },
+    { compId: "da-18-ahri-21947260", set: "18", meanPlace: 4.5, publicPlace: 5.46 },
+  ]);
+  assert(shiftedMse < 1e-12 && collapsedMse > 0.1, "centeredPlaceMse removes lobby offset and penalizes collapsed spread");
+  assert(
+    selectLobbyScale([
+      { scale: 2, centeredMse: shiftedMse },
+      { scale: 32, centeredMse: collapsedMse },
+    ]).scale === 2,
+    "selectLobbyScale picks the spread-matching interior scale over boundary 32",
+  );
+
+  const aluneComp = COMPS.find((comp) => comp.id === "da-18-alune");
+  assert(aluneComp != null, "alune comp for live combat advice");
+  if (aluneComp) {
+    const emptyReport = liveCombatReport([], [], {}, "2-1", aluneComp);
+    assert(!emptyReport.hasBoard && emptyReport.stageCurve.length === 4, "empty board still builds 4-stage target curve");
+    const midReport = liveCombatReport(
+      [
+        { championId: "DA_Karma18", stars: 1 },
+        { championId: "DA_18_Leona", stars: 1 },
+        { championId: "DA_18_Diana", stars: 1 },
+      ],
+      [{ championId: "DA_18_Rakan", stars: 2 }],
+      { DA_Component_NeedlesslyLargeRod: 1, DA_Component_SparringGloves: 1 },
+      "2-1",
+      aluneComp,
+    );
+    assert(midReport.hasBoard && midReport.predictedPlace != null && midReport.upgrades.length > 0, "live 2-1 board produces predicted place and upgrades");
+    assert(midReport.upgrades.every((u) => u.deltaScore > 0), "every suggested upgrade improves combat score");
+    assert(midReport.upgrades.some((u) => u.kind === "craft"), "held rod + gloves recommends crafting jeweled gauntlet");
+  }
 }

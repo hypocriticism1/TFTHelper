@@ -1,9 +1,10 @@
 import type { ReactNode } from "react";
 import { artifacts, champion, emblems, itemOf, traitOf } from "../data/guide.ts";
 import { deckRoll, formatRollCount } from "../data/shop.ts";
-import type { Comp, Star } from "../data/types.ts";
+import type { Comp, StageId, Star } from "../data/types.ts";
 import { balanceReport } from "../search/balance.ts";
 import { adviceLabel, finalBoardGear, itemAdvice, knownItemName, type CraftStep } from "../search/gear.ts";
+import { liveCombatReport, type LiveCombatReport, type UpgradeOption } from "../search/liveAdvice.ts";
 import { buildRoute, isTankUnit, pickHolder, whyHere, type PlannedUnit } from "../search/plan.ts";
 import { Playbook } from "./Playbook.tsx";
 import { Pips } from "./Pips.tsx";
@@ -11,18 +12,25 @@ import { Portrait } from "./Portrait.tsx";
 
 export function DeckView({
   comp,
+  boardUnits = [],
+  benchUnits = [],
   ownedIds,
   ownedUnits,
   boardCount,
   itemCounts,
+  stage = "2-1",
 }: {
   comp: Comp;
+  boardUnits?: readonly { championId: string; stars: Star }[];
+  benchUnits?: readonly { championId: string; stars: Star }[];
   ownedIds: readonly string[];
   ownedUnits: readonly { championId: string; stars: Star }[];
   boardCount: number;
   itemCounts: Readonly<Record<string, number>>;
+  stage?: StageId;
 }) {
   const route = buildRoute(comp, ownedIds);
+  const live = liveCombatReport(boardUnits, benchUnits, itemCounts, stage, comp);
   const back = comp.units.filter((id) => !isTankUnit(id));
   const front = comp.units.filter((id) => isTankUnit(id));
   const orderedBack = orderCarry(back, comp.carryId);
@@ -49,6 +57,8 @@ export function DeckView({
         </p>
       </div>
       <Playbook comp={comp} note="이 글은 상점 시뮬이 이 덱만 고정해 따르는 규칙이다. 아래 빌드업 그림은 그 시뮬의 단계가 아니다." />
+
+      <LiveCombatPanel report={live} />
 
       <div className="deck-board" aria-label="최종 덱">
         <UnitRow ids={orderedBack} comp={comp} boardCount={boardCount} owned={ownedUnits} gear={gear} />
@@ -223,6 +233,100 @@ function itemFace(id: string): { name: string; icon: string } {
     const row = Object.values(artifacts()).flat().find((artifact) => artifact.itemId === id);
     return { name: row?.name ?? knownItemName(id), icon: row?.icon ?? "" };
   }
+}
+
+function LiveCombatPanel({ report }: { report: LiveCombatReport }) {
+  const activeStage = report.stage === "4-1" ? "4-2" : report.stage;
+  return (
+    <section className="live-combat" aria-label="현재 보드 전투력 분석">
+      <div className="live-combat__head">
+        <div>
+          <h4>현재 필드 전투력 ({report.stage})</h4>
+          <p className="muted">{report.summary}</p>
+        </div>
+        <span className={`combat-badge${report.tier ? ` combat-badge--${report.tier}` : ""}`}>{report.tierLabel}</span>
+      </div>
+
+      {report.hasBoard && report.predictedPlace != null && report.score != null && (
+        <div className="live-metrics">
+          <div className="live-metric">
+            <small>예상 로비 등수</small>
+            <strong>{report.predictedPlace.toFixed(2)}등</strong>
+          </div>
+          <div className="live-metric">
+            <small>현재 보드 점수</small>
+            <strong>{report.score.toFixed(2)}</strong>
+          </div>
+          <div className="live-metric">
+            <small>표준 빌드업 대비</small>
+            <strong className={(report.gapScore ?? 0) >= 0 ? "delta-pos" : "delta-neg"}>
+              {(report.gapScore ?? 0) >= 0 ? "+" : ""}
+              {(report.gapScore ?? 0).toFixed(2)}점
+            </strong>
+          </div>
+          {report.winChance != null && (
+            <div className="live-metric">
+              <small>동일 단계 예상 승률</small>
+              <strong>{Math.round(report.winChance * 100)}%</strong>
+            </div>
+          )}
+        </div>
+      )}
+
+      {report.activeTraits.length > 0 && (
+        <div className="live-synergies" aria-label="활성 시너지">
+          {report.activeTraits.map((syn) => (
+            <span key={syn.id} className="syn-chip">
+              {syn.name} <strong>{syn.breakpoint}</strong> ({syn.count})
+            </span>
+          ))}
+        </div>
+      )}
+
+      <div className="stage-curve" aria-label="스테이지별 목표 전투력 곡선">
+        {report.stageCurve.map((pt) => (
+          <div key={pt.stage} className={`curve-step${pt.stage === activeStage ? " is-current" : ""}`}>
+            <span className="curve-stage">{pt.stage}</span>
+            <strong>{pt.predictedPlace.toFixed(2)}등</strong>
+            <small>{pt.units}기물 목표</small>
+          </div>
+        ))}
+      </div>
+
+      {report.upgrades.length > 0 && (
+        <div className="upgrade-block">
+          <h5>최우선 보드 강화 추천 (전투력 Δ)</h5>
+          <ol className="upgrade-list">
+            {report.upgrades.map((up) => (
+              <UpgradeRow key={up.id} option={up} />
+            ))}
+          </ol>
+        </div>
+      )}
+    </section>
+  );
+}
+
+function UpgradeRow({ option }: { option: UpgradeOption }) {
+  const champ = option.championId ? champion(option.championId) : null;
+  const itemFaceObj = option.iconIds[0] ? itemFace(option.iconIds[0]) : null;
+  return (
+    <li className="upgrade-row">
+      <span className={`upgrade-kind upgrade-kind--${option.kind}`}>{option.kindLabel}</span>
+      <div className="upgrade-icons">
+        {itemFaceObj && <Portrait src={itemFaceObj.icon} alt={itemFaceObj.name} size={32} />}
+        {champ && <Portrait src={champ.icon} alt={champ.name} size={32} />}
+      </div>
+      <div className="upgrade-body">
+        <strong>{option.title}</strong>
+        <small>{option.detail}</small>
+      </div>
+      <div className="upgrade-delta">
+        <strong className="delta-pos">+{option.deltaScore.toFixed(2)}점</strong>
+        <small>예상 {option.nextPlace.toFixed(2)}등</small>
+      </div>
+    </li>
+  );
 }
 
 function CraftStrip({ steps }: { steps: readonly CraftStep[] }) {

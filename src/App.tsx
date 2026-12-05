@@ -31,10 +31,13 @@ const INITIAL: Draft = {
 
 type Built = {
   ranked: RankedComp[];
+  boardUnits: { championId: string; stars: Star }[];
+  benchUnits: { championId: string; stars: Star }[];
   ownedUnits: { championId: string; stars: Star }[];
   ownedIds: string[];
   boardCount: number;
   items: Record<string, number>;
+  stage: StageId;
 };
 
 export function App() {
@@ -121,12 +124,23 @@ export function App() {
   }
 
   function build() {
-    const ownedUnits = held(draft);
-    const boardCount = draft.board.filter((unit) => unit !== null).length;
+    const boardUnits = draft.board.flatMap((unit) => (unit ? [{ championId: unit.championId, stars: unit.stars }] : []));
+    const benchUnits = draft.bench.flatMap((unit) => (unit ? [{ championId: unit.championId, stars: unit.stars }] : []));
+    const ownedUnits = [...boardUnits, ...benchUnits];
+    const boardCount = boardUnits.length;
     const items = itemCounts(draft.itemSlots);
     const ranked = rankComps({ units: ownedUnits, items, stage: draft.stage, boardCount }).slice(0, 10);
     setPicked(ranked[0]?.comp.id ?? null);
-    setBuilt({ ranked, ownedUnits, ownedIds: ownedUnits.map((unit) => unit.championId), boardCount, items });
+    setBuilt({
+      ranked,
+      boardUnits,
+      benchUnits,
+      ownedUnits,
+      ownedIds: ownedUnits.map((unit) => unit.championId),
+      boardCount,
+      items,
+      stage: draft.stage,
+    });
   }
 
   const selected = built?.ranked.find((row) => row.comp.id === picked) ?? built?.ranked[0] ?? null;
@@ -237,10 +251,13 @@ export function App() {
           <section className="panel deck-panel">
             <DeckView
               comp={selected.comp}
+              boardUnits={built.boardUnits}
+              benchUnits={built.benchUnits}
               ownedIds={built.ownedIds}
               ownedUnits={built.ownedUnits}
               boardCount={built.boardCount}
               itemCounts={built.items}
+              stage={built.stage}
             />
           </section>
         </section>

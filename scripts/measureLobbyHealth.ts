@@ -18,7 +18,7 @@ import { COMBAT_PUBLIC_SOURCE, publicBoard } from "../src/data/combatPublic.ts";
 import { selectGuide } from "../src/data/guide.ts";
 import "../src/data/seasons/index.ts";
 import { combatSplit, COMBAT_DECK_IDS, spearman } from "../src/search/combatScore.ts";
-import { LOBBY_SCALE_GRID, LOBBY_START_HP } from "../src/search/lobbyHealth.ts";
+import { centeredPlaceMse, LOBBY_SCALE_GRID, LOBBY_START_HP, selectLobbyScale } from "../src/search/lobbyHealth.ts";
 import { measureLobbyHealth, withRoster, type LobbyHealthTrial, type LobbyScoreMode, type RoundAction } from "../src/search/buildupSim.ts";
 import { PSEUDO_FIT, PSEUDO_NOTES, STAGE_MARKS } from "../src/search/pseudoScore.ts";
 import { wilson, type RateInterval } from "../src/search/shopStats.ts";
@@ -176,7 +176,12 @@ export async function main() {
   const requested = arg("scale");
   const fitIndexes = Array.from({ length: fitTrials }, (_, index) => index);
   const reportIndexes = Array.from({ length: reportTrials }, (_, index) => fitTrials + index);
-  const search: { scale: number; mse: number; rows: { compId: string; meanPlace: number; publicPlace: number; error: number }[] }[] = [];
+  const search: {
+    scale: number;
+    mse: number;
+    centeredMse: number;
+    rows: { compId: string; set: string; meanPlace: number; publicPlace: number; error: number }[];
+  }[] = [];
   let scale = requested == null ? null : Number(requested);
   if (scale == null) {
     for (const candidate of LOBBY_SCALE_GRID) {
@@ -186,16 +191,17 @@ export async function main() {
         const played = runDeck(id, "meta", 0, candidate, fitIndexes, score);
         const cell = summarize(id, played, started);
         if (cell.publicPlace == null || cell.placeError == null) throw new Error(`${id} was fit without a public place`);
-        rows.push({ compId: id, meanPlace: cell.meanPlace, publicPlace: cell.publicPlace, error: cell.placeError });
+        rows.push({ compId: id, set: cell.set, meanPlace: cell.meanPlace, publicPlace: cell.publicPlace, error: cell.placeError });
         printCell(`fit ${candidate}`, cell);
       }
       const mse = rows.reduce((sum, row) => sum + row.error ** 2, 0) / rows.length;
-      search.push({ scale: candidate, mse, rows });
-      console.log(`scale ${candidate} mse ${mse}`);
+      const centeredMse = centeredPlaceMse(rows);
+      search.push({ scale: candidate, mse, centeredMse, rows });
+      console.log(`scale ${candidate} centeredMse ${centeredMse.toFixed(4)} rawMse ${mse.toFixed(4)}`);
     }
-    const best = search.reduce((pick, row) => (row.mse < pick.mse - 1e-12 || (Math.abs(row.mse - pick.mse) <= 1e-12 && row.scale > pick.scale) ? row : pick));
+    const best = selectLobbyScale(search);
     scale = best.scale;
-    console.log(`locked scale ${scale}`);
+    console.log(`locked scale ${scale} (centeredMse ${best.centeredMse.toFixed(4)})`);
   }
   if (scale == null || !(scale > 0)) throw new Error("--scale must be positive");
   const locked = scale;
@@ -234,7 +240,7 @@ export async function main() {
     startHp: LOBBY_START_HP,
     scale: locked,
     scaleGrid: [...LOBBY_SCALE_GRID],
-    scaleRule: "Meta lobby only. Calibration decks with a published average place. Mean squared place error. A tie keeps the larger scale. Validation is not used.",
+    scaleRule: "Meta lobby only. Calibration decks with a published average place. Within-set mean-centered squared place error so closed-lobby 4.50 offset does not collapse spread. Validation is not used.",
     fitTrials,
     fitSeeds: `0-${fitTrials - 1}`,
     reportTrials,

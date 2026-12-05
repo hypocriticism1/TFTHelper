@@ -179,3 +179,49 @@ export function eliminationOrder(dead: readonly Dying[], rng: () => number): num
   rows.sort((a, b) => b.hp - a.hp || b.prevHp - a.prevHp || a.roll - b.roll);
   return rows.map((row) => row.index);
 }
+
+export type ScaleCalibrationRow = {
+  compId: string;
+  set?: string;
+  meanPlace: number;
+  publicPlace: number;
+};
+
+/**
+ * Within-lobby mean-centered MSE on calibration decks (falling back to global mean-centering
+ * when no single set has >= 2 calibration rows). Because an 8-player closed lobby always averages
+ * 4.50 while the measured subset's published places can average above or below 4.50, centering
+ * matches relative deck spread instead of collapsing every win probability toward 0.5 at max scale.
+ */
+export function centeredPlaceMse(rows: readonly ScaleCalibrationRow[]): number {
+  if (rows.length === 0) return Infinity;
+  const bySet = new Map<string, ScaleCalibrationRow[]>();
+  for (const row of rows) {
+    const key = row.set ?? (row.compId.startsWith("s19-") ? "19" : "18");
+    const list = bySet.get(key);
+    if (list) list.push(row);
+    else bySet.set(key, [row]);
+  }
+  const multi = [...bySet.values()].filter((group) => group.length >= 2);
+  const groups = multi.length > 0 ? multi : [[...rows]];
+  let sumSq = 0;
+  let count = 0;
+  for (const group of groups) {
+    const simMean = group.reduce((sum, r) => sum + r.meanPlace, 0) / group.length;
+    const pubMean = group.reduce((sum, r) => sum + r.publicPlace, 0) / group.length;
+    for (const r of group) {
+      sumSq += (r.meanPlace - simMean - (r.publicPlace - pubMean)) ** 2;
+      count += 1;
+    }
+  }
+  return count > 0 ? sumSq / count : Infinity;
+}
+
+export function selectLobbyScale<T extends { scale: number; centeredMse: number }>(candidates: readonly T[]): T {
+  if (candidates.length === 0) throw new Error("empty scale search");
+  return candidates.reduce((pick, row) => {
+    if (row.centeredMse < pick.centeredMse - 1e-12) return row;
+    if (pick.centeredMse < row.centeredMse - 1e-12) return pick;
+    return row.scale < pick.scale ? row : pick;
+  });
+}
