@@ -283,6 +283,12 @@ function runDeck(compId: MeasureDeckId, indexes: readonly number[], stream: Meas
   return summarize(compId, comp.name, rows, Date.now() - started, flag("diagnose"));
 }
 
+if (flag("lobby")) {
+  const { main } = await import("./measureLobbyHealth.ts");
+  await main();
+  process.exit(0);
+}
+
 const rulesName = arg("rules") ?? "all";
 let rules = shopRulesNamed(rulesName);
 const unlockArg = arg("unlock");
