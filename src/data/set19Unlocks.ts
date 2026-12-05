@@ -63,7 +63,7 @@ export const SET19_UNLOCK_DEFS: readonly UnlockDef[] = [
     level: null,
     levelText: null,
     readOn: READ,
-    note: "직스가 2성이고 재료나 완성 아이템이 1개 있으면 그 아이템을 직스에게 장착한 것으로 본다. 해금 기물은 상점에서 나오지 않는다.",
+    note: "직스가 2성이고 재료나 완성 아이템이 1개 있으면 그 아이템을 직스에게 장착한 것으로 본다. 해금되면 그 비용의 상점 풀에 들어가고, 다음 상점의 가장 오른쪽 칸에 1장이 뜬다.",
     check: { kind: "holder", unitId: "DA_Ziggs19", copies: 3, items: 1 },
   },
   {
@@ -75,7 +75,7 @@ export const SET19_UNLOCK_DEFS: readonly UnlockDef[] = [
     level: null,
     levelText: null,
     readOn: READ,
-    note: "스킬 횟수의 공개된 확률이 없어 이 400판에 넣지 않는다.",
+    note: "전투당 시전 횟수는 공개되어 있지 않다. 하이퍼팝이 켜져 있으면 필드에 있는 하이퍼팝 기물마다 플레이어 전투당 1회로 둔다. 2026-12-05 KST.",
     check: null,
   },
   {
@@ -87,7 +87,7 @@ export const SET19_UNLOCK_DEFS: readonly UnlockDef[] = [
     level: null,
     levelText: null,
     readOn: READ,
-    note: "한국어 문장은 스테이지 2 공동 선택 전이고, 영어 문장은 Stage 2 Carousel 전이다. 기한이 달라 이 400판에 넣지 않는다.",
+    note: "ko.js는 스테이지 2 공동 선택 전이고, Blitz와 Mobalytics(2026-12-02, 2026-12-05 KST에 다시 읽음)는 Stage 2 돌림판 전이다. 유료 새로고침 4회를 2-4 전에만 센다.",
     check: null,
   },
   {
@@ -99,7 +99,7 @@ export const SET19_UNLOCK_DEFS: readonly UnlockDef[] = [
     level: null,
     levelText: null,
     readOn: READ,
-    note: "처치 횟수의 공개된 확률이 없어 이 400판에 넣지 않는다.",
+    note: "전투당 처치 수는 공개되어 있지 않다. 하이퍼팝이 켜진 플레이어 전투에서 이기면 1킬로 둔다. 2026-12-05 KST.",
     check: null,
   },
   {
@@ -111,19 +111,20 @@ export const SET19_UNLOCK_DEFS: readonly UnlockDef[] = [
     level: null,
     levelText: null,
     readOn: READ,
-    note: "열광 수치의 공개된 확률이 없어 이 400판에 넣지 않는다.",
+    note: "성급 열광 3/6/12와 2·3·4·5특성 배율 1/1.5/3/3.5는 2026-12-05 KST에 읽은 리그 위키 특성 문장이다. 처치당 열광 1은 전투당 처치 수가 없어 더하지 않는다.",
     check: null,
   },
   {
     championId: "DA_Thresh19",
-    text: "클래식으로 적 250초 동안 매료 상태로 만들기",
+    // ko.js, read 2026-12-03 KST, says 250 seconds: "클래식으로 적 250초 동안 매료 상태로 만들기".
+    text: "클래식으로 적 275초 동안 매료 상태로 만들기",
     textUrl: KO,
     english: "Enemies spend 275 seconds Captivated by Classical",
     englishUrl: BLITZ,
     level: null,
     levelText: null,
     readOn: READ,
-    note: "한국어 문장은 250초이고 영어 문장은 275초다. 초가 다르고 매료 시간의 확률이 없어 이 400판에 넣지 않는다.",
+    note: "ko.js 원문(2026-12-03 KST)은 250초다. Hex & Roll은 그 250초를 PBE로 적고 패치 19.1을 275초로 적는다. Mobalytics도 275초다. 둘 다 2026-12-05 KST에 읽었다. 표시 문장은 275초다.",
     check: null,
   },
   {

@@ -41,6 +41,21 @@ import { bindField, fieldScore, milestoneBoardOk, resetField, starFactor } from 
 import { carryFallbackIds, storedTankItems, tankItemUnit } from "./gear.ts";
 import { CONTEST_COPIES, blocksNextLevel, holdOut, keptCopies, levelEssential, protectedGold, stillWanted } from "./shopPolicy.ts";
 import { SHOP_RULES } from "./shopRules.ts";
+import {
+  LULU_CASTS,
+  SERAPHINE_DEADLINE,
+  SERAPHINE_REROLLS,
+  TEEMO_HYPE,
+  THRESH_CAPTIVATE_SECONDS,
+  TRISTANA_KILLS,
+  captivateSeconds,
+  hyperpopCasts,
+  hyperpopHype,
+  hyperpopKills,
+  shopWeight,
+  stageBefore,
+  withRightmost,
+} from "./unlockProgress.ts";
 
 export const TRIALS = 400;
 
@@ -353,6 +368,18 @@ type SimState = {
   pending: GrantPending[];
   /** Components already given by Component Quest, so the next one is a different one. */
   questSeen: string[];
+  /** Unlock units added to this trial's shop, in unlock order. */
+  shopExtra: string[];
+  /** Rightmost-slot guarantees still waiting for the next rollShop. */
+  guarantee: string[];
+  /** Stage id when the unit unlocked into the shop. Empty when the flag is off. */
+  unlockedStage: Record<string, string>;
+  captivate: number;
+  casts: number;
+  kills: number;
+  hype: number;
+  /** Paid rerolls before 2-4. Seraphine's quest, not the lifetime reroll counter. */
+  seraphineRerolls: number;
 };
 
 type GrantPending =
@@ -384,6 +411,14 @@ function freshState(): SimState {
     levelAnvils: [],
     pending: [],
     questSeen: [],
+    shopExtra: [],
+    guarantee: [],
+    unlockedStage: {},
+    captivate: 0,
+    casts: 0,
+    kills: 0,
+    hype: 0,
+    seraphineRerolls: 0,
   };
 }
 
@@ -414,10 +449,17 @@ function levelUp(state: SimState) {
   }
 }
 
+function shopIdsOfCost(state: SimState, cost: number): readonly string[] {
+  const base = poolIdsByCost[cost] ?? [];
+  if (!SHOP_RULES.unlockShop || state.shopExtra.length === 0) return base;
+  const extra = state.shopExtra.filter((id) => costOf(id) === cost && !base.includes(id));
+  return extra.length > 0 ? [...base, ...extra] : base;
+}
+
 function randomOfCost(state: SimState, rng: () => number, cost: number): string | null {
-  const ids = (poolIdsByCost[cost] ?? []).filter((id) => (state.pool[id] ?? 0) > 0);
+  const ids = shopIdsOfCost(state, cost).filter((id) => (state.pool[id] ?? 0) > 0);
   if (!ids.length) return null;
-  const index = pickWeighted(rng, ids.map((id) => state.pool[id] ?? 0));
+  const index = pickWeighted(rng, ids.map((id) => shopWeight(state.pool[id] ?? 0, Boolean(state.unlockedStage[id]), state.owned[id] ?? 0)));
   return ids[index] ?? null;
 }
 
@@ -1148,7 +1190,17 @@ function rollShop(state: SimState, rng: () => number): string[] {
     state.pool[id] = (state.pool[id] ?? 0) - 1;
     slots.push(id);
   }
-  return slots;
+  // The guaranteed copy is the next rollShop after the unlock. Combat unlocks are judged after this
+  // round's shops, so that roll is the next round's free shop, or a later reroll if one is still queued.
+  // A reroll unlock (Seraphine) is queued after that reroll's shop, so the following rollShop gets the slot.
+  if (!SHOP_RULES.unlockShop || state.guarantee.length === 0 || slots.length === 0) return slots;
+  const promised = state.guarantee[0];
+  if (!promised) return slots;
+  const placed = withRightmost(slots, state.pool, promised);
+  if (!placed.placed) return slots;
+  state.guarantee.shift();
+  state.pool = placed.pool;
+  return placed.slots;
 }
 
 function buyShop(state: SimState, slots: readonly string[], comp: Comp, guide: GuideFinish, action: ShopAction, floor = 0): boolean {
@@ -1229,7 +1281,7 @@ function boardReady(state: SimState, comp: Comp, guide: GuideFinish): boolean {
   return milestoneBoardOk(comp, field.units, field.items, state.level) && carryReady(state, comp, guide);
 }
 
-function rerollRound(state: SimState, rng: () => number, comp: Comp, guide: GuideFinish, floor = 0) {
+function rerollRound(state: SimState, rng: () => number, comp: Comp, guide: GuideFinish, floor = 0, stage = "", got?: Set<string>) {
   let slots = rollShop(state, rng);
   let bought = buyShop(state, slots, comp, guide, "reroll", floor);
   let ready = boardReady(state, comp, guide);
@@ -1241,6 +1293,7 @@ function rerollRound(state: SimState, rng: () => number, comp: Comp, guide: Guid
     state.spent += REROLL_GOLD;
     state.rerolls += 1;
     slots = rollShop(state, rng);
+    if (got) tickSeraphine(state, comp, stage, got);
     bought = buyShop(state, slots, comp, guide, "reroll", floor);
     if (!bought) continue;
     ready = boardReady(state, comp, guide);
@@ -1248,10 +1301,10 @@ function rerollRound(state: SimState, rng: () => number, comp: Comp, guide: Guid
 }
 
 /** Keep the published cost of one level, reroll with the gold above it, then buy that level. */
-function splitRound(state: SimState, rng: () => number, comp: Comp, guide: GuideFinish, leveledNaturally: boolean) {
+function splitRound(state: SimState, rng: () => number, comp: Comp, guide: GuideFinish, leveledNaturally: boolean, stage = "", got?: Set<string>) {
   const levelFloor = leveledNaturally ? 0 : goldForOneLevel(state.level, state.xp, state.cheaper);
   const hold = protectedGold(state.level, guide.level, guide.minGold);
-  rerollRound(state, rng, comp, guide, Math.max(levelFloor, hold));
+  rerollRound(state, rng, comp, guide, Math.max(levelFloor, hold), stage, got);
   if (!leveledNaturally) buyOneLevel(state, protectedGold(state.level, guide.level, guide.minGold));
 }
 
@@ -1262,13 +1315,15 @@ function applyShopAction(
   rng: () => number,
   comp: Comp,
   guide: GuideFinish,
+  stage = "",
+  got?: Set<string>,
 ) {
   const hold = () => protectedGold(state.level, guide.level, guide.minGold);
   if (action === "level") {
     if (!leveledNaturally) buyOneLevel(state, hold());
     buyShop(state, rollShop(state, rng), comp, guide, "level", hold());
-  } else if (action === "split") splitRound(state, rng, comp, guide, leveledNaturally);
-  else if (action === "reroll") rerollRound(state, rng, comp, guide, hold());
+  } else if (action === "split") splitRound(state, rng, comp, guide, leveledNaturally, stage, got);
+  else if (action === "reroll") rerollRound(state, rng, comp, guide, hold(), stage, got);
   else buyShop(state, rollShop(state, rng), comp, guide, "save", hold());
 }
 
@@ -1308,7 +1363,7 @@ const POLICY =
   "라운드마다 리롤, 레벨, 50골드 이자 중 하나를 고른다. 한 라운드에서 나눌 수도 있다. 레벨 하나에 필요한 골드(4골드당 경험치 4)를 남기고 그 위로 리롤한 뒤, 남긴 골드로 레벨을 산다. 50골드 이자는 그대로 고를 수 있다. 레벨을 지날 때마다 조합 특성이 켜지고 피해와 수비가 모두 있는 보드면 통과다. 2성과 특성이 맞는 다른 구성도 통과한다. 2성은 비용의 2배, 3성은 3배이며 이 배수는 상점 확률이 아니다. 전투 승패는 반반이다. 조우 가중치, 상점, 이자, 경험치, 2·3·4단계 돌림판, 크립 전멸 보상을 공개된 표로 쓴다. 표에 적힌 재료 모루는 재료 8종에서 4개를 뽑아 핵심 아이템에 가장 도움이 되는 1개를 고르고, 완성 모루는 완성 아이템 4개 중 1개를 고른다. 구슬이 비용으로 적은 기물은 그 비용 상점 풀에서 균등하게 고른다. 구슬 표에 스패튤라 또는 뒤집개라고 적힌 줄은 그 아이템을 준다. 유물 모루가 적힌 줄은 유물 목록이 공개되어 있지 않아 유물을 만들지 않는다. 어느 쪽인지 적지 않은 아이콘, 복사기, 빛나는 상자는 넣지 않는다. 증강은 문장이 재료, 완성 아이템, 모루를 주는 것만 넣고, 같은 문장의 골드·경험치·기물·상징·유물은 넣지 않는다. 협곡야수 상점, 기물이 쓰는 칸 수, 체력은 넣지 않는다. 재료는 받는 즉시 합치지 않는다. 만들 수 있는 완성품은 캐리 핵심, 캐리 표의 다음 아이템, 저장된 탱커 아이템 순으로 하나씩 합친다. 마무리는 그 단계의 레벨, 핵심 기물, 골드, 별에 더해 아이템이 맞아야 한다. 캐리는 공개된 핵심 3개이고, 핵심을 못 구하면 그 기물 표의 다음 완성 아이템이다. 탱커는 그 조합에 저장된 탱커 기물이고, 그 기물이 필드에 있어야 한다. 아이템은 그 조합에 저장된 탱커 아이템만 쓴다. 그 목록에 탱커 아이템이 없으면 새 목록을 만들지 않는다. 가이드 레벨에 오른 뒤에는 그 단계의 최소 골드를 리롤과 구매로 깎지 않는다. 그 레벨의 보드는 저장된 탱커 기물을 두고, 리롤 중에도 그 기물이 없으면 산다. 같은 가치의 상점 기물은 더 싼 쪽을 먼저 산다. 50골드 이자 라운드에서는 다음 레벨에 필요한 골드를 핵심이 아닌 기물에 쓰지 않는다. 강한 보드가 찬 뒤에는 최종 덱에 없는 대기 기물을 판다. 돌림판의 82%와 15%는 지금 덱을 완성하는 재료 중 캐리 핵심 재료를 차선과 탱커 아이템보다 먼저 고른다. 3%는 재료 8종에서 균등하다. 팬과 스패튤라는 넣지 않는다.";
 
 const SET19_POLICY =
-  " 세트 19에서 해금 문장이 적힌 기물은 그 페이지에 상점 확률이 없어 풀에 넣지 않는다. 공개된 해금 문장은 빌드업의 단계다.";
+  " 세트 19에서 해금된 기물은 그 비용의 상점 풀에 들어가고, 다음 상점의 가장 오른쪽 칸에 1장이 뜬다. 아직 한 장도 없으면 등장 가중치는 남은 복사 수의 20%다. 해금 전에는 상점 밖에 두지 않는다. 공개된 해금 문장은 빌드업의 단계다.";
 
 export type BuildPath = {
   compId: string;
@@ -1374,6 +1429,8 @@ export type TrialMetrics = {
   itemsCrafted: boolean;
   tankOwned: boolean;
   tankFielded: boolean;
+  /** Stage when each unlock unit entered the shop. Empty when unlockShop is off. */
+  unlocks: { championId: string; stage: string }[];
 };
 
 function blankMetrics(): TrialMetrics {
@@ -1396,6 +1453,7 @@ function blankMetrics(): TrialMetrics {
     itemsCrafted: false,
     tankOwned: false,
     tankFielded: false,
+    unlocks: [],
   };
 }
 
@@ -1444,16 +1502,79 @@ function meetsUnlock(state: SimState, check: UnlockCheck, combatGold: number | n
   return Object.entries(state.owned).some(([id, copies]) => copies > 0 && check.holders.includes(id));
 }
 
-/** Grant one copy outside the shop. The pool is unchanged. */
-function applyUnlocks(state: SimState, comp: Comp, combatGold: number | null, got: Set<string>) {
+const HYPERPOP = "DA_GlitterBomb19";
+const CLASSICAL = "DA_Virtuosos19";
+
+/**
+ * Add the published copy count and queue the rightmost slot. Does not put a copy on the bench.
+ * The next rollShop, not this one, spends the queue.
+ */
+function openShopUnlock(state: SimState, id: string, stage: string) {
+  if (state.unlockedStage[id]) return;
+  state.unlockedStage[id] = stage;
+  const copies = POOL_COPIES_18[costOf(id)] ?? 0;
+  const key = poolKey(id);
+  state.pool[key] = (state.pool[key] ?? 0) + copies;
+  if (!state.shopExtra.includes(id)) state.shopExtra.push(id);
+  state.guarantee.push(id);
+}
+
+function wantsUnlock(comp: Comp, id: string): boolean {
+  return unlocksFor(comp).some((def) => def.championId === id);
+}
+
+/** Flag off grants one copy outside the shop and only for a published check. A null check stays ungranted. */
+function applyUnlocks(state: SimState, comp: Comp, combatGold: number | null, got: Set<string>, stage: string) {
   for (const def of unlocksFor(comp)) {
-    if (!def.check || got.has(def.championId)) continue;
-    if ((state.owned[def.championId] ?? 0) > 0) continue;
+    if (!def.check || got.has(def.championId) || state.unlockedStage[def.championId]) continue;
+    if (!SHOP_RULES.unlockShop && (state.owned[def.championId] ?? 0) > 0) continue;
     if (def.level != null && state.level < def.level) continue;
     if (!meetsUnlock(state, def.check, combatGold)) continue;
-    state.owned[def.championId] = 1;
+    if (SHOP_RULES.unlockShop) openShopUnlock(state, def.championId, stage);
+    else state.owned[def.championId] = 1;
     got.add(def.championId);
   }
+}
+
+function tryQuest(state: SimState, comp: Comp, id: string, ready: boolean, stage: string, got: Set<string>) {
+  if (!ready || !wantsUnlock(comp, id) || got.has(id) || state.unlockedStage[id]) return;
+  openShopUnlock(state, id, stage);
+  got.add(id);
+}
+
+/**
+ * Player-combat progress for the five quests that have no per-combat table.
+ * Augment, carousel, and creep rounds are not player combats.
+ */
+function tickCombatUnlocks(state: SimState, comp: Comp, guide: GuideFinish, win: boolean, stage: string, got: Set<string>) {
+  if (!SHOP_RULES.unlockShop) return;
+  const field = fieldBoard(state, comp, guide);
+  const hyper = field.units.filter((unit) => champById.get(unit.championId)?.traits.includes(HYPERPOP));
+  const classical = field.units.filter((unit) => champById.get(unit.championId)?.traits.includes(CLASSICAL));
+  state.captivate += captivateSeconds(classical.map((unit) => ({ id: unit.championId, copies: state.owned[unit.championId] ?? unit.copies })));
+  state.casts += hyperpopCasts(hyper.length);
+  state.kills += hyperpopKills(hyper.length, win);
+  state.hype += hyperpopHype(hyper.map((unit) => ({ copies: state.owned[unit.championId] ?? unit.copies })));
+  tryQuest(state, comp, "DA_Lulu19", state.casts >= LULU_CASTS, stage, got);
+  tryQuest(state, comp, "DA_Tristana19", state.kills >= TRISTANA_KILLS, stage, got);
+  tryQuest(state, comp, "DA_Teemo19", state.hype >= TEEMO_HYPE, stage, got);
+  tryQuest(state, comp, "DA_Thresh19", state.captivate >= THRESH_CAPTIVATE_SECONDS, stage, got);
+}
+
+function tickSeraphine(state: SimState, comp: Comp, stage: string, got: Set<string>) {
+  if (!SHOP_RULES.unlockShop || !stageBefore(stage, SERAPHINE_DEADLINE)) return;
+  state.seraphineRerolls += 1;
+  tryQuest(state, comp, "DA_Seraphine19_Indie", state.seraphineRerolls >= SERAPHINE_REROLLS, stage, got);
+}
+
+/** Stored tank items on an unlock unit count only after that unit is unlocked, bought, and fielded. */
+function itemGate(state: SimState, comp: Comp, units: readonly { championId: string }[], completed: readonly string[]): boolean {
+  const gear = finishGear(comp, units, completed);
+  if (!gear.ok) return false;
+  if (!SHOP_RULES.unlockShop) return true;
+  const tank = finishTankId(comp);
+  if (!tank || !wantsUnlock(comp, tank)) return true;
+  return Boolean(state.unlockedStage[tank]) && (state.owned[tank] ?? 0) > 0 && units.some((unit) => unit.championId === tank);
 }
 
 function boardLevels(guide: GuideFinish): number[] {
@@ -1828,7 +1949,7 @@ function playTrial(
     if (step.kind === "carousel" && step.stage >= 2 && step.stage <= 4) giveCarousel(state, comp, rng);
     else if (step.kind !== "carousel") {
       const action = actionAt.get(step.id) ?? "save";
-      applyShopAction(state, leveledNaturally, action, rng, comp, guide);
+      applyShopAction(state, leveledNaturally, action, rng, comp, guide, step.id, granted);
       remember(state, comp, guide);
       flushLevelGrants(grantCtx);
     }
@@ -1842,22 +1963,25 @@ function playTrial(
         state.winStreak = 0;
       }
       state.gold += (win ? WIN_GOLD : 0) + streakGold(win ? state.winStreak : state.lossStreak);
-      if (step.kind === "combat") flushCombatGrants(grantCtx, win);
+      if (step.kind === "combat") {
+        flushCombatGrants(grantCtx, win);
+        tickCombatUnlocks(state, comp, guide, win, step.id, granted);
+      }
     }
     if (step.kind === "creep" || step.id === "1-4") giveCreep(state, comp, step.stage, rng);
     const combatGold = step.kind === "combat" ? state.gold : null;
     state.gold += interestGold(state.gold);
     if (index >= start && index <= end) {
-      applyUnlocks(state, comp, combatGold, granted);
+      applyUnlocks(state, comp, combatGold, granted, step.id);
       const field = fieldBoard(state, comp, guide);
       const ok = milestoneBoardOk(comp, field.units, field.items, state.level);
       if (options?.trace) {
         const roundNo = index - start + 1;
         const carry = state.owned[comp.carryId] ?? 0;
         const onBoard = field.units.some((unit) => unit.championId === comp.carryId);
-        const gear = finishGear(comp, field.units, state.completed);
+        const gated = itemGate(state, comp, field.units, state.completed);
         const unitNow = state.level >= guide.level && onBoard && state.gold >= guide.minGold && carry >= guide.carryCopies;
-        const itemNow = unitNow && gear.ok;
+        const itemNow = unitNow && gated;
         if (unitNow && metrics.unitRound == null) {
           metrics.unitRound = roundNo;
           metrics.unitStage = step.id;
@@ -1886,8 +2010,9 @@ function playTrial(
           metrics.carryOff = !onBoard;
           metrics.copiesShort = carry < guide.carryCopies;
           metrics.goldShort = state.gold < guide.minGold;
-          metrics.gearShort = !gear.ok;
+          metrics.gearShort = !gated;
           metrics.itemsCrafted = storedItemsReady(comp, state.completed);
+          metrics.unlocks = Object.entries(state.unlockedStage).map(([championId, stage]) => ({ championId, stage }));
           metrics.tankOwned = tank != null && (state.owned[tank] ?? 0) > 0;
           metrics.tankFielded = tank != null && field.units.some((unit) => unit.championId === tank);
         }
@@ -1901,9 +2026,10 @@ function playTrial(
         const carry = state.owned[comp.carryId] ?? 0;
         const onBoard = field.units.some((unit) => unit.championId === comp.carryId);
         const gear = finishGear(comp, field.units, state.completed);
+        const gated = itemGate(state, comp, field.units, state.completed);
         const unitOk = state.level >= guide.level && onBoard && state.gold >= guide.minGold && carry >= guide.carryCopies;
-        const itemOk = unitOk && gear.ok;
-        const finalOk = state.level >= guide.level && state.gold >= guide.minGold && carry >= guide.carryCopies && onBoard && ok && gear.ok;
+        const itemOk = unitOk && gated;
+        const finalOk = state.level >= guide.level && state.gold >= guide.minGold && carry >= guide.carryCopies && onBoard && ok && gated;
         if (record) deadline = { stage: step.id, level: state.level, units: field.units, itemIds: gear.ok ? gear.itemIds : field.items };
         const levelOk = levels.map((level) => seen.has(level) && lastOk.get(level) === true);
         return {
@@ -1943,7 +2069,7 @@ export function runPath(comp: Comp, actions: readonly RoundAction[], trials = TR
   const unlockDefs = unlocksFor(comp);
   const unlockHits = new Map<string, number>();
   for (const def of unlockDefs) {
-    if (def.check) unlockHits.set(def.championId, 0);
+    if (def.check || SHOP_RULES.unlockShop) unlockHits.set(def.championId, 0);
   }
   const seed = hashSeed(comp.id);
   for (let trial = 0; trial < trials; trial += 1) {
@@ -2051,7 +2177,7 @@ export function runPath(comp: Comp, actions: readonly RoundAction[], trials = TR
             levelText: def.levelText,
             readOn: def.readOn,
             note: def.note,
-            hits: def.check ? (unlockHits.get(def.championId) ?? 0) : null,
+            hits: def.check || SHOP_RULES.unlockShop ? (unlockHits.get(def.championId) ?? 0) : null,
           })),
         }
       : {}),
@@ -2286,7 +2412,7 @@ function playMatched(decks: readonly Comp[], rng: () => number): MatchedPlay {
       if (index >= start) actions.push({ stage: step.id, action });
       if (target) {
         const guide = guideFor(target.id);
-        applyShopAction(state, leveledNaturally, action, rng, target, guide);
+        applyShopAction(state, leveledNaturally, action, rng, target, guide, step.id, granted);
         remember(state, target, guide);
         flushLevelGrants(grantCtx);
       }
@@ -2301,7 +2427,10 @@ function playMatched(decks: readonly Comp[], rng: () => number): MatchedPlay {
         state.winStreak = 0;
       }
       state.gold += (win ? WIN_GOLD : 0) + streakGold(win ? state.winStreak : state.lossStreak);
-      if (step.kind === "combat") flushCombatGrants(grantCtx, win);
+      if (step.kind === "combat" && target) {
+        flushCombatGrants(grantCtx, win);
+        tickCombatUnlocks(state, target, guideFor(target.id), win, step.id, granted);
+      } else if (step.kind === "combat") flushCombatGrants(grantCtx, win);
     }
     if (step.kind === "creep" || step.id === "1-4") giveCreep(state, target ?? anchor, step.stage, rng, open);
     const combatGold = step.kind === "combat" ? state.gold : null;
@@ -2310,7 +2439,7 @@ function playMatched(decks: readonly Comp[], rng: () => number): MatchedPlay {
       const openNow = openAt(decks, step.id);
       const chosen = bestDeck(openNow, state.components, state.completed);
       if (chosen) {
-        applyUnlocks(state, chosen, combatGold, granted);
+        applyUnlocks(state, chosen, combatGold, granted, step.id);
         const guide = guideFor(chosen.id);
         const field = fieldBoard(state, chosen, guide);
         const ok = milestoneBoardOk(chosen, field.units, field.items, state.level);
@@ -2322,13 +2451,14 @@ function playMatched(decks: readonly Comp[], rng: () => number): MatchedPlay {
           const carry = state.owned[chosen.carryId] ?? 0;
           const onBoard = field.units.some((unit) => unit.championId === chosen.carryId);
           const gear = finishGear(chosen, field.units, state.completed);
+          const gated = itemGate(state, chosen, field.units, state.completed);
           const finalOk =
             state.level >= guide.level &&
             state.gold >= guide.minGold &&
             carry >= guide.carryCopies &&
             onBoard &&
             ok &&
-            gear.ok &&
+            gated &&
             chainAlive(guide, seen, lastOk);
           if (finalOk) {
             return {
