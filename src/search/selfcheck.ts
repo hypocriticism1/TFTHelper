@@ -1083,7 +1083,7 @@ withRoster(
       setShopRules({ unlockShop: false });
       try {
         const locked = measureTrials(jhin, jhinActions, [0, 1, 2, 3, 4], "holdout");
-        assert(locked.every((row) => row.unlocks.length === 0 && !row.tankOwned && !row.itemOk), "flag off does not grant thresh or finish his tank items");
+        assert(locked.every((row) => row.unlocks.length === 0 && !row.tankOwned && !row.legacyItemOk), "flag off does not grant thresh or finish his tank items");
         const ziggsOff = measureTrials(ziggs, ziggsActions, [0, 1, 2, 3, 4], "holdout");
         assert(ziggsOff.every((row) => row.unlocks.length === 0), "flag off keeps cumulative units out of the unlock list");
       } finally {
@@ -1114,8 +1114,8 @@ withRoster(
       const opened = measureTrials(jhin, jhinActions, [0, 1, 2, 3, 4], "holdout");
       for (const row of opened) {
         const thresh = row.unlocks.find((mark) => mark.championId === "DA_Thresh19");
-        if (row.tankFielded || row.itemOk) assert(thresh, "thresh tank items count only after he unlocks");
-        if (!thresh) assert(!row.itemOk, "jhin tank items fail before thresh unlocks");
+        if (row.tankFielded || row.legacyItemOk) assert(thresh, "the guide-stage tank gate counts only after thresh unlocks");
+        if (!thresh) assert(!row.legacyItemOk, "the guide-stage jhin gate fails before thresh unlocks");
       }
     }
     const fresh = simulateBuildups();
@@ -1222,11 +1222,21 @@ if (measureBramble && brambleActions) {
     assert(Boolean(diagnosed[0].miss) === !plain[0].itemOk, "only an item miss has a cause");
   }
   for (const row of traced) {
-    assert(row.itemOk ? row.unitOk : true, "item finish includes the unit gate");
+    assert(row.legacyItemOk ? row.unitOk : true, "the guide-stage item gate includes the unit gate");
     if (row.unitOk) assert(row.unitRound != null && row.unitSpent >= 0 && row.unitRerolls >= 0, "unit finish records a round");
-    if (row.itemOk) assert(row.itemRound != null && row.itemRound >= (row.unitRound ?? 0), "item finish is not before the unit finish");
+    if (row.itemOk) assert(row.itemRound != null, "item finish records a round");
     if (!row.unitOk) assert(row.unitRound == null, "a missed unit gate has no finish round");
     assert(row.unlocks.length === 0, "set 18 has no unlock quest");
+  }
+  setShopRules({ itemAtFiveOne: false, looseTank: false });
+  try {
+    const coupled = measureTrials(measureBramble, brambleActions, [0, 1], "holdout");
+    for (const row of coupled) {
+      assert(row.itemOk === row.legacyItemOk && row.strictOk === row.legacyStrictOk, "flags off keep the guide-stage item gate");
+      assert(!row.itemOk || row.unitOk, "flags off item gate includes the unit");
+    }
+  } finally {
+    setShopRules({ itemAtFiveOne: true, looseTank: true });
   }
   setShopRules({ unlockShop: false });
   try {

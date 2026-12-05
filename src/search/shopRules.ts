@@ -60,6 +60,17 @@ export type ShopRules = {
    * Off opens them on receipt, which is PR #8.
    */
   holdAnvil: boolean;
+  /**
+   * Item and strict gates are scored at 5-1 for every deck, apart from the unit gate.
+   * The trial keeps playing through 5-1 after the deck's own unit round.
+   * Off scores them at that deck's guide stage and stops there, which is PR #8.
+   */
+  itemAtFiveOne: boolean;
+  /**
+   * Stored tank items count from the crafted list when the tank is not on the board.
+   * Off requires that tank on the field, which is PR #8.
+   */
+  looseTank: boolean;
 };
 
 export const SHOP_RULES: ShopRules = {
@@ -76,6 +87,8 @@ export const SHOP_RULES: ShopRules = {
   itemReforge: true,
   itemRemover: true,
   holdAnvil: true,
+  itemAtFiveOne: true,
+  looseTank: true,
 };
 
 /**
@@ -102,6 +115,8 @@ export function setShopRules(next: Partial<ShopRules>): ShopRules {
   if (next.itemReforge != null) SHOP_RULES.itemReforge = next.itemReforge;
   if (next.itemRemover != null) SHOP_RULES.itemRemover = next.itemRemover;
   if (next.holdAnvil != null) SHOP_RULES.holdAnvil = next.holdAnvil;
+  if (next.itemAtFiveOne != null) SHOP_RULES.itemAtFiveOne = next.itemAtFiveOne;
+  if (next.looseTank != null) SHOP_RULES.looseTank = next.looseTank;
   return { ...SHOP_RULES };
 }
 
@@ -120,6 +135,8 @@ const PREVIOUS_OFF = {
   itemReforge: false,
   itemRemover: false,
   holdAnvil: false,
+  itemAtFiveOne: false,
+  looseTank: false,
 } as const;
 
 export function shopRulesOff(): ShopRules {
@@ -142,6 +159,8 @@ export function shopRulesOn(): ShopRules {
     itemReforge: true,
     itemRemover: true,
     holdAnvil: true,
+    itemAtFiveOne: true,
+    looseTank: true,
   });
 }
 

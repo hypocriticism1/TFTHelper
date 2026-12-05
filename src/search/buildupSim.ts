@@ -1960,11 +1960,19 @@ export type BuildPath = {
 type Snap = { stage: string; level: number; units: FieldUnit[]; itemIds: string[] };
 
 export type TrialMetrics = {
-  /** Deadline gate. The same check the stored path uses for unitHits and itemHits. */
+  /** Unit gate at the deck's own guide stage. The stored path uses this for unitHits. */
   unitOk: boolean;
+  /** Headline item gate. With the new flags this is 5-1 and does not require the unit gate. */
   itemOk: boolean;
-  /** Exact stored cores and tank items, worn under the same board rules. Fallbacks and substitutes do not count. */
+  /** Headline strict gate. Exact cores and tank items, without fallbacks. */
   strictOk: boolean;
+  /** PR #8 gate at the deck's guide stage: unit, fielded tank, and the stored items. */
+  legacyItemOk: boolean;
+  legacyStrictOk: boolean;
+  /** Item snapshot at the end of these rounds. 4-2 and 4-5 are before a deadline settle. */
+  itemAt42: boolean;
+  itemAt45: boolean;
+  itemAt51: boolean;
   /** First round, counting from 2-1, where that gate held. Null when the deadline gate failed. */
   unitRound: number | null;
   itemRound: number | null;
@@ -1995,6 +2003,11 @@ function blankMetrics(): TrialMetrics {
     unitOk: false,
     itemOk: false,
     strictOk: false,
+    legacyItemOk: false,
+    legacyStrictOk: false,
+    itemAt42: false,
+    itemAt45: false,
+    itemAt51: false,
     unitRound: null,
     itemRound: null,
     unitStage: null,
@@ -2137,6 +2150,32 @@ function tickSeraphine(state: SimState, comp: Comp, stage: string, got: Set<stri
   if (!SHOP_RULES.unlockShop || !stageBefore(stage, SERAPHINE_DEADLINE)) return;
   state.seraphineRerolls += 1;
   tryQuest(state, comp, "DA_Seraphine19_Indie", state.seraphineRerolls >= SERAPHINE_REROLLS, stage, got);
+}
+
+/** Exact stored cores and stored tank items in the crafted list. No board and no fallbacks. */
+function exactList(comp: Comp, completed: readonly string[]): boolean {
+  const used: string[] = [];
+  for (const id of comp.carryItems) {
+    if (!haveCopy(completed, id, used)) return false;
+    used.push(id);
+  }
+  for (const id of storedTankItems(comp)) {
+    if (comp.carryItems.includes(id)) continue;
+    if (!haveCopy(completed, id, used)) return false;
+    used.push(id);
+  }
+  return true;
+}
+
+/** Item half of the finish. Loose tank reads the crafted list, including items parked off the tank. */
+function itemSnapshot(state: SimState, comp: Comp, units: readonly { championId: string }[]): boolean {
+  if (SHOP_RULES.looseTank) return storedItemsReady(comp, state.completed);
+  return itemGate(state, comp, units, visibleCompleted(state));
+}
+
+function strictSnapshot(state: SimState, comp: Comp, units: readonly { championId: string }[]): boolean {
+  if (SHOP_RULES.looseTank) return exactList(comp, state.completed);
+  return exactGear(comp, units, visibleCompleted(state)) && (!SHOP_RULES.unlockShop || strictUnlock(state, comp, units));
 }
 
 function strictUnlock(state: SimState, comp: Comp, units: readonly { championId: string }[]): boolean {
@@ -2530,13 +2569,16 @@ function playTrial(
   sellSpare(state, comp, guide);
   const actionAt = new Map(actions.map((row) => [row.stage, row.action]));
   const start = ROUNDS.findIndex((step) => step.id === "2-1");
-  const end = ROUNDS.findIndex((step) => step.id === guide.stage);
+  const playStage = SHOP_RULES.itemAtFiveOne ? "5-1" : guide.stage;
+  const end = ROUNDS.findIndex((step) => step.id === playStage);
+  const unitAt = ROUNDS.findIndex((step) => step.id === guide.stage);
   const levels = boardLevels(guide);
   const seen = new Set<number>();
   const lastOk = new Map<number, boolean>();
   const snaps = new Map<number, Snap>();
   const granted = new Set<string>();
   let deadline: Snap | null = null;
+  let handed: Omit<Play, "metrics" | "itemMiss"> | null = null;
   for (let index = 0; index < ROUNDS.length; index += 1) {
     const step = ROUNDS[index];
     if (!step) break;
@@ -2578,85 +2620,118 @@ function playTrial(
     state.gold += interestGold(state.gold);
     if (index >= start && index <= end) {
       applyUnlocks(state, comp, combatGold, granted, step.id);
-      if (index === end) settleTools(state, comp, rng);
+      if ((step.id === "4-2" || step.id === "4-5") && step.id !== playStage) {
+        const early = fieldBoard(state, comp, guide);
+        const marked = itemSnapshot(state, comp, early.units);
+        if (step.id === "4-2") metrics.itemAt42 = marked;
+        if (step.id === "4-5") metrics.itemAt45 = marked;
+      }
+      const atUnit = index === unitAt;
+      const atEnd = index === end;
+      if (atUnit || atEnd) settleTools(state, comp, rng);
       const bag = finishBag(state, comp);
       const field = fieldBoard(state, comp, guide);
       const ok = milestoneBoardOk(comp, field.units, field.items, state.level);
-      if (options?.trace) {
+      const carry = state.owned[comp.carryId] ?? 0;
+      const onBoard = field.units.some((unit) => unit.championId === comp.carryId);
+      const unitNow = state.level >= guide.level && onBoard && state.gold >= guide.minGold && carry >= guide.carryCopies;
+      const marked = itemSnapshot(state, comp, field.units);
+      if (step.id === "4-2" && atEnd) metrics.itemAt42 = marked;
+      if (step.id === "5-1") metrics.itemAt51 = marked;
+      if (options?.trace && index <= unitAt) {
         const roundNo = index - start + 1;
-        const carry = state.owned[comp.carryId] ?? 0;
-        const onBoard = field.units.some((unit) => unit.championId === comp.carryId);
-        const gated = itemGate(state, comp, field.units, bag);
-        const unitNow = state.level >= guide.level && onBoard && state.gold >= guide.minGold && carry >= guide.carryCopies;
-        const itemNow = unitNow && gated;
         if (unitNow && metrics.unitRound == null) {
           metrics.unitRound = roundNo;
           metrics.unitStage = step.id;
           metrics.unitSpent = state.spent;
           metrics.unitRerolls = state.rerolls;
         }
+        if (atUnit && !unitNow) {
+          metrics.unitRound = null;
+          metrics.unitStage = null;
+        }
+      }
+      if (options?.trace) {
+        const roundNo = index - start + 1;
+        const itemNow = SHOP_RULES.itemAtFiveOne ? marked : unitNow && marked;
         if (itemNow && metrics.itemRound == null) {
           metrics.itemRound = roundNo;
           metrics.itemStage = step.id;
           metrics.itemSpent = state.spent;
           metrics.itemRerolls = state.rerolls;
         }
-        if (index === end) {
-          const tank = finishTankId(comp);
-          metrics.unitOk = unitNow;
-          metrics.itemOk = itemNow;
-          metrics.strictOk = unitNow && exactGear(comp, field.units, bag) && (!SHOP_RULES.unlockShop || strictUnlock(state, comp, field.units));
-          if (!unitNow) {
-            metrics.unitRound = null;
-            metrics.unitStage = null;
-          }
-          if (!itemNow) {
-            metrics.itemRound = null;
-            metrics.itemStage = null;
-          }
-          metrics.levelShort = state.level < guide.level;
-          metrics.carryOff = !onBoard;
-          metrics.copiesShort = carry < guide.carryCopies;
-          metrics.goldShort = state.gold < guide.minGold;
-          metrics.gearShort = !gated;
-          metrics.itemsCrafted = storedItemsReady(comp, bag);
-          metrics.unlocks = Object.entries(state.unlockedStage).map(([championId, stage]) => ({ championId, stage }));
-          metrics.promiseShops = state.promiseShops;
-          metrics.tankOwned = tank != null && (state.owned[tank] ?? 0) > 0;
-          metrics.tankFielded = tank != null && field.units.some((unit) => unit.championId === tank);
-        }
       }
-      if (state.level >= 4 && state.level < guide.level) {
+      if (index <= unitAt && state.level >= 4 && state.level < guide.level) {
         seen.add(state.level);
         lastOk.set(state.level, ok);
         if (record) snaps.set(state.level, { stage: step.id, level: state.level, units: field.units, itemIds: field.items });
       }
-      if (index === end) {
-        const carry = state.owned[comp.carryId] ?? 0;
-        const onBoard = field.units.some((unit) => unit.championId === comp.carryId);
-        const gear = finishGear(comp, field.units, bag);
+      if (atUnit) {
         const gated = itemGate(state, comp, field.units, bag);
-        const unitOk = state.level >= guide.level && onBoard && state.gold >= guide.minGold && carry >= guide.carryCopies;
-        const itemOk = unitOk && gated;
+        const legacyItem = unitNow && gated;
+        const legacyStrict = unitNow && exactGear(comp, field.units, bag) && (!SHOP_RULES.unlockShop || strictUnlock(state, comp, field.units));
+        const gear = finishGear(comp, field.units, bag);
         const finalOk = state.level >= guide.level && state.gold >= guide.minGold && carry >= guide.carryCopies && onBoard && ok && gated;
         if (record) deadline = { stage: step.id, level: state.level, units: field.units, itemIds: gear.ok ? gear.itemIds : field.items };
         const levelOk = levels.map((level) => seen.has(level) && lastOk.get(level) === true);
-        return {
+        const tank = finishTankId(comp);
+        metrics.unitOk = unitNow;
+        metrics.legacyItemOk = legacyItem;
+        metrics.legacyStrictOk = legacyStrict;
+        metrics.levelShort = state.level < guide.level;
+        metrics.carryOff = !onBoard;
+        metrics.copiesShort = carry < guide.carryCopies;
+        metrics.goldShort = state.gold < guide.minGold;
+        metrics.unlocks = Object.entries(state.unlockedStage).map(([championId, stage]) => ({ championId, stage }));
+        metrics.promiseShops = state.promiseShops;
+        metrics.tankOwned = tank != null && (state.owned[tank] ?? 0) > 0;
+        metrics.tankFielded = tank != null && field.units.some((unit) => unit.championId === tank);
+        handed = {
           chain: levelOk.every(Boolean) && finalOk,
           levelOk,
           finalOk,
-          unitOk,
-          itemOk,
+          unitOk: unitNow,
+          itemOk: legacyItem,
           snaps,
           deadline,
           granted: [...granted],
+        };
+      }
+      if (atEnd) {
+        if (!handed) throw new Error(`${comp.id} missed ${guide.stage}`);
+        const looseReady = storedItemsReady(comp, state.completed);
+        const looseStrict = exactList(comp, state.completed);
+        const headline = SHOP_RULES.itemAtFiveOne
+          ? SHOP_RULES.looseTank
+            ? looseReady
+            : marked
+          : SHOP_RULES.looseTank
+            ? handed.unitOk && looseReady
+            : handed.itemOk;
+        const strict = SHOP_RULES.itemAtFiveOne
+          ? SHOP_RULES.looseTank
+            ? looseStrict
+            : strictSnapshot(state, comp, field.units)
+          : SHOP_RULES.looseTank
+            ? handed.unitOk && looseStrict
+            : metrics.legacyStrictOk;
+        metrics.itemOk = headline;
+        metrics.strictOk = strict;
+        metrics.gearShort = !marked;
+        metrics.itemsCrafted = SHOP_RULES.looseTank ? storedItemsReady(comp, state.completed) : storedItemsReady(comp, bag);
+        if (!headline) {
+          metrics.itemRound = null;
+          metrics.itemStage = null;
+        }
+        return {
+          ...handed,
           metrics,
-          itemMiss: options?.diagnose && !itemOk ? explainItemMiss(state, comp, field.units, unitOk) : null,
+          itemMiss: options?.diagnose && !headline ? explainItemMiss(state, comp, field.units, handed.unitOk) : null,
         };
       }
     }
   }
-  throw new Error(`${comp.id} missed ${guide.stage}`);
+  throw new Error(`${comp.id} missed ${playStage}`);
 }
 
 function scored(units: readonly FieldUnit[], itemIds: readonly string[]) {
@@ -2928,10 +3003,10 @@ export function diagnoseTrials(
   const rows: DiagnosedTrial[] = [];
   for (const index of indexes) {
     const played = playTrial(comp, guide, actions, mulberry32(measureSeed(stream, comp.id, index)), false, { trace: true, contest, diagnose: true });
-    if (played.unitOk !== played.metrics.unitOk || played.itemOk !== played.metrics.itemOk) {
+    if (played.unitOk !== played.metrics.unitOk || played.itemOk !== played.metrics.legacyItemOk) {
       throw new Error(`${comp.id} trace disagreed with the deadline gate`);
     }
-    if (played.itemOk) {
+    if (played.metrics.itemOk) {
       if (played.itemMiss) throw new Error(`${comp.id} item finish was classified as a miss`);
     } else if (!played.itemMiss) throw new Error(`${comp.id} item miss had no cause`);
     else if (played.itemMiss.itemsReady !== played.metrics.itemsCrafted) throw new Error(`${comp.id} item diagnosis disagreed with the crafted flag`);
@@ -2954,11 +3029,11 @@ export function measureTrials(
   const rows: TrialMetrics[] = [];
   for (const index of indexes) {
     const played = playTrial(comp, guide, actions, mulberry32(measureSeed(stream, comp.id, index)), false, { trace: true, contest });
-    if (played.unitOk !== played.metrics.unitOk || played.itemOk !== played.metrics.itemOk) {
+    if (played.unitOk !== played.metrics.unitOk || played.itemOk !== played.metrics.legacyItemOk) {
       throw new Error(`${comp.id} trace disagreed with the deadline gate`);
     }
     if (played.unitOk && played.metrics.unitRound == null) throw new Error(`${comp.id} unit finish had no round`);
-    if (played.itemOk && played.metrics.itemRound == null) throw new Error(`${comp.id} item finish had no round`);
+    if (played.metrics.itemOk && played.metrics.itemRound == null) throw new Error(`${comp.id} item finish had no round`);
     rows.push(played.metrics);
   }
   return rows;

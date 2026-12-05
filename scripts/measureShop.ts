@@ -35,6 +35,11 @@ type DeckSummary = {
   unit: RateInterval;
   item: RateInterval;
   strict: RateInterval;
+  legacyItem: RateInterval;
+  legacyStrict: RateInterval;
+  itemAt42: RateInterval;
+  itemAt45: RateInterval;
+  itemAt51: RateInterval;
   unitRounds: Moment | null;
   itemRounds: Moment | null;
   unitGold: Moment | null;
@@ -162,6 +167,11 @@ function summarize(compId: string, compName: string, rows: readonly TrialMetrics
     unit: wilson(unitHits, rows.length),
     item: wilson(itemHits, rows.length),
     strict: wilson(strictHits, rows.length),
+    legacyItem: wilson(rows.filter((row) => row.legacyItemOk).length, rows.length),
+    legacyStrict: wilson(rows.filter((row) => row.legacyStrictOk).length, rows.length),
+    itemAt42: wilson(rows.filter((row) => row.itemAt42).length, rows.length),
+    itemAt45: wilson(rows.filter((row) => row.itemAt45).length, rows.length),
+    itemAt51: wilson(rows.filter((row) => row.itemAt51).length, rows.length),
     unitRounds: moment(unitRows.map((row) => row.unitRound ?? 0)),
     itemRounds: moment(itemRows.map((row) => row.itemRound ?? 0)),
     unitGold: moment(unitRows.map((row) => row.unitSpent)),
@@ -215,6 +225,11 @@ function printTable(rows: readonly DeckSummary[]) {
         `unit ${rateText(row.unit)}`,
         `item ${rateText(row.item)}`,
         `strict ${rateText(row.strict)}`,
+        `legacy-item ${rateText(row.legacyItem)}`,
+        `legacy-strict ${rateText(row.legacyStrict)}`,
+        `at 4-2 ${rateText(row.itemAt42)}`,
+        `at 4-5 ${rateText(row.itemAt45)}`,
+        `at 5-1 ${rateText(row.itemAt51)}`,
         `unit rounds ${momentText(row.unitRounds)} @ ${row.unitMedianStage ?? "—"}`,
         `item rounds ${momentText(row.itemRounds)} @ ${row.itemMedianStage ?? "—"}`,
         `unit gold ${momentText(row.unitGold)}`,
@@ -269,6 +284,8 @@ for (const [name, key] of [
   ["reforge", "itemReforge"],
   ["remover", "itemRemover"],
   ["anvil", "holdAnvil"],
+  ["five", "itemAtFiveOne"],
+  ["loose", "looseTank"],
 ] as const) {
   const value = arg(name);
   if (value === "off" || value === "on") rules = setShopRules({ [key]: value === "on" });
