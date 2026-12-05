@@ -32,8 +32,76 @@
  * while the player owns zero copies, and normal copy-weight once they own one. It does not invent a decay curve.
  * The 4- and 5-cost "after three copies" reduction is also unnumbered, and other players are not in this sim, so it is not applied.
  */
+import { roundList } from "../data/published.ts";
 
 export const THRESH_CAPTIVATE_SECONDS = 275;
+
+/**
+ * Player combats with Classical active before Thresh unlocks, when unlockPath is on.
+ * Mobalytics Classical Carnage, read 2026-12-05 KST:
+ * https://mobalytics.gg/tft/comps-guide/classical-3M8wzd1wz8ZwGZpvIgdARAg6FTZ
+ * "You should unlock Thresh towards the end of Stage 3."
+ * This sim's stage 3 ends on the creep round 3-7, which has no player combat.
+ * The last player combat of stage 3 is 3-6.
+ * The same page's early board plays Classical in stage 2, so the trait is treated as on
+ * from the first player combat, 2-2. The player combats from 2-2 through 3-6 are
+ * 2-2, 2-3, 2-5, 2-6, 3-1, 3-3, 3-5, 3-6. That is 8.
+ * This 8 is that round mapping. It was not chosen on the tune seeds.
+ * Active means the published 2-piece breakpoint. One Classical unit does not count.
+ */
+export const THRESH_TRAIT_COMBATS = 8;
+
+/**
+ * Player combats with Hyperpop at 2 before Lulu unlocks, when hyperpopUnlock is on.
+ * Not fit on the tune seeds. Casts are not counted.
+ * Mobalytics unlock guide, updated 2 Dec 2026, read 2026-12-05 KST:
+ * https://mobalytics.gg/tft/guides/set-19-unlockable-champions
+ * "Once you've unlocked Kobuko and got Hyperpop going, Lulu won't be far behind."
+ * That page gives Lulu no count of her own.
+ * TFT Flow, read 2026-12-05 KST, puts her in the same tip as Tristana:
+ * https://tftflow.com/composition/set19/hyperpop-reroll
+ * "Ziggs 2 by 2-1 with early Kobuko unlock into quick Tristana + Lulu unlock."
+ * Hex & Roll, 30 Nov 2026, re-read 2026-12-05 KST, puts both quests in one step:
+ * https://www.hexandroll.com/en/guides/tft-hyperpop-guide/
+ * "Early mid game: The Lulu and Tristana quests progress on their own."
+ * Assumption: Lulu uses Tristana's "a couple", which is 2, because those pages
+ * time the two unlocks together and none prints a different count for Lulu.
+ * If Hyperpop is on from the first player combat, 2-2, the second combat is 2-3.
+ */
+export const LULU_TRAIT_COMBATS = 2;
+
+/**
+ * Player combats with Hyperpop at 2 before Tristana unlocks, when hyperpopUnlock is on.
+ * Mobalytics unlock guide, updated 2 Dec 2026, read 2026-12-05 KST:
+ * https://mobalytics.gg/tft/guides/set-19-unlockable-champions
+ * "a couple of good rounds can be enough."
+ * Assumption: a couple is 2, and a round here is a player combat with the trait on.
+ * The page does not define a good round, so a win is not required.
+ * If the trait is on from 2-2, the second combat is 2-3.
+ * Mobalytics Hype Train, read 2026-12-05 KST, shows Lulu and Tristana on the mid-game
+ * board and not on the early board:
+ * https://mobalytics.gg/tft/set19/comps-guide/hyper-pop-3M8yhC5RAV9atbxt8QeSlEeGvgi
+ * "Keep playing Hyperpop to unlock Lulu and Tristana."
+ */
+export const TRISTANA_TRAIT_COMBATS = 2;
+
+/**
+ * Player combats with Hyperpop at 2 before Teemo unlocks, when hyperpopUnlock is on.
+ * Hex & Roll, 30 Nov 2026, numbers current for patch 19.1, re-read 2026-12-05 KST:
+ * https://www.hexandroll.com/en/guides/tft-hyperpop-guide/
+ * "4 Hyperpop, all 3-star: ... The same goal drops to about 8 combats."
+ * The 15-combat line on that page is four 2-stars. The play order on the same page
+ * 3-stars the band before Teemo, so this mode uses 8, not 15.
+ * Blitz, updated 28 Nov 2026, prints the same 8 and 15 and labels its numbers PBE:
+ * https://blitz.gg/tft/articles/tft-set-19-hyperpop-guide
+ * Assumption: those 8 combats are counted from when Hyperpop's 2-piece turns on,
+ * not after four 3-stars already exist. The page's 8 starts later than that.
+ * Hype, star level, and takedowns are not added. If the trait is on from 2-2,
+ * the eighth combat is 3-6.
+ * Mobalytics calls Teemo "the longer-term goal" and does not print a round.
+ */
+export const TEEMO_TRAIT_COMBATS = 8;
+
 export const LULU_CASTS = 10;
 export const TRISTANA_KILLS = 5;
 export const TEEMO_HYPE = 900;
@@ -146,4 +214,12 @@ export function withRightmost(
   nextPool[id] = (nextPool[id] ?? 0) - 1;
   next[last] = id;
   return { slots: next, pool: nextPool, placed: true };
+}
+
+/** The round id of the `count`th player combat starting at `startId`, inclusive. */
+export function nthPlayerCombat(startId: string, count: number): string | null {
+  const combats = roundList().filter((step) => step.kind === "combat");
+  const start = combats.findIndex((step) => step.id === startId);
+  if (start < 0 || count < 1) return null;
+  return combats[start + count - 1]?.id ?? null;
 }

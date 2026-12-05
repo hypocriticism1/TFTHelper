@@ -937,16 +937,26 @@ console.log(
 );
 
 const {
+  LULU_TRAIT_COMBATS,
+  TEEMO_TRAIT_COMBATS,
   THRESH_CAPTIVATE_SECONDS,
+  THRESH_TRAIT_COMBATS,
+  TRISTANA_TRAIT_COMBATS,
   captivateSeconds,
   hyperpopCasts,
   hyperpopHype,
   hyperpopKills,
   shopWeight,
+  nthPlayerCombat,
   stageBefore,
   withRightmost,
 } = await import("./unlockProgress.ts");
 assert(THRESH_CAPTIVATE_SECONDS === 275, "thresh uses the patch 19.1 275 second quest");
+assert(nthPlayerCombat("2-2", 2) === "2-3", "two hyperpop combats from 2-2 land on 2-3");
+assert(nthPlayerCombat("2-2", 8) === "3-6", "eight classical combats from 2-2 land on 3-6");
+assert(THRESH_TRAIT_COMBATS === 8, "thresh unlocks on the eighth classical combat");
+assert(LULU_TRAIT_COMBATS === 2 && TRISTANA_TRAIT_COMBATS === 2, "lulu and tristana use a couple of rounds");
+assert(TEEMO_TRAIT_COMBATS === 8, "teemo uses the published 3-star combat count");
 assert(captivateSeconds([{ id: "DA_Katarina19", copies: 1 }]) === 16, "katarina is 8 seconds on two enemies");
 assert(captivateSeconds([{ id: "DA_Nasus19", copies: 1 }]) === 5, "nasus is one enemy for 5 seconds");
 assert(captivateSeconds([{ id: "DA_RenataGlasc19", copies: 1 }]) === 9, "1-star renata is 3 seconds on three enemies");
@@ -1012,6 +1022,28 @@ withRoster(
       } finally {
         setShopRules({ unlockShop: true });
       }
+      const jinx = SET19.comps.find((comp) => comp.id === "s19-da-jinx19-1115");
+      const jinxActions = BEST_ACTIONS_19["s19-da-jinx19-1115"];
+      if (jinx && jinxActions) {
+        const indexes = Array.from({ length: 30 }, (_, index) => index);
+        setShopRules({ unlockPath: false });
+        const pathOff = measureTrials(jinx, jinxActions, indexes, "tune");
+        setShopRules({ unlockPath: true });
+        const pathOn = measureTrials(jinx, jinxActions, indexes, "tune");
+        const countReason = (rows: typeof pathOn, reason: string) =>
+          rows.reduce((sum, row) => sum + row.promiseShops.filter((shop) => shop.id === "DA_Jinx19" && shop.reason === reason).length, 0);
+        assert(countReason(pathOff, "level-floor") > countReason(pathOn, "level-floor"), "unlockPath off still skips Jinx under the level-gold floor");
+        assert(countReason(pathOn, "bought") > countReason(pathOff, "bought"), "unlockPath buys the guaranteed Jinx slot");
+        assert(pathOn.filter((row) => row.unitOk).length >= pathOff.filter((row) => row.unitOk).length, "buying that slot does not finish fewer Jinx boards");
+      }
+      const indexes = Array.from({ length: 20 }, (_, index) => index);
+      setShopRules({ hyperpopUnlock: false });
+      const hyperOff = measureTrials(ziggs, ziggsActions, indexes, "tune");
+      setShopRules({ hyperpopUnlock: true });
+      const hyperOn = measureTrials(ziggs, ziggsActions, indexes, "tune");
+      const unlocked = (rows: typeof hyperOn, id: string) => rows.some((row) => row.unlocks.some((mark) => mark.championId === id));
+      assert(!unlocked(hyperOff, "DA_Lulu19") && !unlocked(hyperOff, "DA_Tristana19") && !unlocked(hyperOff, "DA_Teemo19"), "hyperpopUnlock off leaves Lulu, Tristana, and Teemo locked");
+      assert(unlocked(hyperOn, "DA_Lulu19") && unlocked(hyperOn, "DA_Tristana19"), "hyperpopUnlock counts the trait rounds for Lulu and Tristana");
       const opened = measureTrials(jhin, jhinActions, [0, 1, 2, 3, 4], "holdout");
       for (const row of opened) {
         const thresh = row.unlocks.find((mark) => mark.championId === "DA_Thresh19");
