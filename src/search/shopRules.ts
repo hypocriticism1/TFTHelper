@@ -45,6 +45,21 @@ export type ShopRules = {
    * Off keeps core-first: a missing carry component before a tank component.
    */
   gapCarousel: boolean;
+  /**
+   * A reforger turns a junk completed item into another completed item, and a surplus
+   * component into another component. Off never grants or uses one.
+   */
+  itemReforge: boolean;
+  /**
+   * A magnetic remover moves stored items off a temporary holder onto the final carry and tank.
+   * Off keeps the shared item pool, which is PR #8.
+   */
+  itemRemover: boolean;
+  /**
+   * Component and completed anvils stay closed until the next carousel or creep is in the bag.
+   * Off opens them on receipt, which is PR #8.
+   */
+  holdAnvil: boolean;
 };
 
 export const SHOP_RULES: ShopRules = {
@@ -58,6 +73,9 @@ export const SHOP_RULES: ShopRules = {
   focusComponents: false,
   craftSave: true,
   gapCarousel: true,
+  itemReforge: true,
+  itemRemover: true,
+  holdAnvil: true,
 };
 
 /**
@@ -81,6 +99,9 @@ export function setShopRules(next: Partial<ShopRules>): ShopRules {
   if (next.focusComponents != null) SHOP_RULES.focusComponents = next.focusComponents;
   if (next.craftSave != null) SHOP_RULES.craftSave = next.craftSave;
   if (next.gapCarousel != null) SHOP_RULES.gapCarousel = next.gapCarousel;
+  if (next.itemReforge != null) SHOP_RULES.itemReforge = next.itemReforge;
+  if (next.itemRemover != null) SHOP_RULES.itemRemover = next.itemRemover;
+  if (next.holdAnvil != null) SHOP_RULES.holdAnvil = next.holdAnvil;
   return { ...SHOP_RULES };
 }
 
@@ -96,6 +117,9 @@ const PREVIOUS_OFF = {
   focusComponents: false,
   craftSave: false,
   gapCarousel: false,
+  itemReforge: false,
+  itemRemover: false,
+  holdAnvil: false,
 } as const;
 
 export function shopRulesOff(): ShopRules {
@@ -115,6 +139,9 @@ export function shopRulesOn(): ShopRules {
     focusComponents: false,
     craftSave: true,
     gapCarousel: true,
+    itemReforge: true,
+    itemRemover: true,
+    holdAnvil: true,
   });
 }
 

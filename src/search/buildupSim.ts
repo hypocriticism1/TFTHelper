@@ -18,6 +18,7 @@ import {
   SHOP_ODDS_18,
   SHOP_SLOTS_18,
   SPATULA_ID,
+  ITEM_BENCH,
   STAGE5_CLEAR,
   START_LEVEL,
   WIN_GOLD,
@@ -43,6 +44,7 @@ import { CONTEST_COPIES, blocksNextLevel, holdOut, keptCopies, levelEssential, p
 import { hyperpopAction, hyperpopPins, openersFor } from "./unlockPlan.ts";
 import { altsFor, carrySwaps, tankSwaps } from "./altItems.ts";
 import { classifyItemMiss, type ItemMiss } from "./itemMiss.ts";
+import { heldOpensThisLoot, reforgeBatch, rollSameKind, wearRole } from "./itemTools.ts";
 import { craftSaveFor, SHOP_RULES } from "./shopRules.ts";
 import {
   LULU_CASTS,
@@ -403,7 +405,21 @@ type SimState = {
    * Nothing in the shop reads this.
    */
   itemTrace: ItemTrace | null;
+  /** Reforgers in hand. Granted only while itemReforge is on. */
+  reforgers: number;
+  /** Magnetic removers in hand. Granted only while itemRemover is on. */
+  removers: number;
+  /** Completed items still on a temporary holder. They do not fill the finish until a remover moves them. */
+  away: string[];
+  /** Item ids the previous reforger replaced. The next roll cannot return these. */
+  reforgeBan: string[];
+  /** Anvils waiting for a later carousel or creep. Empty while holdAnvil is off. */
+  held: HeldAnvil[];
+  /** How many carousel or creep drops this trial has already started. */
+  lootEpoch: number;
 };
+
+type HeldAnvil = { kind: "component" | "completed"; epoch: number; pool?: readonly Comp[] };
 
 type ItemTrace = {
   received: string[];
@@ -467,6 +483,12 @@ function freshState(): SimState {
     lastPromise: null,
     promiseShops: [],
     itemTrace: null,
+    reforgers: 0,
+    removers: 0,
+    away: [],
+    reforgeBan: [],
+    held: [],
+    lootEpoch: 0,
   };
 }
 
@@ -801,7 +823,79 @@ function craft(state: SimState, comp: Comp) {
   for (const id of made) {
     state.completed.push(id);
     traceItem(state, "crafted", id);
+    parkCrafted(state, comp, id);
   }
+}
+
+/** A slammed item sits on a holder. The final carry or tank can wear it immediately. Otherwise it waits for a remover. */
+function parkCrafted(state: SimState, comp: Comp, id: string) {
+  if (!SHOP_RULES.itemRemover) return;
+  const role = wearRole(comp, id);
+  if (role === "carry" && (state.owned[comp.carryId] ?? 0) === 0) state.away.push(id);
+  if (role === "tank") {
+    const tank = finishTankId(comp);
+    if (!tank || (state.owned[tank] ?? 0) === 0) state.away.push(id);
+  }
+}
+
+/**
+ * One remover unequips the temporary holder.
+ * Carry items move once the carry is owned. Tank items move once the tank is owned.
+ * Until then the item stays out of the finish gate.
+ */
+function tryRelocate(state: SimState, comp: Comp) {
+  if (!SHOP_RULES.itemRemover || state.away.length === 0 || state.removers < 1) return;
+  const carryOwned = (state.owned[comp.carryId] ?? 0) > 0;
+  const tank = finishTankId(comp);
+  const tankOwned = Boolean(tank && (state.owned[tank] ?? 0) > 0);
+  let moved = false;
+  state.away = state.away.filter((id) => {
+    const role = wearRole(comp, id);
+    if (role === "carry" && carryOwned) {
+      moved = true;
+      return false;
+    }
+    if (role === "tank" && tankOwned) {
+      moved = true;
+      return false;
+    }
+    return true;
+  });
+  if (moved) state.removers -= 1;
+}
+
+function visibleCompleted(state: SimState): string[] {
+  if (!SHOP_RULES.itemRemover || state.away.length === 0) return state.completed;
+  const away = state.away.slice();
+  return state.completed.filter((id) => {
+    const index = away.indexOf(id);
+    if (index < 0) return true;
+    away.splice(index, 1);
+    return false;
+  });
+}
+
+function finishBag(state: SimState, comp: Comp): readonly string[] {
+  tryRelocate(state, comp);
+  return visibleCompleted(state);
+}
+
+/** Identical components share a slot. Removers share one slot and reforgers share one. Completed items and anvils do not. */
+function itemSlots(state: SimState): number {
+  return (
+    new Set(state.components).size +
+    state.completed.length +
+    state.held.length +
+    (state.reforgers > 0 ? 1 : 0) +
+    (state.removers > 0 ? 1 : 0)
+  );
+}
+
+function replaceOne(items: string[], from: string, to: string): boolean {
+  const index = items.indexOf(from);
+  if (index < 0) return false;
+  items.splice(index, 1, to);
+  return true;
 }
 
 const GLOVES = "DA_ThiefsGloves";
@@ -1084,7 +1178,7 @@ function chooseFor(comps: readonly Comp[], bag: readonly string[], completed: re
   return best;
 }
 
-function takeComponentAnvil(state: SimState, comp: Comp, rng: () => number, pool?: readonly Comp[]) {
+function openComponentAnvilNow(state: SimState, comp: Comp, rng: () => number, pool?: readonly Comp[]) {
   const offers = drawOffers(rng, COMPONENTS, ANVIL_OFFERS);
   const pick = pool
     ? pool.length > 0
@@ -1097,7 +1191,7 @@ function takeComponentAnvil(state: SimState, comp: Comp, rng: () => number, pool
   }
 }
 
-function takeCompletedAnvil(state: SimState, comp: Comp, rng: () => number, pool?: readonly Comp[]) {
+function openCompletedAnvilNow(state: SimState, comp: Comp, rng: () => number, pool?: readonly Comp[]) {
   const offers = drawOffers(rng, COMPLETED, ANVIL_OFFERS);
   const pick = pool
     ? pool.length > 0
@@ -1108,6 +1202,107 @@ function takeCompletedAnvil(state: SimState, comp: Comp, rng: () => number, pool
     state.completed.push(pick);
     traceItem(state, "granted", pick);
   }
+}
+
+function openHeld(state: SimState, comp: Comp, rng: () => number, anvil: HeldAnvil) {
+  if (anvil.kind === "component") openComponentAnvilNow(state, comp, rng, anvil.pool);
+  else openCompletedAnvilNow(state, comp, rng, anvil.pool);
+}
+
+/** A full bench opens the oldest anvil now. The published cap is 20. */
+function freeAnvilSlot(state: SimState, comp: Comp, rng: () => number) {
+  const oldest = state.held[0];
+  if (!oldest) return;
+  state.held.shift();
+  openHeld(state, comp, rng, oldest);
+}
+
+function queueAnvil(state: SimState, comp: Comp, rng: () => number, kind: HeldAnvil["kind"], pool?: readonly Comp[]) {
+  if (itemSlots(state) >= ITEM_BENCH) freeAnvilSlot(state, comp, rng);
+  if (itemSlots(state) >= ITEM_BENCH) {
+    if (kind === "component") openComponentAnvilNow(state, comp, rng, pool);
+    else openCompletedAnvilNow(state, comp, rng, pool);
+    return;
+  }
+  state.held.push({ kind, epoch: state.lootEpoch, pool });
+}
+
+function takeComponentAnvil(state: SimState, comp: Comp, rng: () => number, pool?: readonly Comp[]) {
+  if (!SHOP_RULES.holdAnvil) {
+    openComponentAnvilNow(state, comp, rng, pool);
+    return;
+  }
+  queueAnvil(state, comp, rng, "component", pool);
+}
+
+function takeCompletedAnvil(state: SimState, comp: Comp, rng: () => number, pool?: readonly Comp[]) {
+  if (!SHOP_RULES.holdAnvil) {
+    openCompletedAnvilNow(state, comp, rng, pool);
+    return;
+  }
+  queueAnvil(state, comp, rng, "completed", pool);
+}
+
+function beginLoot(state: SimState) {
+  if (!SHOP_RULES.holdAnvil) return;
+  state.lootEpoch += 1;
+}
+
+function releaseReadyAnvils(state: SimState, comp: Comp, rng: () => number) {
+  if (!SHOP_RULES.holdAnvil) return;
+  const ready = state.held.filter((anvil) => heldOpensThisLoot(anvil.epoch, state.lootEpoch));
+  if (ready.length === 0) return;
+  state.held = state.held.filter((anvil) => !heldOpensThisLoot(anvil.epoch, state.lootEpoch));
+  for (const anvil of ready) openHeld(state, comp, rng, anvil);
+}
+
+function useReforgers(state: SimState, comp: Comp, rng: () => number) {
+  if (!SHOP_RULES.itemReforge) return;
+  const recipeOf = (id: string) => itemById.get(id)?.recipe;
+  while (state.reforgers > 0) {
+    const batch = reforgeBatch(comp, state.components, state.completed, recipeOf, COMPONENTS);
+    if (batch.completed.length + batch.components.length === 0) return;
+    state.reforgers -= 1;
+    const nextBan: string[] = [];
+    for (const id of batch.completed) {
+      const rolled = rollSameKind(id, state.reforgeBan, COMPLETED, rng);
+      if (!rolled || !replaceOne(state.completed, id, rolled)) continue;
+      replaceOne(state.away, id, rolled);
+      nextBan.push(id);
+      traceItem(state, "granted", rolled);
+    }
+    for (const id of batch.components) {
+      const rolled = rollSameKind(id, state.reforgeBan, COMPONENTS, rng);
+      if (!rolled || !replaceOne(state.components, id, rolled)) continue;
+      nextBan.push(id);
+      traceItem(state, "received", rolled);
+    }
+    if (nextBan.length === 0) {
+      state.reforgers += 1;
+      return;
+    }
+    state.reforgeBan = nextBan;
+  }
+}
+
+function finishLoot(state: SimState, comp: Comp, rng: () => number, pool?: readonly Comp[]) {
+  releaseReadyAnvils(state, comp, rng);
+  useReforgers(state, comp, rng);
+  craftFocus(state, comp, pool);
+}
+
+/** Opens anything still held, then reforges once more, so the deadline can use them. */
+function settleTools(state: SimState, comp: Comp, rng: () => number) {
+  if (!SHOP_RULES.holdAnvil && !SHOP_RULES.itemReforge) return;
+  let changed = false;
+  if (SHOP_RULES.holdAnvil && state.held.length > 0) {
+    const pending = state.held.splice(0, state.held.length);
+    for (const anvil of pending) openHeld(state, comp, rng, anvil);
+    changed = true;
+  }
+  const before = state.reforgers;
+  useReforgers(state, comp, rng);
+  if (changed || state.reforgers !== before) craft(state, comp);
 }
 
 /** No draw when the artifact set is unpublished. An empty offer must not move the trial's random sequence. */
@@ -1153,6 +1348,8 @@ function openOrb(state: SimState, comp: Comp, stage: number, color: CreepOrb, rn
     state.components.push(FRYING_PAN_ID);
     traceItem(state, "received", FRYING_PAN_ID);
   }
+  if (SHOP_RULES.itemReforge) state.reforgers += row.reforgers;
+  if (SHOP_RULES.itemRemover) state.removers += row.removers;
 }
 
 function craftFocus(state: SimState, comp: Comp, pool?: readonly Comp[]) {
@@ -1164,31 +1361,40 @@ function craftFocus(state: SimState, comp: Comp, pool?: readonly Comp[]) {
   craft(state, comp);
 }
 
-/** Full clear of one creep stage. Stage 1 is granted once, on 1-4. */
+/**
+ * Full clear of one creep stage. Stage 1's loot is granted once, on 1-4.
+ * A magnetic remover is one per PvE round (Riot 14.23, read 2026-12-05).
+ * Stage 1's three minion rounds are collapsed into that one clear, so it grants three.
+ * Later stages have one creep round and grant one. No roll is used for that drop.
+ */
 function giveCreep(state: SimState, comp: Comp, stage: number, rng: () => number, pool?: readonly Comp[]) {
   if (stage >= 2 && stage <= 4) {
     for (const id of COMPONENTS) state.componentPool[id] = (state.componentPool[id] ?? 0) + 1;
   }
+  if (SHOP_RULES.itemRemover) state.removers += stage === 1 ? 3 : 1;
   if (stage >= 5) {
+    beginLoot(state);
     for (const color of STAGE5_CLEAR.orbs) openOrb(state, comp, stage, color, rng, pool);
     for (let copy = 0; copy < STAGE5_CLEAR.completedAnvils; copy += 1) takeCompletedAnvil(state, comp, rng, pool);
-    craftFocus(state, comp, pool);
+    finishLoot(state, comp, rng, pool);
     return;
   }
   const table = CREEP_PACKAGES[stage];
   if (!table) return;
   const row = table[pickWeighted(rng, table.map((entry) => entry.weight))];
   if (!row) return;
+  beginLoot(state);
   for (let copy = 0; copy < row.components; copy += 1) drawComponent(state, rng, comp, pool);
   for (let copy = 0; copy < row.componentAnvils; copy += 1) takeComponentAnvil(state, comp, rng, pool);
   for (const color of row.orbs) openOrb(state, comp, stage, color, rng, pool);
-  craftFocus(state, comp, pool);
+  finishLoot(state, comp, rng, pool);
 }
 
 function giveCarousel(state: SimState, comp: Comp, rng: () => number, pool?: readonly Comp[]) {
+  beginLoot(state);
   if (state.buffet) {
     takeComponentAnvil(state, comp, rng, pool);
-    craftFocus(state, comp, pool);
+    finishLoot(state, comp, rng, pool);
     return;
   }
   const index = pickWeighted(rng, CAROUSEL_STAGE_2_TO_4.map((row) => row.weight));
@@ -1214,7 +1420,7 @@ function giveCarousel(state: SimState, comp: Comp, rng: () => number, pool?: rea
       traceItem(state, "received", pick);
     }
   }
-  craftFocus(state, comp, pool);
+  finishLoot(state, comp, rng, pool);
 }
 
 type FieldUnit = { championId: string; copies: number };
@@ -1707,7 +1913,7 @@ function remember(state: SimState, comp: Comp, guide: GuideFinish) {
 }
 
 const POLICY =
-  "라운드마다 리롤, 레벨, 50골드 이자 중 하나를 고른다. 한 라운드에서 나눌 수도 있다. 레벨 하나에 필요한 골드(4골드당 경험치 4)를 남기고 그 위로 리롤한 뒤, 남긴 골드로 레벨을 산다. 50골드 이자는 그대로 고를 수 있다. 레벨을 지날 때마다 조합 특성이 켜지고 피해와 수비가 모두 있는 보드면 통과다. 2성과 특성이 맞는 다른 구성도 통과한다. 2성은 비용의 2배, 3성은 3배이며 이 배수는 상점 확률이 아니다. 전투 승패는 반반이다. 조우 가중치, 상점, 이자, 경험치, 2·3·4단계 돌림판, 크립 전멸 보상을 공개된 표로 쓴다. 표에 적힌 재료 모루는 재료 8종에서 4개를 뽑아 핵심 아이템에 가장 도움이 되는 1개를 고르고, 완성 모루는 완성 아이템 4개 중 1개를 고른다. 구슬이 비용으로 적은 기물은 그 비용 상점 풀에서 균등하게 고른다. 구슬 표에 스패튤라 또는 뒤집개라고 적힌 줄은 그 아이템을 준다. 유물 모루가 적힌 줄은 유물 목록이 공개되어 있지 않아 유물을 만들지 않는다. 어느 쪽인지 적지 않은 아이콘, 복사기, 빛나는 상자는 넣지 않는다. 증강은 문장이 재료, 완성 아이템, 모루를 주는 것만 넣고, 같은 문장의 골드·경험치·기물·상징·유물은 넣지 않는다. 협곡야수 상점, 기물이 쓰는 칸 수, 체력은 넣지 않는다. 재료는 받는 즉시 합치지 않는다. 만들 수 있는 완성품은 캐리 핵심, 캐리 표의 다음 아이템, 저장된 탱커 아이템 순으로 하나씩 합친다. 마무리는 그 단계의 레벨, 핵심 기물, 골드, 별에 더해 아이템이 맞아야 한다. 캐리는 공개된 핵심 3개이고, 핵심을 못 구하면 그 기물 표의 다음 완성 아이템이다. 탱커는 그 조합에 저장된 탱커 기물이고, 그 기물이 필드에 있어야 한다. 아이템은 그 조합에 저장된 탱커 아이템만 쓴다. 그 목록에 탱커 아이템이 없으면 새 목록을 만들지 않는다. 가이드 레벨에 오른 뒤에는 그 단계의 최소 골드를 리롤과 구매로 깎지 않는다. 그 레벨의 보드는 저장된 탱커 기물을 두고, 리롤 중에도 그 기물이 없으면 산다. 같은 가치의 상점 기물은 더 싼 쪽을 먼저 산다. 50골드 이자 라운드에서는 다음 레벨에 필요한 골드를 핵심이 아닌 기물에 쓰지 않는다. 강한 보드가 찬 뒤에는 최종 덱에 없는 대기 기물을 판다. 돌림판의 82%와 15%는 아직 못 만든 핵심과 저장된 탱커 아이템이 가장 부족한 재료를 고른다. 그 규칙이 꺼지면 캐리 핵심 재료를 차선과 탱커 아이템보다 먼저 고른다. 3%는 재료 8종에서 균등하다. 차선 아이템은 아직 못 만든 핵심이나 저장된 탱커 아이템이 그 재료를 쓰면 합치지 않는다. 클래식 진은 그 예외다. 아리 공략이 칸을 바꿔 적은 대체만 그 칸을 채운다. 아이템 재조합기는 공개된 구슬 표가 어느 아이콘인지 적지 않아 넣지 않는다. 팬과 스패튤라는 넣지 않는다.";
+  "라운드마다 리롤, 레벨, 50골드 이자 중 하나를 고른다. 한 라운드에서 나눌 수도 있다. 레벨 하나에 필요한 골드(4골드당 경험치 4)를 남기고 그 위로 리롤한 뒤, 남긴 골드로 레벨을 산다. 50골드 이자는 그대로 고를 수 있다. 레벨을 지날 때마다 조합 특성이 켜지고 피해와 수비가 모두 있는 보드면 통과다. 2성과 특성이 맞는 다른 구성도 통과한다. 2성은 비용의 2배, 3성은 3배이며 이 배수는 상점 확률이 아니다. 전투 승패는 반반이다. 조우 가중치, 상점, 이자, 경험치, 2·3·4단계 돌림판, 크립 전멸 보상을 공개된 표로 쓴다. 표에 적힌 재료 모루는 재료 8종에서 4개를 뽑아 핵심 아이템에 가장 도움이 되는 1개를 고르고, 완성 모루는 완성 아이템 4개 중 1개를 고른다. 구슬이 비용으로 적은 기물은 그 비용 상점 풀에서 균등하게 고른다. 구슬 표에 스패튤라 또는 뒤집개라고 적힌 줄은 그 아이템을 준다. 유물 모루가 적힌 줄은 유물 목록이 공개되어 있지 않아 유물을 만들지 않는다. 어느 쪽인지 적지 않은 아이콘, 복사기, 빛나는 상자는 넣지 않는다. 증강은 문장이 재료, 완성 아이템, 모루를 주는 것만 넣고, 같은 문장의 골드·경험치·기물·상징·유물은 넣지 않는다. 협곡야수 상점, 기물이 쓰는 칸 수, 체력은 넣지 않는다. 재료는 받는 즉시 합치지 않는다. 만들 수 있는 완성품은 캐리 핵심, 캐리 표의 다음 아이템, 저장된 탱커 아이템 순으로 하나씩 합친다. 마무리는 그 단계의 레벨, 핵심 기물, 골드, 별에 더해 아이템이 맞아야 한다. 캐리는 공개된 핵심 3개이고, 핵심을 못 구하면 그 기물 표의 다음 완성 아이템이다. 탱커는 그 조합에 저장된 탱커 기물이고, 그 기물이 필드에 있어야 한다. 아이템은 그 조합에 저장된 탱커 아이템만 쓴다. 그 목록에 탱커 아이템이 없으면 새 목록을 만들지 않는다. 가이드 레벨에 오른 뒤에는 그 단계의 최소 골드를 리롤과 구매로 깎지 않는다. 그 레벨의 보드는 저장된 탱커 기물을 두고, 리롤 중에도 그 기물이 없으면 산다. 같은 가치의 상점 기물은 더 싼 쪽을 먼저 산다. 50골드 이자 라운드에서는 다음 레벨에 필요한 골드를 핵심이 아닌 기물에 쓰지 않는다. 강한 보드가 찬 뒤에는 최종 덱에 없는 대기 기물을 판다. 돌림판의 82%와 15%는 아직 못 만든 핵심과 저장된 탱커 아이템이 가장 부족한 재료를 고른다. 그 규칙이 꺼지면 캐리 핵심 재료를 차선과 탱커 아이템보다 먼저 고른다. 3%는 재료 8종에서 균등하다. 차선 아이템은 아직 못 만든 핵심이나 저장된 탱커 아이템이 그 재료를 쓰면 합치지 않는다. 클래식 진은 그 예외다. 아리 공략이 칸을 바꿔 적은 대체만 그 칸을 채운다. 아이템 재조합기는 잘못 만든 완성 아이템과 필요한 조합에 안 쓰는 재료를 한 기물에 모아, 같은 종류 안에서 균등하게 다른 아이템으로 바꾼다. 방금 바꾼 것은 다음 사용에서 빠진다. 아이템 제거기는 크립 전멸마다 나와 임시 기물의 아이템을 최종 캐리와 탱커에게 옮긴다. 완성 모루와 재료 모루는 받는 즉시 열지 않고, 다음 돌림판이나 크립을 본 뒤에 고른다. 아이템 대기석은 20칸이고, 칸이 차면 가장 오래된 모루부터 연다. 팬과 스패튤라는 넣지 않는다.";
 
 const SET19_POLICY =
   " 세트 19에서 해금된 기물은 그 비용의 상점 풀에 들어가고, 다음 상점의 가장 오른쪽 칸에 1장이 뜬다. 그 칸이 필요한 기물이면 레벨 골드와 50골드 이자보다 먼저 산다. 아직 한 장도 없으면 등장 가중치는 남은 복사 수의 20%다. 해금 전에는 상점 밖에 두지 않는다. 클래식 쓰레쉬는 특성을 켠 플레이어 전투 8회에 해금한다. 룰루와 트리스타나는 하이퍼팝을 켠 플레이어 전투 2회에 해금한다. 티모는 8회다. 세라핀은 2-4 전 유료 새로고침 4회다. 공개된 해금 문장은 빌드업의 단계다.";
@@ -2372,13 +2578,15 @@ function playTrial(
     state.gold += interestGold(state.gold);
     if (index >= start && index <= end) {
       applyUnlocks(state, comp, combatGold, granted, step.id);
+      if (index === end) settleTools(state, comp, rng);
+      const bag = finishBag(state, comp);
       const field = fieldBoard(state, comp, guide);
       const ok = milestoneBoardOk(comp, field.units, field.items, state.level);
       if (options?.trace) {
         const roundNo = index - start + 1;
         const carry = state.owned[comp.carryId] ?? 0;
         const onBoard = field.units.some((unit) => unit.championId === comp.carryId);
-        const gated = itemGate(state, comp, field.units, state.completed);
+        const gated = itemGate(state, comp, field.units, bag);
         const unitNow = state.level >= guide.level && onBoard && state.gold >= guide.minGold && carry >= guide.carryCopies;
         const itemNow = unitNow && gated;
         if (unitNow && metrics.unitRound == null) {
@@ -2397,7 +2605,7 @@ function playTrial(
           const tank = finishTankId(comp);
           metrics.unitOk = unitNow;
           metrics.itemOk = itemNow;
-          metrics.strictOk = unitNow && exactGear(comp, field.units, state.completed) && (!SHOP_RULES.unlockShop || strictUnlock(state, comp, field.units));
+          metrics.strictOk = unitNow && exactGear(comp, field.units, bag) && (!SHOP_RULES.unlockShop || strictUnlock(state, comp, field.units));
           if (!unitNow) {
             metrics.unitRound = null;
             metrics.unitStage = null;
@@ -2411,7 +2619,7 @@ function playTrial(
           metrics.copiesShort = carry < guide.carryCopies;
           metrics.goldShort = state.gold < guide.minGold;
           metrics.gearShort = !gated;
-          metrics.itemsCrafted = storedItemsReady(comp, state.completed);
+          metrics.itemsCrafted = storedItemsReady(comp, bag);
           metrics.unlocks = Object.entries(state.unlockedStage).map(([championId, stage]) => ({ championId, stage }));
           metrics.promiseShops = state.promiseShops;
           metrics.tankOwned = tank != null && (state.owned[tank] ?? 0) > 0;
@@ -2426,8 +2634,8 @@ function playTrial(
       if (index === end) {
         const carry = state.owned[comp.carryId] ?? 0;
         const onBoard = field.units.some((unit) => unit.championId === comp.carryId);
-        const gear = finishGear(comp, field.units, state.completed);
-        const gated = itemGate(state, comp, field.units, state.completed);
+        const gear = finishGear(comp, field.units, bag);
+        const gated = itemGate(state, comp, field.units, bag);
         const unitOk = state.level >= guide.level && onBoard && state.gold >= guide.minGold && carry >= guide.carryCopies;
         const itemOk = unitOk && gated;
         const finalOk = state.level >= guide.level && state.gold >= guide.minGold && carry >= guide.carryCopies && onBoard && ok && gated;

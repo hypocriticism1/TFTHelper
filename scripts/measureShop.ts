@@ -20,6 +20,7 @@ import {
   type TrialMetrics,
 } from "../src/search/buildupSim.ts";
 import { moment, wilson, type Moment, type RateInterval } from "../src/search/shopStats.ts";
+import { setReforgeSurplus } from "../src/search/itemTools.ts";
 import { setShopRules, shopRulesNamed } from "../src/search/shopRules.ts";
 import { stageBefore } from "../src/search/unlockProgress.ts";
 import { MEASURE_DECKS, findComp, isSet19, set19Roster, type MeasureDeckId } from "./decks.ts";
@@ -265,11 +266,17 @@ for (const [name, key] of [
   ["focus", "focusComponents"],
   ["craft", "craftSave"],
   ["gap", "gapCarousel"],
+  ["reforge", "itemReforge"],
+  ["remover", "itemRemover"],
+  ["anvil", "holdAnvil"],
 ] as const) {
   const value = arg(name);
   if (value === "off" || value === "on") rules = setShopRules({ [key]: value === "on" });
   else if (value != null) throw new Error(`--${name} must be on or off`);
 }
+const parts = arg("reforge-parts");
+if (parts === "off" || parts === "on") setReforgeSurplus(parts === "on");
+else if (parts != null) throw new Error("--reforge-parts must be on or off");
 const stream = streamOf(arg("stream"));
 const trials = Number(arg("trials") ?? (stream === "eval" ? 3000 : stream === "holdout" ? 1000 : 400));
 if (!Number.isInteger(trials) || trials < 1) throw new Error("--trials must be a positive integer");

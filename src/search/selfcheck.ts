@@ -570,7 +570,7 @@ for (const guide of seasons()) {
 selectGuide(saved);
 assert(currentGuide().id === "18", "set 18 stays the default after the season check");
 
-const { OMITTED, GUIDE_FINISHES, GUIDE_READ, LOOT_READ, ORB_NAMED_READ, ARTIFACT_IDS, SPATULA_ID, FRYING_PAN_ID, CREEP_PACKAGES, ENCOUNTERS, ORB_GRANTS, STAGE5_CLEAR } = await import("../data/published.ts");
+const { OMITTED, GUIDE_FINISHES, GUIDE_READ, LOOT_READ, ORB_NAMED_READ, ARTIFACT_IDS, SPATULA_ID, FRYING_PAN_ID, CREEP_PACKAGES, ENCOUNTERS, ORB_GRANTS, STAGE5_CLEAR, ITEM_BENCH, CONSUMABLE_READ } = await import("../data/published.ts");
 const { STORED_PATHS } = await import("../data/storedPaths.ts");
 const { fieldScore, milestoneBoardOk } = await import("./fieldStrength.ts");
 const { ANVIL_OFFERS, actionsCover, chooseCoreFirst, diagnoseTrials, finishGear, finishTankId, goldForOneLevel, helpfulAnvilPick, matchTarget, matchedSignature, measureTrials, pathSignature, poolCountsMatch, publishedTablesHold, simulateBuildups, simulateMatched, slamStaged, slamWhenReady, topSampledComps, withRoster } = await import("./buildupSim.ts");
@@ -680,6 +680,21 @@ assert(namedGrants.reduce((sum, row) => sum + row.artifactAnvils, 0) === 3, "art
 assert(namedGrants.reduce((sum, row) => sum + row.spatulas, 0) === 1, "one named spatula row");
 assert(namedGrants.reduce((sum, row) => sum + row.pans, 0) === 1, "one named frying pan row");
 assert((ORB_GRANTS["gold-2"]?.[2]?.spatulas ?? 1) === 0 && (ORB_GRANTS["gold-4"]?.[7]?.pans ?? 1) === 0, "the unnamed spat-or-pan icon grants neither");
+assert(ORB_GRANTS["silver-1"]?.[2]?.reforgers === 1 && ORB_GRANTS["silver-1"]?.[3]?.removers === 1, "gray stage 1 names a reforger and a remover");
+assert(ORB_GRANTS["silver-3"]?.[2]?.reforgers === 1 && ORB_GRANTS["silver-3"]?.[3]?.removers === 1, "gray stage 3 names a reforger and a remover");
+assert(ORB_GRANTS["blue-1"]?.[4]?.reforgers === 1 && ORB_GRANTS["blue-4"]?.[2]?.reforgers === 1, "blue rows name a reforger");
+assert(ORB_GRANTS["gold-2"]?.[2]?.reforgers === 1 && ORB_GRANTS["gold-4"]?.[7]?.reforgers === 1, "gold rows name a reforger and keep the anvil");
+assert(ORB_GRANTS.prism?.[4]?.reforgers === 1 && ORB_GRANTS.prism?.[5]?.reforgers === 1, "a named spat or pan orb includes a reforger");
+assert(ORB_GRANTS.prism?.[0]?.removers === 1 && ORB_GRANTS.prism?.[1]?.removers === 1 && ORB_GRANTS.prism?.[6]?.removers === 1, "prismatic remover rows");
+assert(CONSUMABLE_READ.readOn === "2026-12-05" && CONSUMABLE_READ.zone === "KST", "consumable read date");
+assert(ITEM_BENCH === 20, "item bench holds 20");
+const { heldOpensThisLoot, junkCompleted, rollSameKind, wearRole } = await import("./itemTools.ts");
+assert(heldOpensThisLoot(0, 1) && !heldOpensThisLoot(1, 1), "an anvil waits for the next loot");
+assert(rollSameKind("DA_SunfireCape", [], ["DA_SunfireCape", "DA_GuinsoosRageblade", "DA_Bloodthirster"], () => 0) === "DA_GuinsoosRageblade", "a reforge skips itself");
+assert(
+  rollSameKind("DA_SunfireCape", ["DA_GuinsoosRageblade"], ["DA_SunfireCape", "DA_GuinsoosRageblade", "DA_Bloodthirster"], () => 0) === "DA_Bloodthirster",
+  "the previous reforge stays out",
+);
 assert(OMITTED.some((row) => row.id === "augment-rate"), "augment offer rates left out");
 assert(OMITTED.some((row) => row.id === "riftbeast-shop"), "riftbeast shop left out");
 assert(OMITTED.some((row) => row.id === "unit-slots"), "unit slots left out");
@@ -691,8 +706,11 @@ function copies(ids: readonly string[], count: number) {
 const guideBramble = COMPS.find((comp) => comp.id === "da-brambleback18-12222be6");
 const guideAhri = COMPS.find((comp) => comp.id === "da-18-ahri-21947260");
 const guideAlune = COMPS.find((comp) => comp.id === "da-18-alune");
-assert(guideBramble && guideAhri && guideAlune, "guide comps");
+  assert(guideBramble && guideAhri && guideAlune, "guide comps");
 if (guideBramble && guideAhri && guideAlune) {
+  assert(junkCompleted(guideBramble, [...guideBramble.carryItems, "DA_SunfireCape"]).join() === "DA_SunfireCape", "an unlisted completed item is junk");
+  assert(junkCompleted(guideBramble, guideBramble.carryItems).length === 0, "stored cores are not junk");
+  assert(wearRole(guideBramble, guideBramble.carryItems[0] ?? "") === "carry", "a core is worn by the carry");
   const one = fieldScore([{ championId: "DA_Murkwolf18", copies: 1 }], []);
   const two = fieldScore([{ championId: "DA_Murkwolf18", copies: 3 }], []);
   assert(two.strength === one.strength * 2, "2-star doubles the cost weight");
