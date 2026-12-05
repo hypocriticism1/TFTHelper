@@ -49,6 +49,17 @@ export function starFactor(copies: number): number {
   return 1;
 }
 
+/** Fielded units per trait. Copies do not matter. Emblems are not added. */
+export function traitCounts(units: readonly { championId: string; copies: number }[]): { id: string; count: number }[] {
+  const counts = new Map<string, number>();
+  for (const unit of units) {
+    const champ = byId.get(unit.championId);
+    if (!champ || unit.copies <= 0) continue;
+    for (const trait of champ.traits) counts.set(trait, (counts.get(trait) ?? 0) + 1);
+  }
+  return [...counts].map(([id, count]) => ({ id, count }));
+}
+
 export function fieldScore(units: readonly { championId: string; copies: number }[], itemIds: readonly string[]): FieldScore {
   let damage = 0;
   let tank = 0;

@@ -19,6 +19,8 @@ import { SET19_STATS } from "../data/set19Stats.ts";
 import { combatSplit, completedBoard, itemFit, pairCall, searchHpWeight, spearman, COMBAT_DECK_IDS } from "./combatScore.ts";
 import { COMBAT_WEIGHT_SEED, leastSquares, publicPlaceFit, scaledBody, unitKey } from "./combatWeights.ts";
 import { eliminationOrder, liveScore, LOBBY_SCALE_GRID, LOBBY_START_HP, pairAlive, playerDamage, winProbability } from "./lobbyHealth.ts";
+import { PSEUDO_PUBLIC } from "../data/pseudoPublic.ts";
+import { LATE_STAGE, lobbyExcludeKey, MATCH_MIN_UNITS, MIN_PAIR_GAMES, PSEUDO_FIT, pseudoPlace, shrunkDelta, SHRINK_GRID } from "./pseudoScore.ts";
 
 function assert(condition: unknown, message: string): void {
   if (!condition) throw new Error(message);
@@ -1470,6 +1472,65 @@ assert(winProbability(null, 1, 1) === null, "a missing score has no win chance")
     activeTraits: 0,
   });
   assert(scored != null && Number.isFinite(scored), "a complete set-19 board has a score");
-  assert(liveScore({ units: [{ id: "DA_Locke19", star: 2, itemIds: [] }], activeTraits: 0 }) === null, "Locke leaves the score empty");
-  assert(liveScore({ units: [{ id: "DA_18_Ahri", star: 2, itemIds: ["DA_BlueBuff"] }], activeTraits: 1 }) === null, "a set-18 board has no published role, so the score stays empty");
+  assert(liveScore({ units: [{ id: "DA_Locke19", star: 2, itemIds: [] }], activeTraits: 0 }) === null, "Locke leaves the stat score empty");
+  assert(liveScore({ units: [{ id: "DA_18_Ahri", star: 2, itemIds: ["DA_BlueBuff"] }], activeTraits: 1 }) === null, "a set-18 board has no published role, so the stat score stays empty");
+  assert(shrunkDelta(3, 100, 100, 4.5) === 0.75, "shrinkage pulls a place toward the baseline by n/(n+n0)");
+  assert(MATCH_MIN_UNITS === 7 && LATE_STAGE === 4, "comp match is 7 units from stage 4");
+  assert(SHRINK_GRID.includes(PSEUDO_FIT.n0 as (typeof SHRINK_GRID)[number]), "shrinkage is one of the predeclared values");
+  assert(MIN_PAIR_GAMES.includes(PSEUDO_FIT.minPairGames as (typeof MIN_PAIR_GAMES)[number]), "pair minimum is one of the predeclared values");
+  const best = PSEUDO_FIT.search.reduce((pick, row) => {
+    if (row.calibrationMae < pick.calibrationMae - 1e-12) return row;
+    if (pick.calibrationMae < row.calibrationMae - 1e-12) return pick;
+    if (row.n0 !== pick.n0) return row.n0 > pick.n0 ? row : pick;
+    return row.minPairGames > pick.minPairGames ? row : pick;
+  });
+  assert(best.n0 === PSEUDO_FIT.n0 && best.minPairGames === PSEUDO_FIT.minPairGames, "shrinkage was locked on calibration error");
+  assert(PSEUDO_FIT.split.calibration === 28 && PSEUDO_FIT.split.validation === 27, "the place split stays 28 and 27");
+  const ahri = pseudoPlace(
+    { set: "18", level: 8, stage: 5, units: [{ id: "DA_18_Ahri", star: 2, itemIds: ["DA_BlueBuff"] }], traits: [] },
+    "main",
+  );
+  assert(Number.isFinite(ahri.place) && ahri.matched === false, "set 18 scores from its own published place");
+  const locke = pseudoPlace(
+    { set: "19", level: 8, stage: 5, units: [{ id: "DA_Locke19", star: 2, itemIds: [] }], traits: [] },
+    "main",
+  );
+  assert(Number.isFinite(locke.place), "Locke has a published place, so the pseudo-score is a number");
+  const early = pseudoPlace(
+    { set: "19", level: 4, stage: 2, units: [{ id: "DA_Jhin19", star: 1, itemIds: [] }], traits: [] },
+    "full",
+  );
+  const before = pseudoPlace(
+    { set: "19", level: 3, stage: 2, units: [{ id: "DA_Jhin19", star: 1, itemIds: [] }], traits: [] },
+    "full",
+  );
+  const set18Early = pseudoPlace(
+    { set: "18", level: 4, stage: 2, units: [{ id: "DA_18_Ahri", star: 2, itemIds: [] }], traits: [] },
+    "full",
+  );
+  assert(early.table === "early" && early.matched === false, "a stage-2 level-4 board uses the early table and does not match a comp");
+  assert(before.table === "final", "level 3 has no early table");
+  assert(set18Early.table === "final" && set18Early.matched === false, "set 18 has no early table");
+  const published = PSEUDO_PUBLIC.s19.comps.find((comp) => {
+    if (comp.u.length < MATCH_MIN_UNITS) return false;
+    const mine = new Set(comp.u);
+    return PSEUDO_PUBLIC.s19.comps.every((other) => {
+      if (other === comp) return true;
+      let overlap = 0;
+      for (const id of other.u) if (mine.has(id)) overlap += 1;
+      return overlap < MATCH_MIN_UNITS;
+    });
+  });
+  assert(published != null, "set 19 has a published comp");
+  if (published) {
+    const units = published.u.map((id) => ({ id, star: 2 as const, itemIds: [] as string[] }));
+    const late = pseudoPlace({ set: "19", level: 8, stage: 5, units, traits: [] }, "full");
+    const mid = pseudoPlace({ set: "19", level: 8, stage: 3, units, traits: [] }, "full");
+    const hidden = pseudoPlace({ set: "19", level: 8, stage: 5, units, traits: [] }, "full", unitKey(published.u));
+    assert(late.matched === true, "a late board that shares 7 units uses that comp");
+    assert(mid.matched === false, "stage 3 does not use comp match");
+    assert(hidden.matched === false, "an excluded unit set is not looked up");
+  }
+  assert(lobbyExcludeKey("s19-hyperpop-ziggs", ["DA_Ziggs19"]) != null, "a validation deck is removed from comp match");
+  assert(lobbyExcludeKey("s19-classical-jhin", ["DA_Jhin19"]) === null, "a calibration deck may match its own comp");
 }

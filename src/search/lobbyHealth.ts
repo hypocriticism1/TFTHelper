@@ -39,7 +39,12 @@ const STAGE_DAMAGE: Readonly<Record<number, number>> = { 1: 0, 2: 2, 3: 6, 4: 7,
 
 export type LiveUnit = { id: string; star: 1 | 2 | 3; itemIds: readonly string[] };
 
-export type LiveBoard = { units: readonly LiveUnit[]; activeTraits: number };
+export type LiveBoard = {
+  units: readonly LiveUnit[];
+  activeTraits: number;
+  traits?: readonly { id: string; count: number }[];
+  level?: number;
+};
 
 export type Pairing = { left: number; right: number | null; ghostSource: number | null };
 

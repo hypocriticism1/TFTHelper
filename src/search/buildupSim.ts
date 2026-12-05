@@ -38,11 +38,12 @@ import { AUGMENT_OFFERS, type ItemGrant } from "../data/itemAugments.ts";
 import { TRAIT_SIDE } from "../data/snapshot.ts";
 import { itemSide } from "../data/guide.ts";
 import type { Comp } from "../data/types.ts";
-import { bindField, fieldScore, milestoneBoardOk, resetField, starFactor } from "./fieldStrength.ts";
+import { bindField, fieldScore, milestoneBoardOk, resetField, starFactor, traitCounts } from "./fieldStrength.ts";
 import { carryFallbackIds, storedTankItems, tankItemUnit } from "./gear.ts";
 import { blocksNextLevel, keptCopies, levelEssential, protectedGold, stillWanted } from "./shopPolicy.ts";
 import { assignRivals, type LobbyMode } from "./lobbyAssign.ts";
 import { eliminationOrder, liveScore, lockedPlaceFit, LOBBY_START_HP, pairAlive, playerDamage, winProbability, type LiveBoard } from "./lobbyHealth.ts";
+import { lobbyExcludeKey, pseudoPlace, STAGE_MARKS, type ScoreMode, type ScoreSet } from "./pseudoScore.ts";
 import { hyperpopAction, hyperpopPins, openersFor } from "./unlockPlan.ts";
 import { altsFor, carrySwaps, tankSwaps } from "./altItems.ts";
 import { classifyItemMiss, type ItemMiss } from "./itemMiss.ts";
@@ -2921,7 +2922,16 @@ function playLobby(
   return runSeats(seats);
 }
 
-export type LobbyHealthTrial = { place: number; scoredFights: number; unscoredFights: number };
+export type LobbyStageSnap = { id: string; score: number | null; hp: number };
+
+export type LobbyHealthTrial = {
+  place: number;
+  scoredFights: number;
+  unscoredFights: number;
+  stages: LobbyStageSnap[];
+};
+
+export type LobbyScoreMode = "stat" | ScoreMode;
 
 function dealsPlayerDamage(step: { id: string; kind: string }): boolean {
   return step.kind === "combat" || step.id === "3-2" || step.id === "4-2";
@@ -2936,7 +2946,26 @@ function liveBoard(seat: Seat): LiveBoard {
     const star: 1 | 2 | 3 = unit.copies >= 9 ? 3 : unit.copies >= 3 ? 2 : 1;
     units.push({ id: unit.championId, star, itemIds: [...(held.get(unit.championId) ?? [])] });
   }
-  return { units, activeTraits: fieldScore(field.units, field.items).activeTraits.length };
+  return {
+    units,
+    activeTraits: fieldScore(field.units, field.items).activeTraits.length,
+    traits: traitCounts(field.units),
+    level: seat.state.level,
+  };
+}
+
+function boardSet(compId: string): ScoreSet {
+  return compId.startsWith("s19-") ? "19" : "18";
+}
+
+function boardPower(board: LiveBoard, stage: number, compId: string, units: readonly string[], mode: LobbyScoreMode): number | null {
+  if (mode === "stat") return liveScore(board);
+  if (board.level == null || board.traits == null) return null;
+  return pseudoPlace(
+    { set: boardSet(compId), level: board.level, stage, units: board.units, traits: board.traits },
+    mode,
+    lobbyExcludeKey(compId, units),
+  ).score;
 }
 
 /**
@@ -2955,6 +2984,7 @@ function playHealthLobby(
   mode: "meta" | "fixed",
   same: number,
   scale: number,
+  scoreMode: LobbyScoreMode,
 ): LobbyHealthTrial {
   const pool = { ...initialPool };
   const weights = storedDecks().map((row) => ({ id: row.id, games: row.games }));
@@ -2977,13 +3007,26 @@ function playHealthLobby(
       ),
     );
   });
-  const fit = lockedPlaceFit();
+  if (scoreMode === "stat") lockedPlaceFit();
   const pairRng = mulberry32(hashSeed(`lobby-pair\0${trialSeed}`));
   const matchRng = mulberry32(hashSeed(`lobby-match\0${trialSeed}`));
   const placeRng = mulberry32(hashSeed(`lobby-place\0${trialSeed}`));
   const health = seats.map(() => ({ hp: LOBBY_START_HP, prevHp: LOBBY_START_HP, place: null as number | null }));
   let scoredFights = 0;
   let unscoredFights = 0;
+  const stages: LobbyStageSnap[] = [];
+  const marked = new Set<string>(STAGE_MARKS);
+  const note = (stepId: string, aliveAtStart: readonly number[], precomputed: LiveBoard | null) => {
+    if (!marked.has(stepId)) return;
+    const row = health[0];
+    const seat = seats[0];
+    if (!row || !seat) return;
+    const played = aliveAtStart.includes(0);
+    const board = played ? precomputed ?? liveBoard(seat) : null;
+    const step = ROUNDS.find((round) => round.id === stepId);
+    const score = board && step ? boardPower(board, step.stage, seat.comp.id, seat.comp.units, scoreMode) : null;
+    stages.push({ id: stepId, score, hp: row.hp });
+  };
   for (const seat of seats) openSeat(seat);
   for (let index = 0; index < ROUNDS.length && health[0]?.place == null; index += 1) {
     const step = ROUNDS[index];
@@ -2999,6 +3042,7 @@ function playHealthLobby(
         const seat = seats[seatIndex];
         if (seat) stepSeat(seat, step, index);
       }
+      note(step.id, alive, null);
       continue;
     }
     for (const seatIndex of alive) {
@@ -3016,7 +3060,14 @@ function playHealthLobby(
       const leftBoard = boards[pair.left];
       const rightBoard = rightIndex == null ? undefined : boards[rightIndex];
       if (!leftBoard || !rightBoard || rightIndex == null) throw new Error("pair is missing a board");
-      const chance = winProbability(liveScore(leftBoard, fit), liveScore(rightBoard, fit), scale);
+      const leftSeat = seats[pair.left];
+      const rightSeat = seats[rightIndex];
+      if (!leftSeat || !rightSeat) throw new Error("pair is missing a board");
+      const chance = winProbability(
+        boardPower(leftBoard, step.stage, leftSeat.comp.id, leftSeat.comp.units, scoreMode),
+        boardPower(rightBoard, step.stage, rightSeat.comp.id, rightSeat.comp.units, scoreMode),
+        scale,
+      );
       const roll = matchRng();
       const leftWins = chance == null ? roll < 0.5 : roll < chance;
       if (pair.left === 0 || pair.right === 0) {
@@ -3051,6 +3102,7 @@ function playHealthLobby(
     });
     const still = health.filter((row) => row.place == null && row.hp > 0);
     if (still.length === 1 && still[0]) still[0].place = 1;
+    note(step.id, alive, boards[0] ?? null);
   }
   const unplaced = health.flatMap((row, seatIndex) => (row.place == null ? [{ index: seatIndex, hp: row.hp, prevHp: row.prevHp }] : []));
   eliminationOrder(unplaced, placeRng).forEach((seatIndex, offset) => {
@@ -3059,7 +3111,7 @@ function playHealthLobby(
   });
   const place = health[0]?.place;
   if (place == null) throw new Error(`${comp.id} finished without a place`);
-  return { place, scoredFights, unscoredFights };
+  return { place, scoredFights, unscoredFights, stages };
 }
 
 /** Seed for the health lobby. It is not a shop holdout seed. */
@@ -3076,11 +3128,12 @@ export function measureLobbyHealth(
   mode: "meta" | "fixed",
   same: number,
   scale: number,
+  scoreMode: LobbyScoreMode = "stat",
 ): LobbyHealthTrial[] {
   const guide = guideFor(comp.id);
   if (!actionsCover(comp.id, actions)) throw new Error(`${comp.id} actions do not cover ${guide.stage}`);
   if (!(scale > 0) || !Number.isFinite(scale)) throw new Error("lobby scale must be positive");
-  return indexes.map((index) => playHealthLobby(comp, guide, actions, lobbyHealthSeed(comp.id, index), mode, same, scale));
+  return indexes.map((index) => playHealthLobby(comp, guide, actions, lobbyHealthSeed(comp.id, index), mode, same, scale, scoreMode));
 }
 
 

@@ -19,7 +19,8 @@ import { selectGuide } from "../src/data/guide.ts";
 import "../src/data/seasons/index.ts";
 import { combatSplit, COMBAT_DECK_IDS, spearman } from "../src/search/combatScore.ts";
 import { LOBBY_SCALE_GRID, LOBBY_START_HP } from "../src/search/lobbyHealth.ts";
-import { measureLobbyHealth, withRoster, type LobbyHealthTrial, type RoundAction } from "../src/search/buildupSim.ts";
+import { measureLobbyHealth, withRoster, type LobbyHealthTrial, type LobbyScoreMode, type RoundAction } from "../src/search/buildupSim.ts";
+import { PSEUDO_FIT, PSEUDO_NOTES, STAGE_MARKS } from "../src/search/pseudoScore.ts";
 import { wilson, type RateInterval } from "../src/search/shopStats.ts";
 import { MEASURE_DECKS, findComp, isSet19, set19Roster, type MeasureDeckId } from "./decks.ts";
 
@@ -43,6 +44,14 @@ type Cell = {
   firstError: number | null;
   scoredFights: number;
   unscoredFights: number;
+  stages: {
+    id: string;
+    n: number;
+    meanScore: number | null;
+    meanPredictedPlace: number | null;
+    meanHp: number | null;
+    meanHpCountingEliminated: number | null;
+  }[];
   runtimeMs: number;
 };
 
@@ -60,9 +69,16 @@ function actionsFor(compId: string): readonly RoundAction[] {
   return actions;
 }
 
-function runDeck(id: MeasureDeckId, mode: Mode, same: number, scale: number, indexes: readonly number[]): LobbyHealthTrial[] {
+function runDeck(
+  id: MeasureDeckId,
+  mode: Mode,
+  same: number,
+  scale: number,
+  indexes: readonly number[],
+  score: LobbyScoreMode,
+): LobbyHealthTrial[] {
   const comp = findComp(id);
-  const play = () => measureLobbyHealth(comp, actionsFor(id), indexes, mode, same, scale);
+  const play = () => measureLobbyHealth(comp, actionsFor(id), indexes, mode, same, scale, score);
   if (!isSet19(id)) return play();
   selectGuide("19");
   const rows = withRoster(set19Roster(BEST_ACTIONS_19), play);
@@ -99,6 +115,22 @@ function summarize(id: MeasureDeckId, rows: readonly LobbyHealthTrial[], started
     firstError: publicFirst == null ? null : first.p - publicFirst,
     scoredFights: rows.reduce((sum, row) => sum + row.scoredFights, 0),
     unscoredFights: rows.reduce((sum, row) => sum + row.unscoredFights, 0),
+    stages: STAGE_MARKS.map((id) => {
+      const snaps = rows.flatMap((row) => row.stages.filter((stage) => stage.id === id));
+      const scored = snaps.flatMap((stage) => (stage.score == null ? [] : [stage.score]));
+      const meanScore = scored.length === 0 ? null : scored.reduce((sum, value) => sum + value, 0) / scored.length;
+      const meanHp = snaps.length === 0 ? null : snaps.reduce((sum, stage) => sum + stage.hp, 0) / snaps.length;
+      const reachedHp = snaps.reduce((sum, stage) => sum + stage.hp, 0);
+      const meanHpCountingEliminated = n === 0 ? null : reachedHp / n;
+      return {
+        id,
+        n: snaps.length,
+        meanScore,
+        meanPredictedPlace: meanScore == null ? null : -meanScore,
+        meanHp,
+        meanHpCountingEliminated,
+      };
+    }),
     runtimeMs: Date.now() - started,
   };
 }
@@ -123,7 +155,16 @@ function printCell(label: string, row: Cell) {
   );
 }
 
+function scoreMode(): LobbyScoreMode {
+  const score = arg("score") ?? "full";
+  if (score !== "stat" && score !== "main" && score !== "pairs" && score !== "full") {
+    throw new Error("--score must be stat, main, pairs, or full");
+  }
+  return score;
+}
+
 export async function main() {
+  const score = scoreMode();
   const fitTrials = Number(arg("fit-trials") ?? 400);
   const reportTrials = Number(arg("trials") ?? 2000);
   const same = Number(arg("same") ?? 7);
@@ -142,7 +183,7 @@ export async function main() {
       const rows = [];
       for (const id of fitIds) {
         const started = Date.now();
-        const played = runDeck(id, "meta", 0, candidate, fitIndexes);
+        const played = runDeck(id, "meta", 0, candidate, fitIndexes, score);
         const cell = summarize(id, played, started);
         if (cell.publicPlace == null || cell.placeError == null) throw new Error(`${id} was fit without a public place`);
         rows.push({ compId: id, meanPlace: cell.meanPlace, publicPlace: cell.publicPlace, error: cell.placeError });
@@ -179,7 +220,7 @@ export async function main() {
     const rows: Cell[] = [];
     for (const id of decks) {
       const started = Date.now();
-      const played = runDeck(id, mode.mode, mode.same, locked, reportIndexes);
+      const played = runDeck(id, mode.mode, mode.same, locked, reportIndexes, score);
       const cell = summarize(id, played, started);
       rows.push(cell);
       printCell(mode.label, cell);
@@ -189,6 +230,7 @@ export async function main() {
   const meta = tables.meta ?? [];
   const report = {
     flag: "--lobby",
+    score,
     startHp: LOBBY_START_HP,
     scale: locked,
     scaleGrid: [...LOBBY_SCALE_GRID],
@@ -218,18 +260,24 @@ export async function main() {
       validation: correlation((tables.same ?? []).filter((row) => row.split === "validation")),
       allPublic: correlation(tables.same ?? []),
     },
+    pseudo: score === "stat" ? null : PSEUDO_FIT,
     assumptions: [
+      ...PSEUDO_NOTES,
       "Pairing is a seeded shuffle. An odd count fights a ghost copy of a random other alive board. A ghost loss deals no damage. At three players the highest life faces the ghost. Tied life uses the pairing seed. The wiki states this; it is not a set-19 patch note. Unofficial repeat-avoidance is not implemented.",
       "Player damage uses the set-19 stage bases for stages 1–7 plus one per unit currently on the winner's board. Unit deaths are not simulated, so that count is an upper bound. Stage 8 is not in the cited table and these rounds stop at stage 7.",
-      "2-1 does not move health. 3-2 and 4-2 do, even though the round list marks them as augment. That is an assumption.",
-      "A board score exists only when health, attack damage, a set-19 role, and a classified item are all present. Otherwise the win chance is empty and the match seed flips a coin. The coin does not depend on the scale. Set 18 has no published role in this model, and Locke and Shyvana have no health.",
-      "The score weights were fit on set-19 level-8 boards. Using them on earlier, smaller boards is an assumption.",
+      "2-1 does not move health. 3-2 and 4-2 do, even though the round list marks them as augment. That is an assumption. Stage curves record the focus board after 2-1, 3-2, 4-2, and 5-1. meanHp averages trials that reached the stage. meanHpCountingEliminated counts a player eliminated before that stage as 0.",
+      score === "stat"
+        ? "A board score exists only when health, attack damage, a set-19 role, and a classified item are all present. Otherwise the win chance is empty and the match seed flips a coin. The coin does not depend on the scale. Set 18 has no published role in this model, and Locke and Shyvana have no health."
+        : "This run uses the public-stat pseudo-score. A missing unit adds nothing. The predicted place is still a number, so the match is not a coin flip. The stat method remains the committed health.json run and is not refit here.",
+      score === "stat"
+        ? "The score weights were fit on set-19 level-8 boards. Using them on earlier, smaller boards is an assumption."
+        : "Regression weights were fit on set-19 level-8 rows. Using those weights on earlier boards, and on set 18, is an assumption.",
       "Eliminated players stop shopping. Same-round deaths use the wiki order: least-negative life, then life before the round, then the place seed. If the round list ends with several players alive, the same order assigns the remaining places.",
       "Same-deck means the other seven seats play this deck. It is not used to choose the scale.",
     ],
     generatedAt: new Date().toISOString(),
   };
-  const out = arg("out") ?? "scripts/results/lobby/health.json";
+  const out = arg("out") ?? (score === "stat" ? "scripts/results/lobby/health.json" : `scripts/results/lobby/pseudo-${score}.json`);
   mkdirSync(dirname(out), { recursive: true });
   writeFileSync(out, `${JSON.stringify(report, null, 2)}\n`);
   console.log(`wrote ${out} scale ${locked}`);
