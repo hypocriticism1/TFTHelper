@@ -1,0 +1,897 @@
+{
+  "stream": "holdout",
+  "trials": 3000,
+  "seeds": "0-2999",
+  "wilson": "95%",
+  "lobby": "fixed",
+  "pool": "One pool per trial. Copies per cost are POOL_COPIES_18. Lux forms share poolKey DA_Lux18_Base. An unlocked champion's copies are added to that pool once.",
+  "assignment": "N rivals play the measured deck. The other 7-N are drawn, with replacement, from the other stored decks of the set, weighted by the published games field. The draw uses mulberry32(fnv32('lobby-deck' + NUL + trialSeed)) and does not consume the measured player's rng.",
+  "order": "The measured player acts first each round, then rivals in slot order. Every seat sells before the next seat of that round starts, because each seat plays the whole round before the next seat. Rival rng is mulberry32(fnv32('lobby-rival' + NUL + trialSeed + NUL + slot)).",
+  "solo": "Omit --contest, or pass --contest solo. That path does not build rivals. Same-deck 0 here is not that path.",
+  "generatedAt": "2026-12-05T04:59:25.053Z",
+  "runtimeMs": 4240476,
+  "rows": [
+    {
+      "compId": "da-brambleback18-12222be6",
+      "compName": "덩굴정령 · 파수꾼 · 조약돌",
+      "set": "18",
+      "same": 0,
+      "trials": 3000,
+      "unit": {
+        "hits": 1556,
+        "n": 3000,
+        "p": 0.5186666666666667,
+        "low": 0.50077441791566,
+        "high": 0.5365111699795208
+      },
+      "item": {
+        "hits": 2937,
+        "n": 3000,
+        "p": 0.979,
+        "low": 0.9732232939764138,
+        "high": 0.9835515239767034
+      },
+      "unitMedianRound": 16,
+      "itemMedianRound": 14,
+      "unitMedianStage": "4-2",
+      "itemMedianStage": "3-7",
+      "runtimeMs": 151759,
+      "versusMain": {
+        "unit": "interval",
+        "item": "interval"
+      }
+    },
+    {
+      "compId": "da-brambleback18-12222be6",
+      "compName": "덩굴정령 · 파수꾼 · 조약돌",
+      "set": "18",
+      "same": 1,
+      "trials": 3000,
+      "unit": {
+        "hits": 1492,
+        "n": 3000,
+        "p": 0.49733333333333335,
+        "low": 0.4794561723253451,
+        "high": 0.5152173151182007
+      },
+      "item": {
+        "hits": 2933,
+        "n": 3000,
+        "p": 0.9776666666666667,
+        "low": 0.9717362601880556,
+        "high": 0.9823753014868345
+      },
+      "unitMedianRound": 16,
+      "itemMedianRound": 14,
+      "unitMedianStage": "4-2",
+      "itemMedianStage": "3-7",
+      "runtimeMs": 152405
+    },
+    {
+      "compId": "da-brambleback18-12222be6",
+      "compName": "덩굴정령 · 파수꾼 · 조약돌",
+      "set": "18",
+      "same": 2,
+      "trials": 3000,
+      "unit": {
+        "hits": 1426,
+        "n": 3000,
+        "p": 0.47533333333333333,
+        "low": 0.4575057984199501,
+        "high": 0.493223960432847
+      },
+      "item": {
+        "hits": 2940,
+        "n": 3000,
+        "p": 0.98,
+        "low": 0.9743420056466876,
+        "high": 0.9844302545151
+      },
+      "unitMedianRound": 16,
+      "itemMedianRound": 14,
+      "unitMedianStage": "4-2",
+      "itemMedianStage": "3-7",
+      "runtimeMs": 149580
+    },
+    {
+      "compId": "da-brambleback18-12222be6",
+      "compName": "덩굴정령 · 파수꾼 · 조약돌",
+      "set": "18",
+      "same": 3,
+      "trials": 3000,
+      "unit": {
+        "hits": 1374,
+        "n": 3000,
+        "p": 0.458,
+        "low": 0.4402360025022592,
+        "high": 0.4758714247335845
+      },
+      "item": {
+        "hits": 2932,
+        "n": 3000,
+        "p": 0.9773333333333334,
+        "low": 0.9713652722495945,
+        "high": 0.9820804753557388
+      },
+      "unitMedianRound": 16,
+      "itemMedianRound": 14,
+      "unitMedianStage": "4-2",
+      "itemMedianStage": "3-7",
+      "runtimeMs": 146077
+    },
+    {
+      "compId": "da-18-ahri-21947260",
+      "compName": "아리 · 세트 · 라칸",
+      "set": "18",
+      "same": 0,
+      "trials": 3000,
+      "unit": {
+        "hits": 2896,
+        "n": 3000,
+        "p": 0.9653333333333334,
+        "low": 0.9581691825276694,
+        "high": 0.9713072585736192
+      },
+      "item": {
+        "hits": 2316,
+        "n": 3000,
+        "p": 0.772,
+        "low": 0.756644572100066,
+        "high": 0.7866597086582804
+      },
+      "unitMedianRound": 16,
+      "itemMedianRound": 18,
+      "unitMedianStage": "4-2",
+      "itemMedianStage": "4-4",
+      "runtimeMs": 154559,
+      "versusMain": {
+        "unit": "interval",
+        "item": "interval"
+      }
+    },
+    {
+      "compId": "da-18-ahri-21947260",
+      "compName": "아리 · 세트 · 라칸",
+      "set": "18",
+      "same": 1,
+      "trials": 3000,
+      "unit": {
+        "hits": 2890,
+        "n": 3000,
+        "p": 0.9633333333333334,
+        "low": 0.9559935894244281,
+        "high": 0.9694879672595197
+      },
+      "item": {
+        "hits": 2312,
+        "n": 3000,
+        "p": 0.7706666666666667,
+        "low": 0.755282185395408,
+        "high": 0.7853588390847112
+      },
+      "unitMedianRound": 16,
+      "itemMedianRound": 18,
+      "unitMedianStage": "4-2",
+      "itemMedianStage": "4-4",
+      "runtimeMs": 151401
+    },
+    {
+      "compId": "da-18-ahri-21947260",
+      "compName": "아리 · 세트 · 라칸",
+      "set": "18",
+      "same": 2,
+      "trials": 3000,
+      "unit": {
+        "hits": 2884,
+        "n": 3000,
+        "p": 0.9613333333333334,
+        "low": 0.9538233189403993,
+        "high": 0.9676633533262078
+      },
+      "item": {
+        "hits": 2306,
+        "n": 3000,
+        "p": 0.7686666666666667,
+        "low": 0.7532390051889454,
+        "high": 0.7834071348738331
+      },
+      "unitMedianRound": 16,
+      "itemMedianRound": 18,
+      "unitMedianStage": "4-2",
+      "itemMedianStage": "4-4",
+      "runtimeMs": 169863
+    },
+    {
+      "compId": "da-18-ahri-21947260",
+      "compName": "아리 · 세트 · 라칸",
+      "set": "18",
+      "same": 3,
+      "trials": 3000,
+      "unit": {
+        "hits": 2879,
+        "n": 3000,
+        "p": 0.9596666666666667,
+        "low": 0.9520185437268959,
+        "high": 0.966139058191927
+      },
+      "item": {
+        "hits": 2312,
+        "n": 3000,
+        "p": 0.7706666666666667,
+        "low": 0.755282185395408,
+        "high": 0.7853588390847112
+      },
+      "unitMedianRound": 16,
+      "itemMedianRound": 18,
+      "unitMedianStage": "4-2",
+      "itemMedianStage": "4-4",
+      "runtimeMs": 151603
+    },
+    {
+      "compId": "da-18-alune",
+      "compName": "선봉대 알룬",
+      "set": "18",
+      "same": 0,
+      "trials": 3000,
+      "unit": {
+        "hits": 2286,
+        "n": 3000,
+        "p": 0.762,
+        "low": 0.7464318182111588,
+        "high": 0.7768980404604836
+      },
+      "item": {
+        "hits": 2527,
+        "n": 3000,
+        "p": 0.8423333333333334,
+        "low": 0.8288556202033462,
+        "high": 0.8549354292314842
+      },
+      "unitMedianRound": 22,
+      "itemMedianRound": 18,
+      "unitMedianStage": "5-1",
+      "itemMedianStage": "4-4",
+      "runtimeMs": 140799,
+      "versusMain": {
+        "unit": "interval",
+        "item": "interval"
+      }
+    },
+    {
+      "compId": "da-18-alune",
+      "compName": "선봉대 알룬",
+      "set": "18",
+      "same": 1,
+      "trials": 3000,
+      "unit": {
+        "hits": 2269,
+        "n": 3000,
+        "p": 0.7563333333333333,
+        "low": 0.7406497528027041,
+        "high": 0.7713612666864726
+      },
+      "item": {
+        "hits": 2523,
+        "n": 3000,
+        "p": 0.841,
+        "low": 0.8274794464333228,
+        "high": 0.8536483467232805
+      },
+      "unitMedianRound": 22,
+      "itemMedianRound": 18,
+      "unitMedianStage": "5-1",
+      "itemMedianStage": "4-4",
+      "runtimeMs": 144358
+    },
+    {
+      "compId": "da-18-alune",
+      "compName": "선봉대 알룬",
+      "set": "18",
+      "same": 2,
+      "trials": 3000,
+      "unit": {
+        "hits": 2259,
+        "n": 3000,
+        "p": 0.753,
+        "low": 0.7372502352280327,
+        "high": 0.7681026435655761
+      },
+      "item": {
+        "hits": 2516,
+        "n": 3000,
+        "p": 0.8386666666666667,
+        "low": 0.8250719202248611,
+        "high": 0.8513951744448447
+      },
+      "unitMedianRound": 22,
+      "itemMedianRound": 18,
+      "unitMedianStage": "5-1",
+      "itemMedianStage": "4-4",
+      "runtimeMs": 148226
+    },
+    {
+      "compId": "da-18-alune",
+      "compName": "선봉대 알룬",
+      "set": "18",
+      "same": 3,
+      "trials": 3000,
+      "unit": {
+        "hits": 2235,
+        "n": 3000,
+        "p": 0.745,
+        "low": 0.7290964050333414,
+        "high": 0.7602769360909044
+      },
+      "item": {
+        "hits": 2517,
+        "n": 3000,
+        "p": 0.839,
+        "low": 0.8254157924349693,
+        "high": 0.851717116304293
+      },
+      "unitMedianRound": 22,
+      "itemMedianRound": 18,
+      "unitMedianStage": "5-1",
+      "itemMedianStage": "4-4",
+      "runtimeMs": 150241
+    },
+    {
+      "compId": "s19-hyperpop-ziggs",
+      "compName": "하이퍼팝 · 직스",
+      "set": "19",
+      "same": 0,
+      "trials": 3000,
+      "unit": {
+        "hits": 2579,
+        "n": 3000,
+        "p": 0.8596666666666667,
+        "low": 0.8467769918588847,
+        "high": 0.8716363891928992
+      },
+      "item": {
+        "hits": 2730,
+        "n": 3000,
+        "p": 0.91,
+        "low": 0.8992278971715757,
+        "high": 0.9197234083832846
+      },
+      "unitMedianRound": 16,
+      "itemMedianRound": 18,
+      "unitMedianStage": "4-2",
+      "itemMedianStage": "4-4",
+      "runtimeMs": 118747,
+      "versusMain": {
+        "unit": "interval",
+        "item": "interval"
+      }
+    },
+    {
+      "compId": "s19-hyperpop-ziggs",
+      "compName": "하이퍼팝 · 직스",
+      "set": "19",
+      "same": 1,
+      "trials": 3000,
+      "unit": {
+        "hits": 2303,
+        "n": 3000,
+        "p": 0.7676666666666667,
+        "low": 0.7522175938375909,
+        "high": 0.7824311040165172
+      },
+      "item": {
+        "hits": 2729,
+        "n": 3000,
+        "p": 0.9096666666666666,
+        "low": 0.8988779773186855,
+        "high": 0.9194075141666178
+      },
+      "unitMedianRound": 16,
+      "itemMedianRound": 18,
+      "unitMedianStage": "4-2",
+      "itemMedianStage": "4-4",
+      "runtimeMs": 118875
+    },
+    {
+      "compId": "s19-hyperpop-ziggs",
+      "compName": "하이퍼팝 · 직스",
+      "set": "19",
+      "same": 2,
+      "trials": 3000,
+      "unit": {
+        "hits": 1977,
+        "n": 3000,
+        "p": 0.659,
+        "low": 0.6418427916094062,
+        "high": 0.6757505195691861
+      },
+      "item": {
+        "hits": 2718,
+        "n": 3000,
+        "p": 0.906,
+        "low": 0.8950315831337997,
+        "high": 0.9159299535863791
+      },
+      "unitMedianRound": 16,
+      "itemMedianRound": 18,
+      "unitMedianStage": "4-2",
+      "itemMedianStage": "4-4",
+      "runtimeMs": 120485
+    },
+    {
+      "compId": "s19-hyperpop-ziggs",
+      "compName": "하이퍼팝 · 직스",
+      "set": "19",
+      "same": 3,
+      "trials": 3000,
+      "unit": {
+        "hits": 1622,
+        "n": 3000,
+        "p": 0.5406666666666666,
+        "low": 0.5227929969330093,
+        "high": 0.55843631955292
+      },
+      "item": {
+        "hits": 2736,
+        "n": 3000,
+        "p": 0.912,
+        "low": 0.9013283091643969,
+        "high": 0.9216178808078042
+      },
+      "unitMedianRound": 16,
+      "itemMedianRound": 18,
+      "unitMedianStage": "4-2",
+      "itemMedianStage": "4-4",
+      "runtimeMs": 143192
+    },
+    {
+      "compId": "s19-da-mel19-254",
+      "compName": "락 · 멜",
+      "set": "19",
+      "same": 0,
+      "trials": 3000,
+      "unit": {
+        "hits": 2062,
+        "n": 3000,
+        "p": 0.6873333333333334,
+        "low": 0.6705136439434606,
+        "high": 0.7036738631474594
+      },
+      "item": {
+        "hits": 2754,
+        "n": 3000,
+        "p": 0.918,
+        "low": 0.9076391342096064,
+        "high": 0.9272917090146171
+      },
+      "unitMedianRound": 16,
+      "itemMedianRound": 18,
+      "unitMedianStage": "4-2",
+      "itemMedianStage": "4-4",
+      "runtimeMs": 119655,
+      "versusMain": {
+        "unit": "outside",
+        "item": "interval"
+      }
+    },
+    {
+      "compId": "s19-da-mel19-254",
+      "compName": "락 · 멜",
+      "set": "19",
+      "same": 1,
+      "trials": 3000,
+      "unit": {
+        "hits": 2070,
+        "n": 3000,
+        "p": 0.69,
+        "low": 0.6732157031362603,
+        "high": 0.7062983165111137
+      },
+      "item": {
+        "hits": 2747,
+        "n": 3000,
+        "p": 0.9156666666666666,
+        "low": 0.9051831640678097,
+        "high": 0.925086980669516
+      },
+      "unitMedianRound": 16,
+      "itemMedianRound": 18,
+      "unitMedianStage": "4-2",
+      "itemMedianStage": "4-4",
+      "runtimeMs": 122349
+    },
+    {
+      "compId": "s19-da-mel19-254",
+      "compName": "락 · 멜",
+      "set": "19",
+      "same": 2,
+      "trials": 3000,
+      "unit": {
+        "hits": 2083,
+        "n": 3000,
+        "p": 0.6943333333333334,
+        "low": 0.67760791985955,
+        "high": 0.7105616826920625
+      },
+      "item": {
+        "hits": 2740,
+        "n": 3000,
+        "p": 0.9133333333333333,
+        "low": 0.9027294501464143,
+        "high": 0.9228799961040139
+      },
+      "unitMedianRound": 16,
+      "itemMedianRound": 18,
+      "unitMedianStage": "4-2",
+      "itemMedianStage": "4-4",
+      "runtimeMs": 123497
+    },
+    {
+      "compId": "s19-da-mel19-254",
+      "compName": "락 · 멜",
+      "set": "19",
+      "same": 3,
+      "trials": 3000,
+      "unit": {
+        "hits": 2076,
+        "n": 3000,
+        "p": 0.692,
+        "low": 0.6752426683546857,
+        "high": 0.7082662357100291
+      },
+      "item": {
+        "hits": 2742,
+        "n": 3000,
+        "p": 0.914,
+        "low": 0.903430285918113,
+        "high": 0.9235107884714288
+      },
+      "unitMedianRound": 16,
+      "itemMedianRound": 18,
+      "unitMedianStage": "4-2",
+      "itemMedianStage": "4-4",
+      "runtimeMs": 124222
+    },
+    {
+      "compId": "s19-classical-jhin",
+      "compName": "클래식 · 진",
+      "set": "19",
+      "same": 0,
+      "trials": 3000,
+      "unit": {
+        "hits": 2864,
+        "n": 3000,
+        "p": 0.9546666666666667,
+        "low": 0.946622860711222,
+        "high": 0.961547530164249
+      },
+      "item": {
+        "hits": 2667,
+        "n": 3000,
+        "p": 0.889,
+        "low": 0.8772576155442536,
+        "high": 0.8997474036285283
+      },
+      "unitMedianRound": 16,
+      "itemMedianRound": 18,
+      "unitMedianStage": "4-2",
+      "itemMedianStage": "4-4",
+      "runtimeMs": 121917,
+      "versusMain": {
+        "unit": "interval",
+        "item": "interval"
+      }
+    },
+    {
+      "compId": "s19-classical-jhin",
+      "compName": "클래식 · 진",
+      "set": "19",
+      "same": 1,
+      "trials": 3000,
+      "unit": {
+        "hits": 2862,
+        "n": 3000,
+        "p": 0.954,
+        "low": 0.9459053827422866,
+        "high": 0.9609333799940708
+      },
+      "item": {
+        "hits": 2658,
+        "n": 3000,
+        "p": 0.886,
+        "low": 0.8741301750488594,
+        "high": 0.8968825174979115
+      },
+      "unitMedianRound": 16,
+      "itemMedianRound": 18,
+      "unitMedianStage": "4-2",
+      "itemMedianStage": "4-4",
+      "runtimeMs": 117337
+    },
+    {
+      "compId": "s19-classical-jhin",
+      "compName": "클래식 · 진",
+      "set": "19",
+      "same": 2,
+      "trials": 3000,
+      "unit": {
+        "hits": 2839,
+        "n": 3000,
+        "p": 0.9463333333333334,
+        "low": 0.9376831301059002,
+        "high": 0.953841909030651
+      },
+      "item": {
+        "hits": 2651,
+        "n": 3000,
+        "p": 0.8836666666666667,
+        "low": 0.871699451864478,
+        "high": 0.8946525421953954
+      },
+      "unitMedianRound": 16,
+      "itemMedianRound": 18,
+      "unitMedianStage": "4-2",
+      "itemMedianStage": "4-4",
+      "runtimeMs": 116273
+    },
+    {
+      "compId": "s19-classical-jhin",
+      "compName": "클래식 · 진",
+      "set": "19",
+      "same": 3,
+      "trials": 3000,
+      "unit": {
+        "hits": 2843,
+        "n": 3000,
+        "p": 0.9476666666666667,
+        "low": 0.9391095350019006,
+        "high": 0.9550787604128775
+      },
+      "item": {
+        "hits": 2655,
+        "n": 3000,
+        "p": 0.885,
+        "low": 0.8730882539403156,
+        "high": 0.8959269963977848
+      },
+      "unitMedianRound": 16,
+      "itemMedianRound": 18,
+      "unitMedianStage": "4-2",
+      "itemMedianStage": "4-4",
+      "runtimeMs": 118845
+    },
+    {
+      "compId": "s19-da-jinx19-1115",
+      "compName": "Ionic Spark · 징크스",
+      "set": "19",
+      "same": 0,
+      "trials": 3000,
+      "unit": {
+        "hits": 2943,
+        "n": 3000,
+        "p": 0.981,
+        "low": 0.9754639016467143,
+        "high": 0.9853058007237437
+      },
+      "item": {
+        "hits": 2826,
+        "n": 3000,
+        "p": 0.942,
+        "low": 0.9330565853717927,
+        "high": 0.94981287086052
+      },
+      "unitMedianRound": 14,
+      "itemMedianRound": 18,
+      "unitMedianStage": "3-7",
+      "itemMedianStage": "4-4",
+      "runtimeMs": 118481,
+      "versusMain": {
+        "unit": "interval",
+        "item": "interval"
+      }
+    },
+    {
+      "compId": "s19-da-jinx19-1115",
+      "compName": "Ionic Spark · 징크스",
+      "set": "19",
+      "same": 1,
+      "trials": 3000,
+      "unit": {
+        "hits": 2954,
+        "n": 3000,
+        "p": 0.9846666666666667,
+        "low": 0.9796091208019425,
+        "high": 0.9884845363336402
+      },
+      "item": {
+        "hits": 2827,
+        "n": 3000,
+        "p": 0.9423333333333334,
+        "low": 0.9334119922699975,
+        "high": 0.950123278031872
+      },
+      "unitMedianRound": 14,
+      "itemMedianRound": 18,
+      "unitMedianStage": "3-7",
+      "itemMedianStage": "4-4",
+      "runtimeMs": 122746
+    },
+    {
+      "compId": "s19-da-jinx19-1115",
+      "compName": "Ionic Spark · 징크스",
+      "set": "19",
+      "same": 2,
+      "trials": 3000,
+      "unit": {
+        "hits": 2953,
+        "n": 3000,
+        "p": 0.9843333333333333,
+        "low": 0.9792299717981959,
+        "high": 0.98819787126783
+      },
+      "item": {
+        "hits": 2826,
+        "n": 3000,
+        "p": 0.942,
+        "low": 0.9330565853717927,
+        "high": 0.94981287086052
+      },
+      "unitMedianRound": 14,
+      "itemMedianRound": 18,
+      "unitMedianStage": "3-7",
+      "itemMedianStage": "4-4",
+      "runtimeMs": 120151
+    },
+    {
+      "compId": "s19-da-jinx19-1115",
+      "compName": "Ionic Spark · 징크스",
+      "set": "19",
+      "same": 3,
+      "trials": 3000,
+      "unit": {
+        "hits": 2953,
+        "n": 3000,
+        "p": 0.9843333333333333,
+        "low": 0.9792299717981959,
+        "high": 0.98819787126783
+      },
+      "item": {
+        "hits": 2826,
+        "n": 3000,
+        "p": 0.942,
+        "low": 0.9330565853717927,
+        "high": 0.94981287086052
+      },
+      "unitMedianRound": 14,
+      "itemMedianRound": 18,
+      "unitMedianStage": "3-7",
+      "itemMedianStage": "4-4",
+      "runtimeMs": 118348
+    },
+    {
+      "compId": "s19-choreographer-ahri",
+      "compName": "안무가 · 아리",
+      "set": "19",
+      "same": 0,
+      "trials": 3000,
+      "unit": {
+        "hits": 2783,
+        "n": 3000,
+        "p": 0.9276666666666666,
+        "low": 0.9178399300027378,
+        "high": 0.9363995212386327
+      },
+      "item": {
+        "hits": 2714,
+        "n": 3000,
+        "p": 0.9046666666666666,
+        "low": 0.8936341010801283,
+        "high": 0.9146641793618231
+      },
+      "unitMedianRound": 16,
+      "itemMedianRound": 18,
+      "unitMedianStage": "4-2",
+      "itemMedianStage": "4-4",
+      "runtimeMs": 116789,
+      "versusMain": {
+        "unit": "interval",
+        "item": "interval"
+      }
+    },
+    {
+      "compId": "s19-choreographer-ahri",
+      "compName": "안무가 · 아리",
+      "set": "19",
+      "same": 1,
+      "trials": 3000,
+      "unit": {
+        "hits": 2775,
+        "n": 3000,
+        "p": 0.925,
+        "low": 0.9150214912120376,
+        "high": 0.9338914474728786
+      },
+      "item": {
+        "hits": 2720,
+        "n": 3000,
+        "p": 0.9066666666666666,
+        "low": 0.8957305620398938,
+        "high": 0.9165626028193984
+      },
+      "unitMedianRound": 16,
+      "itemMedianRound": 18,
+      "unitMedianStage": "4-2",
+      "itemMedianStage": "4-4",
+      "runtimeMs": 117908
+    },
+    {
+      "compId": "s19-choreographer-ahri",
+      "compName": "안무가 · 아리",
+      "set": "19",
+      "same": 2,
+      "trials": 3000,
+      "unit": {
+        "hits": 2751,
+        "n": 3000,
+        "p": 0.917,
+        "low": 0.9065862938211894,
+        "high": 0.9263471071943638
+      },
+      "item": {
+        "hits": 2717,
+        "n": 3000,
+        "p": 0.9056666666666666,
+        "low": 0.8946821534320657,
+        "high": 0.9156135692185561
+      },
+      "unitMedianRound": 16,
+      "itemMedianRound": 18,
+      "unitMedianStage": "4-2",
+      "itemMedianStage": "4-4",
+      "runtimeMs": 121071
+    },
+    {
+      "compId": "s19-choreographer-ahri",
+      "compName": "안무가 · 아리",
+      "set": "19",
+      "same": 3,
+      "trials": 3000,
+      "unit": {
+        "hits": 2751,
+        "n": 3000,
+        "p": 0.917,
+        "low": 0.9065862938211894,
+        "high": 0.9263471071943638
+      },
+      "item": {
+        "hits": 2729,
+        "n": 3000,
+        "p": 0.9096666666666666,
+        "low": 0.8988779773186855,
+        "high": 0.9194075141666178
+      },
+      "unitMedianRound": 16,
+      "itemMedianRound": 18,
+      "unitMedianStage": "4-2",
+      "itemMedianStage": "4-4",
+      "runtimeMs": 128485
+    }
+  ],
+  "parts": [
+    1227307,
+    1084987,
+    964149,
+    964033
+  ],
+  "soloProof": {
+    "seeds0to39": "checksum matched the pre-change solo path on all 8 decks",
+    "jhin3000": {
+      "unitHits": 2844,
+      "itemHits": 2664,
+      "unitMedianRound": 16,
+      "unitMedianStage": "4-2",
+      "itemMedianRound": 18,
+      "itemMedianStage": "4-4"
+    },
+    "note": "Jhin solo seeds 0-2999 match the published craftSave holdout hit for hit. Same-deck 0 in this file is a full lobby, not that solo path."
+  }
+}
