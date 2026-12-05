@@ -573,7 +573,7 @@ assert(currentGuide().id === "18", "set 18 stays the default after the season ch
 const { OMITTED, GUIDE_FINISHES, GUIDE_READ, LOOT_READ, ORB_NAMED_READ, ARTIFACT_IDS, SPATULA_ID, FRYING_PAN_ID, CREEP_PACKAGES, ENCOUNTERS, ORB_GRANTS, STAGE5_CLEAR, ITEM_BENCH, CONSUMABLE_READ } = await import("../data/published.ts");
 const { STORED_PATHS } = await import("../data/storedPaths.ts");
 const { fieldScore, milestoneBoardOk } = await import("./fieldStrength.ts");
-const { ANVIL_OFFERS, actionsCover, chooseCoreFirst, diagnoseTrials, finishGear, finishTankId, goldForOneLevel, helpfulAnvilPick, matchTarget, matchedSignature, measureTrials, pathSignature, poolCountsMatch, publishedTablesHold, simulateBuildups, simulateMatched, slamStaged, slamWhenReady, topSampledComps, withRoster } = await import("./buildupSim.ts");
+const { ANVIL_OFFERS, actionsCover, chooseCarouselComponent, chooseCoreFirst, diagnoseTrials, finishGear, finishTankId, goldForOneLevel, helpfulAnvilPick, matchTarget, matchedSignature, measureTrials, pathSignature, pickComponentAnvil, poolCountsMatch, publishedTablesHold, simulateBuildups, simulateMatched, slamStaged, slamWhenReady, topSampledComps, withRoster } = await import("./buildupSim.ts");
 const { classifyItemMiss } = await import("./itemMiss.ts");
 {
   const sample = {
@@ -596,7 +596,8 @@ const { classifyItemMiss } = await import("./itemMiss.ts");
   assert(classifyItemMiss(sample).primary === "component-missing", "enough components of the wrong kind are a missing component");
 }
 const { AUGMENT_OFFERS } = await import("../data/itemAugments.ts");
-const { setShopRules } = await import("./shopRules.ts");
+const { craftSaveFor, setShopRules, SHOP_RULES } = await import("./shopRules.ts");
+assert(SHOP_RULES.jhinCraftSave && !SHOP_RULES.jhinGloveBow, "shipped default saves jhin components and leaves the glove bias off");
 assert(publishedTablesHold(), "published odds tables");
 assert(poolCountsMatch(), "pool counts");
 assert(GUIDE_READ.readOn === "2026-12-02" && GUIDE_READ.zone === "KST", "guide read date");
@@ -1116,6 +1117,44 @@ withRoster(
         const thresh = row.unlocks.find((mark) => mark.championId === "DA_Thresh19");
         if (row.tankFielded || row.legacyItemOk) assert(thresh, "the guide-stage tank gate counts only after thresh unlocks");
         if (!thresh) assert(!row.legacyItemOk, "the guide-stage jhin gate fails before thresh unlocks");
+      }
+      if (jhin && ziggs) {
+        const sword = "DA_Component_BFSword";
+        const glove = "DA_Component_SparringGloves";
+        const bow = "DA_Component_RecurveBow";
+        const held = [glove, glove, bow];
+        const mixed = [sword, glove, bow, "DA_Component_ChainVest"];
+        const noGlove = [sword, "DA_Component_NeedlesslyLargeRod", "DA_Component_TearOfTheGoddess", "DA_Component_ChainVest"];
+        setShopRules({ craftSave: true, jhinCraftSave: false, jhinGloveBow: false, gapCarousel: true });
+        try {
+          assert(!craftSaveFor(jhin.id), "jhin stays out of craft save until his flag");
+          assert(craftSaveFor(ziggs.id), "another deck still uses craft save");
+          assert(chooseCarouselComponent(jhin, [], [], "4-4") === sword, "jhin carousel still takes the sword deficit");
+          const ziggsOff = chooseCarouselComponent(ziggs, [], [], "4-4");
+          assert(slamStaged([glove, "DA_Component_GiantsBelt"], [], jhin)?.includes("DA_StrikersFlail") === true, "jhin still combines a fallback that spends a glove");
+          setShopRules({ jhinCraftSave: true });
+          assert(craftSaveFor(jhin.id), "jhin craft save flag includes him");
+          setShopRules({ craftSave: false });
+          assert(!craftSaveFor(jhin.id), "the master craft save flag still gates jhin");
+          setShopRules({ craftSave: true, jhinCraftSave: true });
+          assert(slamStaged([glove, "DA_Component_GiantsBelt"], [], jhin) == null, "jhin craft save keeps the glove for an unfinished core");
+          setShopRules({ jhinCraftSave: false, jhinGloveBow: true });
+          assert(chooseCarouselComponent(jhin, [], [], "4-4") === glove, "around 4-4 jhin takes a glove first");
+          assert(chooseCarouselComponent(jhin, [], [], "4-2") === glove && chooseCarouselComponent(jhin, [], [], "4-5") === glove, "the glove bias covers 4-2 and 4-5");
+          assert(chooseCarouselComponent(jhin, [], [], "3-4") === sword && chooseCarouselComponent(jhin, [], [], "4-6") === sword, "the glove bias stays off the earlier carousel and the later rounds");
+          assert(chooseCarouselComponent(jhin, held, [], "4-4") === sword, "a glove and bow already in the bag leave the sword deficit");
+          assert(chooseCarouselComponent(ziggs, [], [], "4-4") === ziggsOff, "the glove bias does not change another deck");
+          assert(pickComponentAnvil(jhin, mixed, [], [], "4-4") === glove, "a component anvil takes the glove before the bow");
+          assert(pickComponentAnvil(jhin, [sword, bow, "DA_Component_TearOfTheGoddess", "DA_Component_ChainVest"], [], [], "4-4") === bow, "a component anvil takes the bow when the glove was not offered");
+          const plain = pickComponentAnvil(jhin, noGlove, [], [], "4-5");
+          setShopRules({ jhinGloveBow: false });
+          assert(pickComponentAnvil(jhin, noGlove, [], [], "4-5") === plain, "an anvil stays on the old pick when glove and bow were not offered");
+          const early = pickComponentAnvil(jhin, mixed, [], [], "3-4");
+          setShopRules({ jhinGloveBow: true });
+          assert(pickComponentAnvil(jhin, mixed, [], [], "3-4") === early, "the anvil bias stays off 3-4");
+        } finally {
+          setShopRules({ craftSave: true, jhinCraftSave: true, jhinGloveBow: false, gapCarousel: true });
+        }
       }
     }
     const fresh = simulateBuildups();
