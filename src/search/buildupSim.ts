@@ -395,6 +395,8 @@ type SimState = {
   hyperpopRounds: number;
   /** Round id of the shop currently being rolled. Recording only. */
   shopStage: string;
+  /** Round id of the loop currently playing. The Jhin glove-bow window reads this. */
+  roundId: string;
   /** The guarantee rollShop just tried to place. Recording only. */
   lastPromise: { id: string; placed: boolean } | null;
   /** One row per guaranteed shop. Recording only. It does not change what is bought. */
@@ -480,6 +482,7 @@ function freshState(): SimState {
     classicalRounds: 0,
     hyperpopRounds: 0,
     shopStage: "",
+    roundId: "",
     lastPromise: null,
     promiseShops: [],
     itemTrace: null,
@@ -1165,6 +1168,35 @@ export function chooseGap(comp: Comp, bag: readonly string[], completed: readonl
   return best || chooseCoreFirst(comp, bag, completed);
 }
 
+const JHIN_DECK = "s19-classical-jhin";
+const JHIN_GLOVE = "DA_Component_SparringGloves";
+const JHIN_BOW = "DA_Component_RecurveBow";
+/** 4-2 augment, 4-3 combat, 4-4 carousel, 4-5 combat. Later creeps stay on the old pick. */
+const JHIN_PART_ROUNDS = new Set(["4-2", "4-3", "4-4", "4-5"]);
+
+/** Glove, then bow, when an unfinished Jhin BIS item still needs that component inside the window. */
+function jhinPartOrder(comp: Comp, bag: readonly string[], completed: readonly string[], roundId: string): readonly string[] {
+  if (!SHOP_RULES.jhinGloveBow || comp.id !== JHIN_DECK || !JHIN_PART_ROUNDS.has(roundId)) return [];
+  const ids = [...comp.carryItems, ...storedTankItems(comp).filter((id) => !comp.carryItems.includes(id))];
+  const missing = missingParts(ids, completed, bag);
+  const order: string[] = [];
+  if (missing.includes(JHIN_GLOVE)) order.push(JHIN_GLOVE);
+  if (missing.includes(JHIN_BOW)) order.push(JHIN_BOW);
+  return order;
+}
+
+/**
+ * Carousel 82/15 pick. The Jhin glove-bow window comes first and does not draw a new number.
+ * The 3% row does not use this.
+ */
+export function chooseCarouselComponent(comp: Comp, bag: readonly string[], completed: readonly string[], roundId: string): string {
+  const preferred = jhinPartOrder(comp, bag, completed, roundId)[0];
+  if (preferred) return preferred;
+  if (SHOP_RULES.gapCarousel) return chooseGap(comp, bag, completed);
+  if (SHOP_RULES.coreCarousel) return chooseCoreFirst(comp, bag, completed);
+  return chooseFor([comp], bag, completed);
+}
+
 function chooseFor(comps: readonly Comp[], bag: readonly string[], completed: readonly string[]): string {
   let best = "";
   let bestKey: number[] | null = null;
@@ -1178,13 +1210,24 @@ function chooseFor(comps: readonly Comp[], bag: readonly string[], completed: re
   return best;
 }
 
+/** Component anvil pick. The Jhin window takes a glove, then a bow, only when that part was offered. */
+export function pickComponentAnvil(
+  comp: Comp,
+  offers: readonly string[],
+  bag: readonly string[],
+  completed: readonly string[],
+  roundId: string,
+  pool?: readonly Comp[],
+): string | null {
+  const preferred = jhinPartOrder(comp, bag, completed, roundId).find((id) => offers.includes(id));
+  if (preferred) return preferred;
+  if (pool) return pool.length > 0 ? pickOffer(pool, "component", offers, bag, completed) : null;
+  return helpfulAnvilPick("component", offers, bag, completed, comp);
+}
+
 function openComponentAnvilNow(state: SimState, comp: Comp, rng: () => number, pool?: readonly Comp[]) {
   const offers = drawOffers(rng, COMPONENTS, ANVIL_OFFERS);
-  const pick = pool
-    ? pool.length > 0
-      ? pickOffer(pool, "component", offers, state.components, state.completed)
-      : null
-    : helpfulAnvilPick("component", offers, state.components, state.completed, comp);
+  const pick = pickComponentAnvil(comp, offers, state.components, state.completed, state.roundId, pool);
   if (pick) {
     state.components.push(pick);
     traceItem(state, "received", pick);
@@ -1400,15 +1443,18 @@ function giveCarousel(state: SimState, comp: Comp, rng: () => number, pool?: rea
   const index = pickWeighted(rng, CAROUSEL_STAGE_2_TO_4.map((row) => row.weight));
   const grant = CAROUSEL_STAGE_2_TO_4[index]?.grant;
   if (grant === "choose") {
-    const pick = SHOP_RULES.gapCarousel
-      ? chooseGap(comp, state.components, state.completed)
-      : SHOP_RULES.coreCarousel
-        ? chooseCoreFirst(comp, state.components, state.completed)
-        : pool
-        ? pool.length > 0
-          ? chooseFor(pool, state.components, state.completed)
-          : ""
-        : chooseFor([comp], state.components, state.completed);
+    const preferred = jhinPartOrder(comp, state.components, state.completed, state.roundId)[0];
+    const pick = preferred
+      ? preferred
+      : SHOP_RULES.gapCarousel
+        ? chooseGap(comp, state.components, state.completed)
+        : SHOP_RULES.coreCarousel
+          ? chooseCoreFirst(comp, state.components, state.completed)
+          : pool
+            ? pool.length > 0
+              ? chooseFor(pool, state.components, state.completed)
+              : ""
+            : chooseFor([comp], state.components, state.completed);
     if (pick) {
       state.components.push(pick);
       traceItem(state, "received", pick);
@@ -1913,7 +1959,7 @@ function remember(state: SimState, comp: Comp, guide: GuideFinish) {
 }
 
 const POLICY =
-  "라운드마다 리롤, 레벨, 50골드 이자 중 하나를 고른다. 한 라운드에서 나눌 수도 있다. 레벨 하나에 필요한 골드(4골드당 경험치 4)를 남기고 그 위로 리롤한 뒤, 남긴 골드로 레벨을 산다. 50골드 이자는 그대로 고를 수 있다. 레벨을 지날 때마다 조합 특성이 켜지고 피해와 수비가 모두 있는 보드면 통과다. 2성과 특성이 맞는 다른 구성도 통과한다. 2성은 비용의 2배, 3성은 3배이며 이 배수는 상점 확률이 아니다. 전투 승패는 반반이다. 조우 가중치, 상점, 이자, 경험치, 2·3·4단계 돌림판, 크립 전멸 보상을 공개된 표로 쓴다. 표에 적힌 재료 모루는 재료 8종에서 4개를 뽑아 핵심 아이템에 가장 도움이 되는 1개를 고르고, 완성 모루는 완성 아이템 4개 중 1개를 고른다. 구슬이 비용으로 적은 기물은 그 비용 상점 풀에서 균등하게 고른다. 구슬 표에 스패튤라 또는 뒤집개라고 적힌 줄은 그 아이템을 준다. 유물 모루가 적힌 줄은 유물 목록이 공개되어 있지 않아 유물을 만들지 않는다. 어느 쪽인지 적지 않은 아이콘, 복사기, 빛나는 상자는 넣지 않는다. 증강은 문장이 재료, 완성 아이템, 모루를 주는 것만 넣고, 같은 문장의 골드·경험치·기물·상징·유물은 넣지 않는다. 협곡야수 상점, 기물이 쓰는 칸 수, 체력은 넣지 않는다. 재료는 받는 즉시 합치지 않는다. 만들 수 있는 완성품은 캐리 핵심, 캐리 표의 다음 아이템, 저장된 탱커 아이템 순으로 하나씩 합친다. 마무리는 그 단계의 레벨, 핵심 기물, 골드, 별에 더해 아이템이 맞아야 한다. 캐리는 공개된 핵심 3개이고, 핵심을 못 구하면 그 기물 표의 다음 완성 아이템이다. 탱커는 그 조합에 저장된 탱커 기물이고, 그 기물이 필드에 있어야 한다. 아이템은 그 조합에 저장된 탱커 아이템만 쓴다. 그 목록에 탱커 아이템이 없으면 새 목록을 만들지 않는다. 가이드 레벨에 오른 뒤에는 그 단계의 최소 골드를 리롤과 구매로 깎지 않는다. 그 레벨의 보드는 저장된 탱커 기물을 두고, 리롤 중에도 그 기물이 없으면 산다. 같은 가치의 상점 기물은 더 싼 쪽을 먼저 산다. 50골드 이자 라운드에서는 다음 레벨에 필요한 골드를 핵심이 아닌 기물에 쓰지 않는다. 강한 보드가 찬 뒤에는 최종 덱에 없는 대기 기물을 판다. 돌림판의 82%와 15%는 아직 못 만든 핵심과 저장된 탱커 아이템이 가장 부족한 재료를 고른다. 그 규칙이 꺼지면 캐리 핵심 재료를 차선과 탱커 아이템보다 먼저 고른다. 3%는 재료 8종에서 균등하다. 차선 아이템은 아직 못 만든 핵심이나 저장된 탱커 아이템이 그 재료를 쓰면 합치지 않는다. 클래식 진은 그 예외다. 아리 공략이 칸을 바꿔 적은 대체만 그 칸을 채운다. 아이템 재조합기는 잘못 만든 완성 아이템과 필요한 조합에 안 쓰는 재료를 한 기물에 모아, 같은 종류 안에서 균등하게 다른 아이템으로 바꾼다. 방금 바꾼 것은 다음 사용에서 빠진다. 아이템 제거기는 크립 전멸마다 나와 임시 기물의 아이템을 최종 캐리와 탱커에게 옮긴다. 완성 모루와 재료 모루는 받는 즉시 열지 않고, 다음 돌림판이나 크립을 본 뒤에 고른다. 아이템 대기석은 20칸이고, 칸이 차면 가장 오래된 모루부터 연다. 팬과 스패튤라는 넣지 않는다.";
+  "라운드마다 리롤, 레벨, 50골드 이자 중 하나를 고른다. 한 라운드에서 나눌 수도 있다. 레벨 하나에 필요한 골드(4골드당 경험치 4)를 남기고 그 위로 리롤한 뒤, 남긴 골드로 레벨을 산다. 50골드 이자는 그대로 고를 수 있다. 레벨을 지날 때마다 조합 특성이 켜지고 피해와 수비가 모두 있는 보드면 통과다. 2성과 특성이 맞는 다른 구성도 통과한다. 2성은 비용의 2배, 3성은 3배이며 이 배수는 상점 확률이 아니다. 전투 승패는 반반이다. 조우 가중치, 상점, 이자, 경험치, 2·3·4단계 돌림판, 크립 전멸 보상을 공개된 표로 쓴다. 표에 적힌 재료 모루는 재료 8종에서 4개를 뽑아 핵심 아이템에 가장 도움이 되는 1개를 고르고, 완성 모루는 완성 아이템 4개 중 1개를 고른다. 구슬이 비용으로 적은 기물은 그 비용 상점 풀에서 균등하게 고른다. 구슬 표에 스패튤라 또는 뒤집개라고 적힌 줄은 그 아이템을 준다. 유물 모루가 적힌 줄은 유물 목록이 공개되어 있지 않아 유물을 만들지 않는다. 어느 쪽인지 적지 않은 아이콘, 복사기, 빛나는 상자는 넣지 않는다. 증강은 문장이 재료, 완성 아이템, 모루를 주는 것만 넣고, 같은 문장의 골드·경험치·기물·상징·유물은 넣지 않는다. 협곡야수 상점, 기물이 쓰는 칸 수, 체력은 넣지 않는다. 재료는 받는 즉시 합치지 않는다. 만들 수 있는 완성품은 캐리 핵심, 캐리 표의 다음 아이템, 저장된 탱커 아이템 순으로 하나씩 합친다. 마무리는 그 단계의 레벨, 핵심 기물, 골드, 별에 더해 아이템이 맞아야 한다. 캐리는 공개된 핵심 3개이고, 핵심을 못 구하면 그 기물 표의 다음 완성 아이템이다. 탱커는 그 조합에 저장된 탱커 기물이고, 그 기물이 필드에 있어야 한다. 아이템은 그 조합에 저장된 탱커 아이템만 쓴다. 그 목록에 탱커 아이템이 없으면 새 목록을 만들지 않는다. 가이드 레벨에 오른 뒤에는 그 단계의 최소 골드를 리롤과 구매로 깎지 않는다. 그 레벨의 보드는 저장된 탱커 기물을 두고, 리롤 중에도 그 기물이 없으면 산다. 같은 가치의 상점 기물은 더 싼 쪽을 먼저 산다. 50골드 이자 라운드에서는 다음 레벨에 필요한 골드를 핵심이 아닌 기물에 쓰지 않는다. 강한 보드가 찬 뒤에는 최종 덱에 없는 대기 기물을 판다. 돌림판의 82%와 15%는 아직 못 만든 핵심과 저장된 탱커 아이템이 가장 부족한 재료를 고른다. 그 규칙이 꺼지면 캐리 핵심 재료를 차선과 탱커 아이템보다 먼저 고른다. 3%는 재료 8종에서 균등하다. 차선 아이템은 아직 못 만든 핵심이나 저장된 탱커 아이템이 그 재료를 쓰면 합치지 않는다. 아리 공략이 칸을 바꿔 적은 대체만 그 칸을 채운다. 아이템 재조합기는 잘못 만든 완성 아이템과 필요한 조합에 안 쓰는 재료를 한 기물에 모아, 같은 종류 안에서 균등하게 다른 아이템으로 바꾼다. 방금 바꾼 것은 다음 사용에서 빠진다. 아이템 제거기는 크립 전멸마다 나와 임시 기물의 아이템을 최종 캐리와 탱커에게 옮긴다. 완성 모루와 재료 모루는 받는 즉시 열지 않고, 다음 돌림판이나 크립을 본 뒤에 고른다. 아이템 대기석은 20칸이고, 칸이 차면 가장 오래된 모루부터 연다. 팬과 스패튤라는 넣지 않는다.";
 
 const SET19_POLICY =
   " 세트 19에서 해금된 기물은 그 비용의 상점 풀에 들어가고, 다음 상점의 가장 오른쪽 칸에 1장이 뜬다. 그 칸이 필요한 기물이면 레벨 골드와 50골드 이자보다 먼저 산다. 아직 한 장도 없으면 등장 가중치는 남은 복사 수의 20%다. 해금 전에는 상점 밖에 두지 않는다. 클래식 쓰레쉬는 특성을 켠 플레이어 전투 8회에 해금한다. 룰루와 트리스타나는 하이퍼팝을 켠 플레이어 전투 2회에 해금한다. 티모는 8회다. 세라핀은 2-4 전 유료 새로고침 4회다. 공개된 해금 문장은 빌드업의 단계다.";
@@ -2582,6 +2628,7 @@ function playTrial(
   for (let index = 0; index < ROUNDS.length; index += 1) {
     const step = ROUNDS[index];
     if (!step) break;
+    state.roundId = step.id;
     state.gold += baseGold(step.stage, step.round);
     const levelAtStart = state.level;
     state.xp += XP_PER_ROUND;
@@ -3183,6 +3230,7 @@ function playMatched(decks: readonly Comp[], rng: () => number): MatchedPlay {
   for (let index = 0; index < ROUNDS.length; index += 1) {
     const step = ROUNDS[index];
     if (!step) break;
+    state.roundId = step.id;
     state.gold += baseGold(step.stage, step.round);
     const levelAtStart = state.level;
     state.xp += XP_PER_ROUND;

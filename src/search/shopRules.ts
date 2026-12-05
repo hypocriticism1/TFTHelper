@@ -36,9 +36,16 @@ export type ShopRules = {
   /**
    * Do not combine a fallback while that craft spends a component an unfinished core or
    * stored tank item still needs. Off combines the first payable stored item.
-   * Classical Jhin is listed in CRAFT_SAVE_SKIP: both tune halves lost item hits.
+   * Classical Jhin stays out of this rule unless jhinCraftSave is on.
    */
   craftSave: boolean;
+  /**
+   * Classical Jhin also keeps components for unfinished BIS items.
+   * On is the default. The 5-1 holdout (seeds 0–2999, contest off) moved his item hits
+   * from 2317 to 2664 and strict hits from 1322 to 2309, with the unit hits unchanged.
+   * Off is the old skip. Both tune halves lost item hits under the guide-stage gate.
+   */
+  jhinCraftSave: boolean;
   /**
    * Carousel 82/15 picks the BIS component the bag is shortest on, carry and tank together.
    * Tune 400 raised every deck's item hits, so the default is on.
@@ -71,6 +78,14 @@ export type ShopRules = {
    * Off requires that tank on the field, which is PR #8.
    */
   looseTank: boolean;
+  /**
+   * On 4-2, 4-3, 4-4, and 4-5, Classical Jhin takes a glove, then a bow, when an
+   * unfinished BIS item still needs it. The 4-4 carousel choose is included.
+   * A component anvil takes that part only when it is one of the four offers.
+   * The 3% carousel row stays a uniform draw, and later creeps stay on the old pick.
+   * Off is the default: on the same holdout this pick lowered the 5-1 item rate.
+   */
+  jhinGloveBow: boolean;
 };
 
 export const SHOP_RULES: ShopRules = {
@@ -83,22 +98,27 @@ export const SHOP_RULES: ShopRules = {
   altItems: true,
   focusComponents: false,
   craftSave: true,
+  jhinCraftSave: true,
   gapCarousel: true,
   itemReforge: true,
   itemRemover: true,
   holdAnvil: true,
   itemAtFiveOne: true,
   looseTank: true,
+  jhinGloveBow: false,
 };
 
 /**
- * Craft-save lowered this deck's item hits on both tune halves (0–199: 31 to 26, 200–399: 26 to 21).
- * The finish gate counts a stored fallback, and holding the exact BIS took those finishes away.
+ * Craft-save lowered this deck's item hits on both tune halves (0–199: 31 to 26, 200–399: 26 to 21)
+ * under the old guide-stage gate. jhinCraftSave puts him back in, and that flag defaults on
+ * after the 5-1 holdout.
  */
 export const CRAFT_SAVE_SKIP = new Set(["s19-classical-jhin"]);
 
 export function craftSaveFor(compId: string): boolean {
-  return SHOP_RULES.craftSave && !CRAFT_SAVE_SKIP.has(compId);
+  if (!SHOP_RULES.craftSave) return false;
+  if (compId === "s19-classical-jhin") return SHOP_RULES.jhinCraftSave;
+  return !CRAFT_SAVE_SKIP.has(compId);
 }
 
 export function setShopRules(next: Partial<ShopRules>): ShopRules {
@@ -111,12 +131,14 @@ export function setShopRules(next: Partial<ShopRules>): ShopRules {
   if (next.altItems != null) SHOP_RULES.altItems = next.altItems;
   if (next.focusComponents != null) SHOP_RULES.focusComponents = next.focusComponents;
   if (next.craftSave != null) SHOP_RULES.craftSave = next.craftSave;
+  if (next.jhinCraftSave != null) SHOP_RULES.jhinCraftSave = next.jhinCraftSave;
   if (next.gapCarousel != null) SHOP_RULES.gapCarousel = next.gapCarousel;
   if (next.itemReforge != null) SHOP_RULES.itemReforge = next.itemReforge;
   if (next.itemRemover != null) SHOP_RULES.itemRemover = next.itemRemover;
   if (next.holdAnvil != null) SHOP_RULES.holdAnvil = next.holdAnvil;
   if (next.itemAtFiveOne != null) SHOP_RULES.itemAtFiveOne = next.itemAtFiveOne;
   if (next.looseTank != null) SHOP_RULES.looseTank = next.looseTank;
+  if (next.jhinGloveBow != null) SHOP_RULES.jhinGloveBow = next.jhinGloveBow;
   return { ...SHOP_RULES };
 }
 
@@ -131,19 +153,21 @@ const PREVIOUS_OFF = {
   altItems: false,
   focusComponents: false,
   craftSave: false,
+  jhinCraftSave: false,
   gapCarousel: false,
   itemReforge: false,
   itemRemover: false,
   holdAnvil: false,
   itemAtFiveOne: false,
   looseTank: false,
+  jhinGloveBow: false,
 } as const;
 
 export function shopRulesOff(): ShopRules {
   return setShopRules(PREVIOUS_OFF);
 }
 
-/** Every shipped rule on. focusComponents stays off after the tune comparison. */
+/** Every shipped rule on. focusComponents and the Jhin glove-bow pick stay off. */
 export function shopRulesOn(): ShopRules {
   return setShopRules({
     stagedCraft: true,
@@ -155,12 +179,14 @@ export function shopRulesOn(): ShopRules {
     altItems: true,
     focusComponents: false,
     craftSave: true,
+    jhinCraftSave: true,
     gapCarousel: true,
     itemReforge: true,
     itemRemover: true,
     holdAnvil: true,
     itemAtFiveOne: true,
     looseTank: true,
+    jhinGloveBow: false,
   });
 }
 

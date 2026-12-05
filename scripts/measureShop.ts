@@ -286,6 +286,8 @@ for (const [name, key] of [
   ["anvil", "holdAnvil"],
   ["five", "itemAtFiveOne"],
   ["loose", "looseTank"],
+  ["jhin-craft", "jhinCraftSave"],
+  ["jhin-bow", "jhinGloveBow"],
 ] as const) {
   const value = arg(name);
   if (value === "off" || value === "on") rules = setShopRules({ [key]: value === "on" });
