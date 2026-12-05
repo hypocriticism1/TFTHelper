@@ -33,6 +33,7 @@ type DeckSummary = {
   trials: number;
   unit: RateInterval;
   item: RateInterval;
+  strict: RateInterval;
   unitRounds: Moment | null;
   itemRounds: Moment | null;
   unitGold: Moment | null;
@@ -149,6 +150,7 @@ function unlockReport(rows: readonly TrialMetrics[]): DeckSummary["unlocks"] {
 function summarize(compId: string, compName: string, rows: readonly TrialMetrics[], runtimeMs: number, diagnose: boolean): DeckSummary {
   const unitHits = rows.filter((row) => row.unitOk).length;
   const itemHits = rows.filter((row) => row.itemOk).length;
+  const strictHits = rows.filter((row) => row.strictOk).length;
   const unitRows = rows.filter((row) => row.unitOk);
   const itemRows = rows.filter((row) => row.itemOk);
   const summary: DeckSummary = {
@@ -158,6 +160,7 @@ function summarize(compId: string, compName: string, rows: readonly TrialMetrics
     trials: rows.length,
     unit: wilson(unitHits, rows.length),
     item: wilson(itemHits, rows.length),
+    strict: wilson(strictHits, rows.length),
     unitRounds: moment(unitRows.map((row) => row.unitRound ?? 0)),
     itemRounds: moment(itemRows.map((row) => row.itemRound ?? 0)),
     unitGold: moment(unitRows.map((row) => row.unitSpent)),
@@ -210,6 +213,7 @@ function printTable(rows: readonly DeckSummary[]) {
         row.compName,
         `unit ${rateText(row.unit)}`,
         `item ${rateText(row.item)}`,
+        `strict ${rateText(row.strict)}`,
         `unit rounds ${momentText(row.unitRounds)} @ ${row.unitMedianStage ?? "—"}`,
         `item rounds ${momentText(row.itemRounds)} @ ${row.itemMedianStage ?? "—"}`,
         `unit gold ${momentText(row.unitGold)}`,
@@ -256,6 +260,16 @@ else if (pathArg != null) throw new Error("--path must be on or off");
 const hyperArg = arg("hyperpop");
 if (hyperArg === "off" || hyperArg === "on") rules = setShopRules({ hyperpopUnlock: hyperArg === "on" });
 else if (hyperArg != null) throw new Error("--hyperpop must be on or off");
+for (const [name, key] of [
+  ["alt", "altItems"],
+  ["focus", "focusComponents"],
+  ["craft", "craftSave"],
+  ["gap", "gapCarousel"],
+] as const) {
+  const value = arg(name);
+  if (value === "off" || value === "on") rules = setShopRules({ [key]: value === "on" });
+  else if (value != null) throw new Error(`--${name} must be on or off`);
+}
 const stream = streamOf(arg("stream"));
 const trials = Number(arg("trials") ?? (stream === "eval" ? 3000 : stream === "holdout" ? 1000 : 400));
 if (!Number.isInteger(trials) || trials < 1) throw new Error("--trials must be a positive integer");

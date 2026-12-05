@@ -41,7 +41,7 @@ export const BEST_ACTIONS_19: Readonly<Record<string, readonly RoundAction[]>> =
     },
     {
       "stage": "3-5",
-      "action": "reroll"
+      "action": "save"
     },
     {
       "stage": "3-6",

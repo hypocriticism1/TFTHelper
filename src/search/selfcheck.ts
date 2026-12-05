@@ -573,7 +573,28 @@ assert(currentGuide().id === "18", "set 18 stays the default after the season ch
 const { OMITTED, GUIDE_FINISHES, GUIDE_READ, LOOT_READ, ORB_NAMED_READ, ARTIFACT_IDS, SPATULA_ID, FRYING_PAN_ID, CREEP_PACKAGES, ENCOUNTERS, ORB_GRANTS, STAGE5_CLEAR } = await import("../data/published.ts");
 const { STORED_PATHS } = await import("../data/storedPaths.ts");
 const { fieldScore, milestoneBoardOk } = await import("./fieldStrength.ts");
-const { ANVIL_OFFERS, actionsCover, chooseCoreFirst, finishGear, finishTankId, goldForOneLevel, helpfulAnvilPick, matchTarget, matchedSignature, measureTrials, pathSignature, poolCountsMatch, publishedTablesHold, simulateBuildups, simulateMatched, slamStaged, slamWhenReady, topSampledComps, withRoster } = await import("./buildupSim.ts");
+const { ANVIL_OFFERS, actionsCover, chooseCoreFirst, diagnoseTrials, finishGear, finishTankId, goldForOneLevel, helpfulAnvilPick, matchTarget, matchedSignature, measureTrials, pathSignature, poolCountsMatch, publishedTablesHold, simulateBuildups, simulateMatched, slamStaged, slamWhenReady, topSampledComps, withRoster } = await import("./buildupSim.ts");
+const { classifyItemMiss } = await import("./itemMiss.ts");
+{
+  const sample = {
+    itemsReady: false,
+    bagCanFinish: false,
+    receiptCanFinish: false,
+    receivedCount: 10,
+    slotsLeft: 5,
+    unitOk: true,
+    unlockBlocked: false,
+    shortComponents: [],
+    extraCrafts: [],
+  };
+  assert(classifyItemMiss({ ...sample, itemsReady: true, unitOk: false }).primary === "unit-delay", "ready items and a missed unit are a unit delay");
+  assert(classifyItemMiss({ ...sample, itemsReady: true, unlockBlocked: true, unitOk: true }).primary === "unlock-delay", "ready items and a locked tank are an unlock delay");
+  assert(classifyItemMiss({ ...sample, receivedCount: 4 }).primary === "piece-short", "too few components is a short receipt");
+  assert(classifyItemMiss({ ...sample, bagCanFinish: true, receivedCount: 4 }).primary === "piece-short", "a short receipt stays short when one craft is payable");
+  assert(classifyItemMiss({ ...sample, bagCanFinish: true }).primary === "craft-held", "a payable bag that was not combined is held");
+  assert(classifyItemMiss({ ...sample, receiptCanFinish: true }).primary === "spent-elsewhere", "a finishable receipt that is no longer in the bag was spent");
+  assert(classifyItemMiss(sample).primary === "component-missing", "enough components of the wrong kind are a missing component");
+}
 const { AUGMENT_OFFERS } = await import("../data/itemAugments.ts");
 const { setShopRules } = await import("./shopRules.ts");
 assert(publishedTablesHold(), "published odds tables");
@@ -763,6 +784,34 @@ if (guideBramble && guideAhri && guideAlune) {
     !slamWhenReady(parts([...guideAhri.carryItems, ...storedTankItems(guideAhri), "DA_RabadonsDeathcap"]), [], guideAhri)?.includes("DA_RabadonsDeathcap"),
     "ahri does not combine an unlisted item",
   );
+  setShopRules({ altItems: true });
+  assert(
+    finishGear(guideAhri, ahriField, [...guideAhri.carryItems.filter((id) => id !== "DA_SpearOfShojin"), "DA_BlueBuff", ...storedTankItems(guideAhri)]).ok,
+    "blue buff fills the shojin slot when the guide substitute is on",
+  );
+  assert(
+    finishGear(guideAhri, ahriField, [...guideAhri.carryItems, "DA_BrambleVest", "DA_WarmogsArmor"]).ok,
+    "bramble vest fills the gargoyle slot when the guide substitute is on",
+  );
+  assert(
+    !finishGear(guideAhri, ahriField, [...guideAhri.carryItems.slice(0, 2), "DA_RabadonsDeathcap", ...storedTankItems(guideAhri)]).ok,
+    "an unnamed item still does not finish ahri",
+  );
+  const savedBelt = slamStaged(["DA_Component_GiantsBelt", "DA_Component_TearOfTheGoddess"], [], guideAhri);
+  assert(savedBelt == null || !savedBelt.includes("DA_SpiritVisage"), "spirit visage does not spend a belt warmog still needs");
+  setShopRules({ altItems: false });
+  assert(
+    !finishGear(guideAhri, ahriField, [...guideAhri.carryItems.filter((id) => id !== "DA_SpearOfShojin"), "DA_BlueBuff", ...storedTankItems(guideAhri)]).ok,
+    "blue buff does not fill shojin when the substitute flag is off",
+  );
+  setShopRules({ altItems: true, craftSave: true });
+  assert(
+    slamStaged(parts(["DA_HandOfJustice", "DA_Component_ChainVest"]), [], guideBramble) == null,
+    "a fallback does not spend a component the stored tank item still needs",
+  );
+  setShopRules({ craftSave: false });
+  assert(slamStaged(parts(["DA_HandOfJustice"]), [], guideBramble)?.join() === "DA_HandOfJustice", "craft save off combines the payable fallback");
+  setShopRules({ altItems: true, craftSave: true });
   assert(slamStaged(parts(["DA_GuinsoosRageblade"]), [], guideBramble)?.join() === "DA_GuinsoosRageblade", "one payable core is combined");
   assert(slamStaged(parts(["DA_ProtectorsVow"]), [], guideBramble)?.join() === "DA_ProtectorsVow", "a payable tank item is combined without the cores");
   const stagedBoth = slamStaged(parts([...brambleCores, "DA_ProtectorsVow"]), [], guideBramble);
@@ -1146,6 +1195,14 @@ if (measureBramble && brambleActions) {
   assert(measureSeed("tune", measureBramble.id, 0) !== measureSeed("holdout", measureBramble.id, 0), "tune and holdout seeds differ");
   const traced = measureTrials(measureBramble, brambleActions, [0, 1], "tune");
   assert(traced.length === 2, "two traced trials");
+  const diagnosed = diagnoseTrials(measureBramble, brambleActions, [0], "holdout");
+  const plain = measureTrials(measureBramble, brambleActions, [0], "holdout");
+  assert(diagnosed[0] && plain[0], "one diagnosed trial");
+  if (diagnosed[0] && plain[0]) {
+    assert(diagnosed[0].metrics.unitOk === plain[0].unitOk && diagnosed[0].metrics.itemOk === plain[0].itemOk, "diagnosis does not change the gates");
+    assert(diagnosed[0].metrics.unitRound === plain[0].unitRound && diagnosed[0].metrics.itemRound === plain[0].itemRound, "diagnosis does not change the finish round");
+    assert(Boolean(diagnosed[0].miss) === !plain[0].itemOk, "only an item miss has a cause");
+  }
   for (const row of traced) {
     assert(row.itemOk ? row.unitOk : true, "item finish includes the unit gate");
     if (row.unitOk) assert(row.unitRound != null && row.unitSpent >= 0 && row.unitRerolls >= 0, "unit finish records a round");

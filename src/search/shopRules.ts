@@ -24,6 +24,27 @@ export type ShopRules = {
    * Off is PR #7: those three stay locked, and the Ziggs action list is unchanged.
    */
   hyperpopUnlock: boolean;
+  /** A guide-named substitute can fill the stored slot it replaces. Off keeps the stored lists. */
+  altItems: boolean;
+  /**
+   * While the stored finish is not ready, an item augment that gives a missing core or tank
+   * component outranks a completed-item grant. The three offers are still an even draw.
+   * Tune 400 did not raise item hits (560 vs 562) and lowered unit hits, so the default is off.
+   * On is the rank above. Off keeps the previous rank, which prefers a completed anvil.
+   */
+  focusComponents: boolean;
+  /**
+   * Do not combine a fallback while that craft spends a component an unfinished core or
+   * stored tank item still needs. Off combines the first payable stored item.
+   * Classical Jhin is listed in CRAFT_SAVE_SKIP: both tune halves lost item hits.
+   */
+  craftSave: boolean;
+  /**
+   * Carousel 82/15 picks the BIS component the bag is shortest on, carry and tank together.
+   * Tune 400 raised every deck's item hits, so the default is on.
+   * Off keeps core-first: a missing carry component before a tank component.
+   */
+  gapCarousel: boolean;
 };
 
 export const SHOP_RULES: ShopRules = {
@@ -33,7 +54,21 @@ export const SHOP_RULES: ShopRules = {
   unlockShop: true,
   unlockPath: true,
   hyperpopUnlock: true,
+  altItems: true,
+  focusComponents: false,
+  craftSave: true,
+  gapCarousel: true,
 };
+
+/**
+ * Craft-save lowered this deck's item hits on both tune halves (0–199: 31 to 26, 200–399: 26 to 21).
+ * The finish gate counts a stored fallback, and holding the exact BIS took those finishes away.
+ */
+export const CRAFT_SAVE_SKIP = new Set(["s19-classical-jhin"]);
+
+export function craftSaveFor(compId: string): boolean {
+  return SHOP_RULES.craftSave && !CRAFT_SAVE_SKIP.has(compId);
+}
 
 export function setShopRules(next: Partial<ShopRules>): ShopRules {
   if (next.stagedCraft != null) SHOP_RULES.stagedCraft = next.stagedCraft;
@@ -42,24 +77,52 @@ export function setShopRules(next: Partial<ShopRules>): ShopRules {
   if (next.unlockShop != null) SHOP_RULES.unlockShop = next.unlockShop;
   if (next.unlockPath != null) SHOP_RULES.unlockPath = next.unlockPath;
   if (next.hyperpopUnlock != null) SHOP_RULES.hyperpopUnlock = next.hyperpopUnlock;
+  if (next.altItems != null) SHOP_RULES.altItems = next.altItems;
+  if (next.focusComponents != null) SHOP_RULES.focusComponents = next.focusComponents;
+  if (next.craftSave != null) SHOP_RULES.craftSave = next.craftSave;
+  if (next.gapCarousel != null) SHOP_RULES.gapCarousel = next.gapCarousel;
   return { ...SHOP_RULES };
 }
 
 /** All three off. This is the behavior from before these rules. */
+const PREVIOUS_OFF = {
+  stagedCraft: false,
+  itemGrants: false,
+  coreCarousel: false,
+  unlockShop: false,
+  unlockPath: false,
+  hyperpopUnlock: false,
+  altItems: false,
+  focusComponents: false,
+  craftSave: false,
+  gapCarousel: false,
+} as const;
+
 export function shopRulesOff(): ShopRules {
-  return setShopRules({ stagedCraft: false, itemGrants: false, coreCarousel: false, unlockShop: false, unlockPath: false, hyperpopUnlock: false });
+  return setShopRules(PREVIOUS_OFF);
 }
 
-/** All four on. */
+/** Every shipped rule on. focusComponents stays off after the tune comparison. */
 export function shopRulesOn(): ShopRules {
-  return setShopRules({ stagedCraft: true, itemGrants: true, coreCarousel: true, unlockShop: true, unlockPath: true, hyperpopUnlock: true });
+  return setShopRules({
+    stagedCraft: true,
+    itemGrants: true,
+    coreCarousel: true,
+    unlockShop: true,
+    unlockPath: true,
+    hyperpopUnlock: true,
+    altItems: true,
+    focusComponents: false,
+    craftSave: true,
+    gapCarousel: true,
+  });
 }
 
 export function shopRulesNamed(name: string): ShopRules {
   if (name === "off") return shopRulesOff();
   if (name === "all") return shopRulesOn();
-  if (name === "staged") return setShopRules({ stagedCraft: true, itemGrants: false, coreCarousel: false, unlockShop: false, unlockPath: false, hyperpopUnlock: false });
-  if (name === "items") return setShopRules({ stagedCraft: false, itemGrants: true, coreCarousel: false, unlockShop: false, unlockPath: false, hyperpopUnlock: false });
-  if (name === "carousel") return setShopRules({ stagedCraft: false, itemGrants: false, coreCarousel: true, unlockShop: false, unlockPath: false, hyperpopUnlock: false });
+  if (name === "staged") return setShopRules({ ...PREVIOUS_OFF, stagedCraft: true });
+  if (name === "items") return setShopRules({ ...PREVIOUS_OFF, itemGrants: true });
+  if (name === "carousel") return setShopRules({ ...PREVIOUS_OFF, coreCarousel: true });
   throw new Error(`unknown shop rules ${name}`);
 }

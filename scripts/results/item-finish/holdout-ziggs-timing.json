@@ -1,0 +1,8 @@
+{
+  "stream": "holdout",
+  "trials": 3000,
+  "rules": "shipped defaults: altItems, craftSave (Jhin skipped), gapCarousel. focusComponents off.",
+  "note": "Same seeds. Only Ziggs 3-5 changes from reroll to save. Chosen because both tune halves raised item hits and neither lowered unit hits. Holdout raised both, so the move stays.",
+  "stored": { "unit": 2529, "item": 2298, "strict": 1890, "seraphine": 0 },
+  "stage35Save": { "unit": 2621, "item": 2370, "strict": 1951, "seraphine": 0 }
+}
