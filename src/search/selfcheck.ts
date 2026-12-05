@@ -18,6 +18,7 @@ import { COMBAT_ROWS } from "../data/combatRows.ts";
 import { SET19_STATS } from "../data/set19Stats.ts";
 import { combatSplit, completedBoard, itemFit, pairCall, searchHpWeight, spearman, COMBAT_DECK_IDS } from "./combatScore.ts";
 import { COMBAT_WEIGHT_SEED, leastSquares, publicPlaceFit, scaledBody, unitKey } from "./combatWeights.ts";
+import { eliminationOrder, liveScore, LOBBY_SCALE_GRID, LOBBY_START_HP, pairAlive, playerDamage, winProbability } from "./lobbyHealth.ts";
 
 function assert(condition: unknown, message: string): void {
   if (!condition) throw new Error(message);
@@ -1433,4 +1434,42 @@ assert(spearman([1, 2, 3], [3, 2, 1]) === -1 && spearman([1, 2, 3], [1, 2, 3]) =
   assert(placeFit.validationMae != null && Math.abs(placeFit.validationMae - 0.8286842675861928) < 1e-9, "validation place error");
   assert(placeFit.top4 === null && placeFit.winRateCoefficient === null, "top 4 and the win-rate coefficient stay empty");
   assert(placeFit.placePerUnit.hp != null && placeFit.placePerUnit.hp < 0, "health weight points toward a better place");
+}
+assert(LOBBY_START_HP === 100, "a lobby starts at 100 life");
+assert(LOBBY_SCALE_GRID.length === 6 && LOBBY_SCALE_GRID[0] === 0.25 && LOBBY_SCALE_GRID[5] === 8, "the scale grid is fixed before the lobby is measured");
+assert(playerDamage(2, 3) === 5, "stage 2 with three survivors is 5 damage");
+assert(playerDamage(7, 8) === 25, "stage 7 with eight survivors");
+assert(playerDamage(1, 0) === 1, "a loss is at least 1 damage");
+assert(playerDamage(8, 1) === null, "stage 8 is not in the cited table");
+assert(winProbability(1, 1, 1) === 0.5, "equal scores are even");
+assert(winProbability(null, 1, 1) === null, "a missing score has no win chance");
+{
+  const even = 1 / (1 + Math.exp(-1));
+  const chance = winProbability(1, 0, 1);
+  assert(chance != null && Math.abs(chance - even) < 1e-12, "logistic of a one-point gap");
+  const zeros = () => 0;
+  const three = pairAlive([0, 1, 2], [10, 80, 40], zeros);
+  assert(three.length === 2 && three[0]?.left === 1 && three[0].right === null && three[0].ghostSource === 0, "three players: highest life faces a ghost");
+  assert(three[1]?.left === 0 && three[1].right === 2 && three[1].ghostSource === null, "the other two fight");
+  const duo = pairAlive([0, 1], [100, 100], zeros);
+  assert(duo.length === 1 && duo[0]?.right != null && duo[0].ghostSource === null, "two players fight each other");
+  assert(pairAlive([0], [100], zeros).length === 0, "one player is not paired");
+  const order = eliminationOrder(
+    [
+      { index: 3, hp: -8, prevHp: 90 },
+      { index: 4, hp: -1, prevHp: 20 },
+    ],
+    zeros,
+  );
+  assert(order[0] === 4 && order[1] === 3, "least-negative life places higher");
+  const scored = liveScore({
+    units: [
+      { id: "DA_Elise19", star: 2, itemIds: [] },
+      { id: "DA_Katarina19", star: 2, itemIds: ["DA_Deathblade"] },
+    ],
+    activeTraits: 0,
+  });
+  assert(scored != null && Number.isFinite(scored), "a complete set-19 board has a score");
+  assert(liveScore({ units: [{ id: "DA_Locke19", star: 2, itemIds: [] }], activeTraits: 0 }) === null, "Locke leaves the score empty");
+  assert(liveScore({ units: [{ id: "DA_18_Ahri", star: 2, itemIds: ["DA_BlueBuff"] }], activeTraits: 1 }) === null, "a set-18 board has no published role, so the score stays empty");
 }

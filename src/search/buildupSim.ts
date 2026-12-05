@@ -42,6 +42,7 @@ import { bindField, fieldScore, milestoneBoardOk, resetField, starFactor } from 
 import { carryFallbackIds, storedTankItems, tankItemUnit } from "./gear.ts";
 import { blocksNextLevel, keptCopies, levelEssential, protectedGold, stillWanted } from "./shopPolicy.ts";
 import { assignRivals, type LobbyMode } from "./lobbyAssign.ts";
+import { eliminationOrder, liveScore, lockedPlaceFit, LOBBY_START_HP, pairAlive, playerDamage, winProbability, type LiveBoard } from "./lobbyHealth.ts";
 import { hyperpopAction, hyperpopPins, openersFor } from "./unlockPlan.ts";
 import { altsFor, carrySwaps, tankSwaps } from "./altItems.ts";
 import { classifyItemMiss, type ItemMiss } from "./itemMiss.ts";
@@ -1496,6 +1497,26 @@ function equipItems(comp: Comp, units: readonly FieldUnit[], completed: readonly
   return placed;
 }
 
+/** Same holder rules as equipItems. Used only to score a board. The returned item list is unchanged. */
+function itemHolders(comp: Comp, units: readonly FieldUnit[], completed: readonly string[]): Map<string, string[]> {
+  const fielded = new Set(units.map((unit) => unit.championId));
+  const load = new Map<string, number>();
+  const held = new Map<string, string[]>();
+  const place = (itemId: string, holder: string | null) => {
+    if (!holder || !fielded.has(holder) || !completed.includes(itemId)) return;
+    if ((load.get(holder) ?? 0) >= 3) return;
+    load.set(holder, (load.get(holder) ?? 0) + 1);
+    const list = held.get(holder);
+    if (list) list.push(itemId);
+    else held.set(holder, [itemId]);
+  };
+  const carryHolder = fielded.has(comp.carryId) ? comp.carryId : bestHolder(units, "damage");
+  for (const itemId of comp.carryItems) place(itemId, carryHolder);
+  const tankHolder = fielded.has(comp.tankId) ? comp.tankId : bestHolder(units, "tank");
+  for (const itemId of comp.tankItems) place(itemId, tankHolder);
+  return held;
+}
+
 /**
  * The deck is finished only when the carry is wearing 3 items and the tank is wearing
  * the tank items this comp already stores. A missing core is filled from the carry's
@@ -2673,17 +2694,24 @@ function openSeat(seat: Seat) {
   sellSpare(state, comp, guide);
 }
 
-function stepSeat(seat: Seat, step: ReturnType<typeof roundList>[number], index: number) {
+function stepSeat(
+  seat: Seat,
+  step: ReturnType<typeof roundList>[number],
+  index: number,
+  phase: "all" | "shop" | "after" = "all",
+  forcedWin?: boolean,
+) {
   const { state, comp, guide, rng } = seat;
   const { start, end, unitAt, levels, playStage } = seat;
   const metrics = seat.metrics;
+  const grantCtx = { state, comp, rng };
+  if (phase !== "after") {
   state.roundId = step.id;
   state.gold += baseGold(step.stage, step.round);
   const levelAtStart = state.level;
   state.xp += XP_PER_ROUND;
   levelUp(state);
   const leveledNaturally = state.level > levelAtStart;
-  const grantCtx = { state, comp, rng };
   flushRoundGrants(grantCtx);
   flushLevelGrants(grantCtx);
   sellJunk(state, comp);
@@ -2696,8 +2724,10 @@ function stepSeat(seat: Seat, step: ReturnType<typeof roundList>[number], index:
     remember(state, comp, guide);
     flushLevelGrants(grantCtx);
   }
+  }
+  if (phase === "shop") return;
   if (step.kind === "combat" || step.kind === "augment") {
-    const win = rng() < 0.5;
+    const win = forcedWin !== undefined ? forcedWin : rng() < 0.5;
     if (win) {
       state.winStreak += 1;
       state.lossStreak = 0;
@@ -2889,6 +2919,168 @@ function playLobby(
     );
   });
   return runSeats(seats);
+}
+
+export type LobbyHealthTrial = { place: number; scoredFights: number; unscoredFights: number };
+
+function dealsPlayerDamage(step: { id: string; kind: string }): boolean {
+  return step.kind === "combat" || step.id === "3-2" || step.id === "4-2";
+}
+
+function liveBoard(seat: Seat): LiveBoard {
+  const field = fieldBoard(seat.state, seat.comp, seat.guide);
+  const held = itemHolders(seat.comp, field.units, seat.state.completed);
+  const units: { id: string; star: 1 | 2 | 3; itemIds: string[] }[] = [];
+  for (const unit of field.units) {
+    if (unit.copies <= 0) continue;
+    const star: 1 | 2 | 3 = unit.copies >= 9 ? 3 : unit.copies >= 3 ? 2 : 1;
+    units.push({ id: unit.championId, star, itemIds: [...(held.get(unit.championId) ?? [])] });
+  }
+  return { units, activeTraits: fieldScore(field.units, field.items).activeTraits.length };
+}
+
+/**
+ * Health lobby. The default stepSeat coin flip is not used on player-damage rounds.
+ * 2-1 keeps that coin and does not move health. 3-2 and 4-2 do: the round list marks
+ * them as augment, and treating them as player combat is an assumption.
+ * A fight with a missing board score draws a coin from the match stream. That coin is
+ * not a win probability and does not depend on the scale.
+ * Every unit still on the winner's board is counted as surviving. Unit deaths are not simulated.
+ */
+function playHealthLobby(
+  comp: Comp,
+  guide: GuideFinish,
+  actions: readonly RoundAction[],
+  trialSeed: number,
+  mode: "meta" | "fixed",
+  same: number,
+  scale: number,
+): LobbyHealthTrial {
+  const pool = { ...initialPool };
+  const weights = storedDecks().map((row) => ({ id: row.id, games: row.games }));
+  const rivalIds = assignRivals(mode, comp.id, same, weights, mulberry32(hashSeed(`lobby-deck\0${trialSeed}`)));
+  const seats = [makeSeat(comp, guide, actions, freshState(pool), mulberry32(trialSeed), false, true, false, true)];
+  rivalIds.forEach((id, slot) => {
+    const rival = storedDecks().find((row) => row.id === id);
+    if (!rival) throw new Error(`missing lobby deck ${id}`);
+    seats.push(
+      makeSeat(
+        rival,
+        guideFor(id),
+        storedActions(id),
+        freshState(pool),
+        mulberry32(hashSeed(`lobby-rival\0${trialSeed}\0${slot}`)),
+        false,
+        false,
+        false,
+        false,
+      ),
+    );
+  });
+  const fit = lockedPlaceFit();
+  const pairRng = mulberry32(hashSeed(`lobby-pair\0${trialSeed}`));
+  const matchRng = mulberry32(hashSeed(`lobby-match\0${trialSeed}`));
+  const placeRng = mulberry32(hashSeed(`lobby-place\0${trialSeed}`));
+  const health = seats.map(() => ({ hp: LOBBY_START_HP, prevHp: LOBBY_START_HP, place: null as number | null }));
+  let scoredFights = 0;
+  let unscoredFights = 0;
+  for (const seat of seats) openSeat(seat);
+  for (let index = 0; index < ROUNDS.length && health[0]?.place == null; index += 1) {
+    const step = ROUNDS[index];
+    if (!step) break;
+    const alive = health.flatMap((row, seatIndex) => (row.place == null && row.hp > 0 ? [seatIndex] : []));
+    if (alive.length <= 1) {
+      const last = health[alive[0] ?? -1];
+      if (last && last.place == null) last.place = 1;
+      break;
+    }
+    if (!dealsPlayerDamage(step)) {
+      for (const seatIndex of alive) {
+        const seat = seats[seatIndex];
+        if (seat) stepSeat(seat, step, index);
+      }
+      continue;
+    }
+    for (const seatIndex of alive) {
+      const seat = seats[seatIndex];
+      if (seat) stepSeat(seat, step, index, "shop");
+    }
+    const boards = seats.map((seat) => liveBoard(seat));
+    for (const seatIndex of alive) {
+      const row = health[seatIndex];
+      if (row) row.prevHp = row.hp;
+    }
+    const wins = new Map<number, boolean>();
+    for (const pair of pairAlive(alive, health.map((row) => row.hp), pairRng)) {
+      const rightIndex = pair.right ?? pair.ghostSource;
+      const leftBoard = boards[pair.left];
+      const rightBoard = rightIndex == null ? undefined : boards[rightIndex];
+      if (!leftBoard || !rightBoard || rightIndex == null) throw new Error("pair is missing a board");
+      const chance = winProbability(liveScore(leftBoard, fit), liveScore(rightBoard, fit), scale);
+      const roll = matchRng();
+      const leftWins = chance == null ? roll < 0.5 : roll < chance;
+      if (pair.left === 0 || pair.right === 0) {
+        if (chance == null) unscoredFights += 1;
+        else scoredFights += 1;
+      }
+      wins.set(pair.left, leftWins);
+      if (pair.right != null) wins.set(pair.right, !leftWins);
+      const loser = leftWins ? pair.right : pair.left;
+      if (loser == null) continue;
+      const damage = playerDamage(step.stage, (leftWins ? leftBoard : rightBoard).units.length);
+      if (damage == null) throw new Error(`no published player damage for stage ${step.stage}`);
+      const row = health[loser];
+      if (!row) throw new Error("missing health");
+      row.hp -= damage;
+    }
+    for (const seatIndex of alive) {
+      const win = wins.get(seatIndex);
+      const seat = seats[seatIndex];
+      if (win == null || !seat) throw new Error(`seat ${seatIndex} was not paired`);
+      stepSeat(seat, step, index, "after", win);
+    }
+    const dead = alive.flatMap((seatIndex) => {
+      const row = health[seatIndex];
+      if (!row || row.hp > 0) return [];
+      return [{ index: seatIndex, hp: row.hp, prevHp: row.prevHp }];
+    });
+    const firstPlace = alive.length - dead.length + 1;
+    eliminationOrder(dead, placeRng).forEach((seatIndex, offset) => {
+      const row = health[seatIndex];
+      if (row) row.place = firstPlace + offset;
+    });
+    const still = health.filter((row) => row.place == null && row.hp > 0);
+    if (still.length === 1 && still[0]) still[0].place = 1;
+  }
+  const unplaced = health.flatMap((row, seatIndex) => (row.place == null ? [{ index: seatIndex, hp: row.hp, prevHp: row.prevHp }] : []));
+  eliminationOrder(unplaced, placeRng).forEach((seatIndex, offset) => {
+    const row = health[seatIndex];
+    if (row) row.place = offset + 1;
+  });
+  const place = health[0]?.place;
+  if (place == null) throw new Error(`${comp.id} finished without a place`);
+  return { place, scoredFights, unscoredFights };
+}
+
+/** Seed for the health lobby. It is not a shop holdout seed. */
+export function lobbyHealthSeed(compId: string, index: number): number {
+  if (!Number.isInteger(index) || index < 0) throw new Error(`bad lobby index ${index}`);
+  return (hashSeed(`lobby-health\0${compId}`) + index * 997) >>> 0;
+}
+
+/** Fixed-seed health lobbies. `meta` draws rivals by published games. `fixed` locks `same` rivals to this deck. */
+export function measureLobbyHealth(
+  comp: Comp,
+  actions: readonly RoundAction[],
+  indexes: readonly number[],
+  mode: "meta" | "fixed",
+  same: number,
+  scale: number,
+): LobbyHealthTrial[] {
+  const guide = guideFor(comp.id);
+  if (!actionsCover(comp.id, actions)) throw new Error(`${comp.id} actions do not cover ${guide.stage}`);
+  if (!(scale > 0) || !Number.isFinite(scale)) throw new Error("lobby scale must be positive");
+  return indexes.map((index) => playHealthLobby(comp, guide, actions, lobbyHealthSeed(comp.id, index), mode, same, scale));
 }
 
 

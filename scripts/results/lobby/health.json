@@ -1,0 +1,756 @@
+{
+  "flag": "--lobby",
+  "startHp": 100,
+  "scale": 2,
+  "scaleGrid": [
+    0.25,
+    0.5,
+    1,
+    2,
+    4,
+    8
+  ],
+  "scaleRule": "Meta lobby only. Calibration decks with a published average place. Mean squared place error on fit seeds 0-399. A tie keeps the larger scale. Validation was not used. The table uses seeds 400-2399.",
+  "fitTrials": 400,
+  "fitSeeds": "0-399",
+  "reportTrials": 2000,
+  "reportSeeds": "400-2399",
+  "sameDeckRivals": 7,
+  "run": "The scale search is one process, seeds 0-399, meta lobby, the three calibration decks that have a published place. The table is four processes with the locked scale, seeds 400-2399, 2000 games. Validation was not read while choosing the scale.",
+  "search": [
+    {
+      "scale": 0.25,
+      "mse": 0.49624792035185544,
+      "rows": [
+        {
+          "compId": "da-18-ahri-21947260",
+          "meanPlace": 4.5325,
+          "publicPlace": 5.4559504249,
+          "error": -0.9234504249000004
+        },
+        {
+          "compId": "s19-classical-jhin",
+          "meanPlace": 4.585,
+          "publicPlace": 5.343458193,
+          "error": -0.7584581930000001
+        },
+        {
+          "compId": "s19-da-mel19-254",
+          "meanPlace": 4.1775,
+          "publicPlace": 4.4239228952,
+          "error": -0.24642289519999938
+        }
+      ]
+    },
+    {
+      "scale": 0.5,
+      "mse": 0.5445392445528554,
+      "rows": [
+        {
+          "compId": "da-18-ahri-21947260",
+          "meanPlace": 4.5325,
+          "publicPlace": 5.4559504249,
+          "error": -0.9234504249000004
+        },
+        {
+          "compId": "s19-classical-jhin",
+          "meanPlace": 4.4675,
+          "publicPlace": 5.343458193,
+          "error": -0.8759581929999998
+        },
+        {
+          "compId": "s19-da-mel19-254",
+          "meanPlace": 4.3075,
+          "publicPlace": 4.4239228952,
+          "error": -0.11642289519999949
+        }
+      ]
+    },
+    {
+      "scale": 1,
+      "mse": 0.4749028747375222,
+      "rows": [
+        {
+          "compId": "da-18-ahri-21947260",
+          "meanPlace": 4.5325,
+          "publicPlace": 5.4559504249,
+          "error": -0.9234504249000004
+        },
+        {
+          "compId": "s19-classical-jhin",
+          "meanPlace": 4.6025,
+          "publicPlace": 5.343458193,
+          "error": -0.740958193
+        },
+        {
+          "compId": "s19-da-mel19-254",
+          "meanPlace": 4.2725,
+          "publicPlace": 4.4239228952,
+          "error": -0.15142289519999963
+        }
+      ]
+    },
+    {
+      "scale": 2,
+      "mse": 0.4516948723085221,
+      "rows": [
+        {
+          "compId": "da-18-ahri-21947260",
+          "meanPlace": 4.5325,
+          "publicPlace": 5.4559504249,
+          "error": -0.9234504249000004
+        },
+        {
+          "compId": "s19-classical-jhin",
+          "meanPlace": 4.65,
+          "publicPlace": 5.343458193,
+          "error": -0.6934581929999997
+        },
+        {
+          "compId": "s19-da-mel19-254",
+          "meanPlace": 4.2775,
+          "publicPlace": 4.4239228952,
+          "error": -0.14642289519999974
+        }
+      ]
+    },
+    {
+      "scale": 4,
+      "mse": 0.5014947937701891,
+      "rows": [
+        {
+          "compId": "da-18-ahri-21947260",
+          "meanPlace": 4.5325,
+          "publicPlace": 5.4559504249,
+          "error": -0.9234504249000004
+        },
+        {
+          "compId": "s19-classical-jhin",
+          "meanPlace": 4.5375,
+          "publicPlace": 5.343458193,
+          "error": -0.8059581930000004
+        },
+        {
+          "compId": "s19-da-mel19-254",
+          "meanPlace": 4.3775,
+          "publicPlace": 4.4239228952,
+          "error": -0.0464228951999992
+        }
+      ]
+    },
+    {
+      "scale": 8,
+      "mse": 0.5741047835068558,
+      "rows": [
+        {
+          "compId": "da-18-ahri-21947260",
+          "meanPlace": 4.5325,
+          "publicPlace": 5.4559504249,
+          "error": -0.9234504249000004
+        },
+        {
+          "compId": "s19-classical-jhin",
+          "meanPlace": 4.4125,
+          "publicPlace": 5.343458193,
+          "error": -0.9309581930000004
+        },
+        {
+          "compId": "s19-da-mel19-254",
+          "meanPlace": 4.4775,
+          "publicPlace": 4.4239228952,
+          "error": 0.05357710480000044
+        }
+      ]
+    }
+  ],
+  "split": {
+    "calibration": [
+      "da-18-ahri-21947260",
+      "da-brambleback18-12222be6",
+      "s19-classical-jhin",
+      "s19-da-mel19-254"
+    ],
+    "validation": [
+      "da-18-alune",
+      "s19-choreographer-ahri",
+      "s19-da-jinx19-1115",
+      "s19-hyperpop-ziggs"
+    ],
+    "fit": [
+      "da-18-ahri-21947260",
+      "s19-classical-jhin",
+      "s19-da-mel19-254"
+    ],
+    "noPublicPlace": [
+      "da-brambleback18-12222be6",
+      "s19-choreographer-ahri"
+    ]
+  },
+  "publicSource": {
+    "readOn": "2026-12-05",
+    "zone": "KST",
+    "page": "https://tactics.tools/team-compositions",
+    "set18": "https://api.tft.tools/team-compositions/1/16230",
+    "set19": "https://api.tft.tools/team-compositions/1/16240"
+  },
+  "meta": {
+    "rows": [
+      {
+        "compId": "da-brambleback18-12222be6",
+        "compName": "덩굴정령 · 파수꾼 · 조약돌",
+        "set": "18",
+        "split": "calibration",
+        "trials": 2000,
+        "meanPlace": 4.424,
+        "placeSd": 2.214548260932696,
+        "top4": {
+          "hits": 1051,
+          "n": 2000,
+          "p": 0.5255,
+          "low": 0.5035870977607456,
+          "high": 0.5473151292416282
+        },
+        "first": {
+          "hits": 240,
+          "n": 2000,
+          "p": 0.12,
+          "low": 0.10648145805758098,
+          "high": 0.13497555131880884
+        },
+        "publicPlace": null,
+        "publicTop4": null,
+        "publicFirst": null,
+        "placeError": null,
+        "top4Error": null,
+        "firstError": null,
+        "scoredFights": 0,
+        "unscoredFights": 33258,
+        "runtimeMs": 111611
+      },
+      {
+        "compId": "da-18-ahri-21947260",
+        "compName": "아리 · 세트 · 라칸",
+        "set": "18",
+        "split": "calibration",
+        "trials": 2000,
+        "meanPlace": 4.5535,
+        "placeSd": 2.288479353195037,
+        "top4": {
+          "hits": 978,
+          "n": 2000,
+          "p": 0.489,
+          "low": 0.4671339259920486,
+          "high": 0.5109082505951626
+        },
+        "first": {
+          "hits": 241,
+          "n": 2000,
+          "p": 0.1205,
+          "low": 0.1069550212163543,
+          "high": 0.13550007104243503
+        },
+        "publicPlace": 5.4559504249,
+        "publicTop4": 0.3045356371490281,
+        "publicFirst": 0.0367170626349892,
+        "placeError": -0.9024504249000005,
+        "top4Error": 0.1844643628509719,
+        "firstError": 0.0837829373650108,
+        "scoredFights": 0,
+        "unscoredFights": 32972,
+        "runtimeMs": 108404
+      },
+      {
+        "compId": "da-18-alune",
+        "compName": "선봉대 알룬",
+        "set": "18",
+        "split": "validation",
+        "trials": 2000,
+        "meanPlace": 4.4395,
+        "placeSd": 2.314376751957199,
+        "top4": {
+          "hits": 1020,
+          "n": 2000,
+          "p": 0.51,
+          "low": 0.4880927485997684,
+          "high": 0.5318689090482213
+        },
+        "first": {
+          "hits": 272,
+          "n": 2000,
+          "p": 0.136,
+          "low": 0.12167265345770684,
+          "high": 0.15172300815546663
+        },
+        "publicPlace": 3.5664183348,
+        "publicTop4": 0.647735708982925,
+        "publicFirst": 0.29398663697104677,
+        "placeError": 0.8730816652,
+        "top4Error": -0.13773570898292498,
+        "firstError": -0.15798663697104676,
+        "scoredFights": 0,
+        "unscoredFights": 33084,
+        "runtimeMs": 116535
+      },
+      {
+        "compId": "s19-hyperpop-ziggs",
+        "compName": "하이퍼팝 · 직스",
+        "set": "19",
+        "split": "validation",
+        "trials": 2000,
+        "meanPlace": 4.9905,
+        "placeSd": 2.2628322407991286,
+        "top4": {
+          "hits": 832,
+          "n": 2000,
+          "p": 0.416,
+          "low": 0.39457914381102377,
+          "high": 0.43774293194586233
+        },
+        "first": {
+          "hits": 167,
+          "n": 2000,
+          "p": 0.0835,
+          "low": 0.07215968769833091,
+          "high": 0.09643727126289638
+        },
+        "publicPlace": 4.5968828466,
+        "publicTop4": 0.5009810333551341,
+        "publicFirst": 0.09352517985611511,
+        "placeError": 0.39361715340000014,
+        "top4Error": -0.08498103335513413,
+        "firstError": -0.010025179856115105,
+        "scoredFights": 20631,
+        "unscoredFights": 11642,
+        "runtimeMs": 90250
+      },
+      {
+        "compId": "s19-da-mel19-254",
+        "compName": "락 · 멜",
+        "set": "19",
+        "split": "calibration",
+        "trials": 2000,
+        "meanPlace": 4.3595,
+        "placeSd": 2.297228710860121,
+        "top4": {
+          "hits": 1065,
+          "n": 2000,
+          "p": 0.5325,
+          "low": 0.5105914508261689,
+          "high": 0.5542839365297978
+        },
+        "first": {
+          "hits": 273,
+          "n": 2000,
+          "p": 0.1365,
+          "low": 0.12214855111260355,
+          "high": 0.1522451933829694
+        },
+        "publicPlace": 4.4239228952,
+        "publicTop4": 0.5371596762325239,
+        "publicFirst": 0.08977189109639441,
+        "placeError": -0.06442289519999989,
+        "top4Error": -0.004659676232523946,
+        "firstError": 0.0467281089036056,
+        "scoredFights": 17574,
+        "unscoredFights": 16145,
+        "runtimeMs": 95386
+      },
+      {
+        "compId": "s19-classical-jhin",
+        "compName": "클래식 · 진",
+        "set": "19",
+        "split": "calibration",
+        "trials": 2000,
+        "meanPlace": 4.644,
+        "placeSd": 2.2267159675180825,
+        "top4": {
+          "hits": 937,
+          "n": 2000,
+          "p": 0.4685,
+          "low": 0.4467113437551263,
+          "high": 0.49040943465370607
+        },
+        "first": {
+          "hits": 204,
+          "n": 2000,
+          "p": 0.102,
+          "low": 0.08948963748908759,
+          "high": 0.11603638812092071
+        },
+        "publicPlace": 5.343458193,
+        "publicTop4": 0.3316525326610131,
+        "publicFirst": 0.025899610359844144,
+        "placeError": -0.6994581929999999,
+        "top4Error": 0.13684746733898695,
+        "firstError": 0.07610038964015585,
+        "scoredFights": 20690,
+        "unscoredFights": 12266,
+        "runtimeMs": 89378
+      },
+      {
+        "compId": "s19-da-jinx19-1115",
+        "compName": "Ionic Spark · 징크스",
+        "set": "19",
+        "split": "validation",
+        "trials": 2000,
+        "meanPlace": 4.5205,
+        "placeSd": 2.259110389069112,
+        "top4": {
+          "hits": 991,
+          "n": 2000,
+          "p": 0.4955,
+          "low": 0.47361706123498704,
+          "high": 0.5174001928234175
+        },
+        "first": {
+          "hits": 235,
+          "n": 2000,
+          "p": 0.1175,
+          "low": 0.1041148401165495,
+          "high": 0.1323517548478429
+        },
+        "publicPlace": 5.3215386927,
+        "publicTop4": 0.3268669169795578,
+        "publicFirst": 0.019816437213183144,
+        "placeError": -0.8010386926999997,
+        "top4Error": 0.16863308302044222,
+        "firstError": 0.09768356278681685,
+        "scoredFights": 17209,
+        "unscoredFights": 16094,
+        "runtimeMs": 93254
+      },
+      {
+        "compId": "s19-choreographer-ahri",
+        "compName": "안무가 · 아리",
+        "set": "19",
+        "split": "validation",
+        "trials": 2000,
+        "meanPlace": 4.096,
+        "placeSd": 2.2139972899712697,
+        "top4": {
+          "hits": 1156,
+          "n": 2000,
+          "p": 0.578,
+          "low": 0.5562255251182352,
+          "high": 0.5994754045360847
+        },
+        "first": {
+          "hits": 298,
+          "n": 2000,
+          "p": 0.149,
+          "low": 0.13406709525257227,
+          "high": 0.16527872130298782
+        },
+        "publicPlace": null,
+        "publicTop4": null,
+        "publicFirst": null,
+        "placeError": null,
+        "top4Error": null,
+        "firstError": null,
+        "scoredFights": 19179,
+        "unscoredFights": 15114,
+        "runtimeMs": 94356
+      }
+    ],
+    "calibration": {
+      "n": 3,
+      "spearman": 0.5,
+      "mae": 0.5554438377
+    },
+    "validation": {
+      "n": 3,
+      "spearman": 0.5,
+      "mae": 0.6892458371
+    },
+    "allPublic": {
+      "n": 6,
+      "spearman": 0.5428571428571428,
+      "mae": 0.6223448374
+    }
+  },
+  "same": {
+    "rows": [
+      {
+        "compId": "da-brambleback18-12222be6",
+        "compName": "덩굴정령 · 파수꾼 · 조약돌",
+        "set": "18",
+        "split": "calibration",
+        "trials": 2000,
+        "meanPlace": 4.4,
+        "placeSd": 2.23740921603537,
+        "top4": {
+          "hits": 1045,
+          "n": 2000,
+          "p": 0.5225,
+          "low": 0.500586548898708,
+          "high": 0.5443271808092689
+        },
+        "first": {
+          "hits": 249,
+          "n": 2000,
+          "p": 0.1245,
+          "low": 0.11074633065003775,
+          "high": 0.13969342466794749
+        },
+        "publicPlace": null,
+        "publicTop4": null,
+        "publicFirst": null,
+        "placeError": null,
+        "top4Error": null,
+        "firstError": null,
+        "scoredFights": 0,
+        "unscoredFights": 33467,
+        "runtimeMs": 107464
+      },
+      {
+        "compId": "da-18-ahri-21947260",
+        "compName": "아리 · 세트 · 라칸",
+        "set": "18",
+        "split": "calibration",
+        "trials": 2000,
+        "meanPlace": 4.547,
+        "placeSd": 2.2829347340648916,
+        "top4": {
+          "hits": 981,
+          "n": 2000,
+          "p": 0.4905,
+          "low": 0.4686297062276813,
+          "high": 0.5124067190067284
+        },
+        "first": {
+          "hits": 233,
+          "n": 2000,
+          "p": 0.1165,
+          "low": 0.10316876012064849,
+          "high": 0.13130166907894494
+        },
+        "publicPlace": 5.4559504249,
+        "publicTop4": 0.3045356371490281,
+        "publicFirst": 0.0367170626349892,
+        "placeError": -0.9089504249000004,
+        "top4Error": 0.1859643628509719,
+        "firstError": 0.0797829373650108,
+        "scoredFights": 0,
+        "unscoredFights": 33127,
+        "runtimeMs": 102710
+      },
+      {
+        "compId": "da-18-alune",
+        "compName": "선봉대 알룬",
+        "set": "18",
+        "split": "validation",
+        "trials": 2000,
+        "meanPlace": 4.482,
+        "placeSd": 2.2710517387325315,
+        "top4": {
+          "hits": 1018,
+          "n": 2000,
+          "p": 0.509,
+          "low": 0.48709383524907524,
+          "high": 0.5308716566341156
+        },
+        "first": {
+          "hits": 236,
+          "n": 2000,
+          "p": 0.118,
+          "low": 0.10458800254130629,
+          "high": 0.13287667530548558
+        },
+        "publicPlace": 3.5664183348,
+        "publicTop4": 0.647735708982925,
+        "publicFirst": 0.29398663697104677,
+        "placeError": 0.9155816652000004,
+        "top4Error": -0.13873570898292498,
+        "firstError": -0.17598663697104677,
+        "scoredFights": 0,
+        "unscoredFights": 32954,
+        "runtimeMs": 121813
+      },
+      {
+        "compId": "s19-hyperpop-ziggs",
+        "compName": "하이퍼팝 · 직스",
+        "set": "19",
+        "split": "validation",
+        "trials": 2000,
+        "meanPlace": 4.516,
+        "placeSd": 2.2507207734412615,
+        "top4": {
+          "hits": 995,
+          "n": 2000,
+          "p": 0.4975,
+          "low": 0.4756126151701534,
+          "high": 0.5193969704178492
+        },
+        "first": {
+          "hits": 238,
+          "n": 2000,
+          "p": 0.119,
+          "low": 0.1055345700125934,
+          "high": 0.13392627359899745
+        },
+        "publicPlace": 4.5968828466,
+        "publicTop4": 0.5009810333551341,
+        "publicFirst": 0.09352517985611511,
+        "placeError": -0.08088284659999978,
+        "top4Error": -0.003481033355134111,
+        "firstError": 0.025474820143884885,
+        "scoredFights": 26658,
+        "unscoredFights": 8435,
+        "runtimeMs": 96800
+      },
+      {
+        "compId": "s19-da-mel19-254",
+        "compName": "락 · 멜",
+        "set": "19",
+        "split": "calibration",
+        "trials": 2000,
+        "meanPlace": 4.4355,
+        "placeSd": 2.3123234527202317,
+        "top4": {
+          "hits": 1025,
+          "n": 2000,
+          "p": 0.5125,
+          "low": 0.4905904146137529,
+          "high": 0.5343616574462342
+        },
+        "first": {
+          "hits": 272,
+          "n": 2000,
+          "p": 0.136,
+          "low": 0.12167265345770684,
+          "high": 0.15172300815546663
+        },
+        "publicPlace": 4.4239228952,
+        "publicTop4": 0.5371596762325239,
+        "publicFirst": 0.08977189109639441,
+        "placeError": 0.011577104800000626,
+        "top4Error": -0.024659676232523964,
+        "firstError": 0.0462281089036056,
+        "scoredFights": 16474,
+        "unscoredFights": 17309,
+        "runtimeMs": 96845
+      },
+      {
+        "compId": "s19-classical-jhin",
+        "compName": "클래식 · 진",
+        "set": "19",
+        "split": "calibration",
+        "trials": 2000,
+        "meanPlace": 4.479,
+        "placeSd": 2.2526781838513887,
+        "top4": {
+          "hits": 989,
+          "n": 2000,
+          "p": 0.4945,
+          "low": 0.472619415384223,
+          "high": 0.5164016729093827
+        },
+        "first": {
+          "hits": 239,
+          "n": 2000,
+          "p": 0.1195,
+          "low": 0.10600797418025931,
+          "high": 0.13445095231373103
+        },
+        "publicPlace": 5.343458193,
+        "publicTop4": 0.3316525326610131,
+        "publicFirst": 0.025899610359844144,
+        "placeError": -0.8644581929999999,
+        "top4Error": 0.16284746733898692,
+        "firstError": 0.09360038964015585,
+        "scoredFights": 23611,
+        "unscoredFights": 10075,
+        "runtimeMs": 81252
+      },
+      {
+        "compId": "s19-da-jinx19-1115",
+        "compName": "Ionic Spark · 징크스",
+        "set": "19",
+        "split": "validation",
+        "trials": 2000,
+        "meanPlace": 4.46,
+        "placeSd": 2.280438554313634,
+        "top4": {
+          "hits": 1011,
+          "n": 2000,
+          "p": 0.5055,
+          "low": 0.48359832709061734,
+          "high": 0.527380584615777
+        },
+        "first": {
+          "hits": 266,
+          "n": 2000,
+          "p": 0.133,
+          "low": 0.11881869803193344,
+          "high": 0.14858846628684308
+        },
+        "publicPlace": 5.3215386927,
+        "publicTop4": 0.3268669169795578,
+        "publicFirst": 0.019816437213183144,
+        "placeError": -0.8615386926999999,
+        "top4Error": 0.17863308302044217,
+        "firstError": 0.11318356278681686,
+        "scoredFights": 16382,
+        "unscoredFights": 16601,
+        "runtimeMs": 90946
+      },
+      {
+        "compId": "s19-choreographer-ahri",
+        "compName": "안무가 · 아리",
+        "set": "19",
+        "split": "validation",
+        "trials": 2000,
+        "meanPlace": 4.5815,
+        "placeSd": 2.2325675241747933,
+        "top4": {
+          "hits": 983,
+          "n": 2000,
+          "p": 0.4915,
+          "low": 0.4696270023651766,
+          "high": 0.5134055886340321
+        },
+        "first": {
+          "hits": 208,
+          "n": 2000,
+          "p": 0.104,
+          "low": 0.09137183235828511,
+          "high": 0.11814652478132115
+        },
+        "publicPlace": null,
+        "publicTop4": null,
+        "publicFirst": null,
+        "placeError": null,
+        "top4Error": null,
+        "firstError": null,
+        "scoredFights": 18309,
+        "unscoredFights": 14496,
+        "runtimeMs": 101719
+      }
+    ],
+    "calibration": {
+      "n": 3,
+      "spearman": 1,
+      "mae": 0.5949952409000003
+    },
+    "validation": {
+      "n": 3,
+      "spearman": -0.5,
+      "mae": 0.6193344015000001
+    },
+    "allPublic": {
+      "n": 6,
+      "spearman": 0.37142857142857144,
+      "mae": 0.6071648212000001
+    }
+  },
+  "assumptions": [
+    "Pairing is a seeded shuffle. An odd count fights a ghost copy of a random other alive board. A ghost loss deals no damage. At three players the highest life faces the ghost. Tied life uses the pairing seed. The wiki states this; it is not a set-19 patch note. Unofficial repeat-avoidance is not implemented.",
+    "Player damage uses the set-19 stage bases for stages 1–7 plus one per unit currently on the winner's board. Unit deaths are not simulated, so that count is an upper bound. Stage 8 is not in the cited table and these rounds stop at stage 7.",
+    "2-1 does not move health. 3-2 and 4-2 do, even though the round list marks them as augment. That is an assumption.",
+    "A board score exists only when health, attack damage, a set-19 role, and a classified item are all present. Otherwise the win chance is empty and the match seed flips a coin. The coin does not depend on the scale. Set 18 has no published role in this model, and Locke and Shyvana have no health.",
+    "The score weights were fit on set-19 level-8 boards. Using them on earlier, smaller boards is an assumption.",
+    "Eliminated players stop shopping. Same-round deaths use the wiki order: least-negative life, then life before the round, then the place seed. If the round list ends with several players alive, the same order assigns the remaining places.",
+    "Same-deck means the other seven seats play this deck. It is not used to choose the scale."
+  ],
+  "generatedAt": "2026-12-05T06:30:17.613Z"
+}
