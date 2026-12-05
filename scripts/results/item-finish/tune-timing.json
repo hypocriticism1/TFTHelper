@@ -1,0 +1,243 @@
+{
+  "stream": "tune",
+  "select": "0-199",
+  "confirm": "200-399",
+  "rule": "Keep one move only when both halves raise item hits and neither half lowers unit hits. Holdout is not used.",
+  "generatedAt": "2026-12-05T01:26:27.462Z",
+  "decks": [
+    {
+      "compId": "da-brambleback18-12222be6",
+      "base": {
+        "select": {
+          "unit": 104,
+          "item": 53,
+          "strict": 38,
+          "seraphine": 0
+        },
+        "confirm": {
+          "unit": 105,
+          "item": 59,
+          "strict": 44,
+          "seraphine": 0
+        }
+      },
+      "kept": null,
+      "keptScore": null,
+      "seraphine": []
+    },
+    {
+      "compId": "da-18-ahri-21947260",
+      "base": {
+        "select": {
+          "unit": 196,
+          "item": 21,
+          "strict": 16,
+          "seraphine": 0
+        },
+        "confirm": {
+          "unit": 192,
+          "item": 17,
+          "strict": 13,
+          "seraphine": 0
+        }
+      },
+      "kept": null,
+      "keptScore": null,
+      "seraphine": []
+    },
+    {
+      "compId": "da-18-alune",
+      "base": {
+        "select": {
+          "unit": 149,
+          "item": 86,
+          "strict": 67,
+          "seraphine": 0
+        },
+        "confirm": {
+          "unit": 159,
+          "item": 89,
+          "strict": 69,
+          "seraphine": 0
+        }
+      },
+      "kept": null,
+      "keptScore": null,
+      "seraphine": []
+    },
+    {
+      "compId": "s19-hyperpop-ziggs",
+      "base": {
+        "select": {
+          "unit": 169,
+          "item": 154,
+          "strict": 134,
+          "seraphine": 0
+        },
+        "confirm": {
+          "unit": 175,
+          "item": 158,
+          "strict": 128,
+          "seraphine": 0
+        }
+      },
+      "kept": "3-5 reroll->save",
+      "keptScore": {
+        "select": {
+          "unit": 170,
+          "item": 157,
+          "strict": 129,
+          "seraphine": 0
+        },
+        "confirm": {
+          "unit": 178,
+          "item": 167,
+          "strict": 135,
+          "seraphine": 0
+        }
+      },
+      "seraphine": [
+        {
+          "plan": "none",
+          "select": {
+            "unit": 169,
+            "item": 154,
+            "strict": 134,
+            "seraphine": 0
+          },
+          "confirm": {
+            "unit": 175,
+            "item": 158,
+            "strict": 128,
+            "seraphine": 0
+          }
+        },
+        {
+          "plan": "2-1",
+          "select": {
+            "unit": 143,
+            "item": 138,
+            "strict": 106,
+            "seraphine": 177
+          },
+          "confirm": {
+            "unit": 155,
+            "item": 139,
+            "strict": 117,
+            "seraphine": 171
+          }
+        },
+        {
+          "plan": "2-1+2-2",
+          "select": {
+            "unit": 134,
+            "item": 115,
+            "strict": 99,
+            "seraphine": 199
+          },
+          "confirm": {
+            "unit": 163,
+            "item": 147,
+            "strict": 123,
+            "seraphine": 198
+          }
+        },
+        {
+          "plan": "2-1+2-2+2-3",
+          "select": {
+            "unit": 140,
+            "item": 131,
+            "strict": 105,
+            "seraphine": 200
+          },
+          "confirm": {
+            "unit": 147,
+            "item": 134,
+            "strict": 115,
+            "seraphine": 200
+          }
+        }
+      ]
+    },
+    {
+      "compId": "s19-da-mel19-254",
+      "base": {
+        "select": {
+          "unit": 149,
+          "item": 42,
+          "strict": 26,
+          "seraphine": 0
+        },
+        "confirm": {
+          "unit": 136,
+          "item": 34,
+          "strict": 16,
+          "seraphine": 0
+        }
+      },
+      "kept": null,
+      "keptScore": null,
+      "seraphine": []
+    },
+    {
+      "compId": "s19-classical-jhin",
+      "base": {
+        "select": {
+          "unit": 190,
+          "item": 33,
+          "strict": 6,
+          "seraphine": 0
+        },
+        "confirm": {
+          "unit": 190,
+          "item": 29,
+          "strict": 7,
+          "seraphine": 0
+        }
+      },
+      "kept": null,
+      "keptScore": null,
+      "seraphine": []
+    },
+    {
+      "compId": "s19-da-jinx19-1115",
+      "base": {
+        "select": {
+          "unit": 195,
+          "item": 29,
+          "strict": 17,
+          "seraphine": 0
+        },
+        "confirm": {
+          "unit": 198,
+          "item": 25,
+          "strict": 11,
+          "seraphine": 0
+        }
+      },
+      "kept": null,
+      "keptScore": null,
+      "seraphine": []
+    },
+    {
+      "compId": "s19-choreographer-ahri",
+      "base": {
+        "select": {
+          "unit": 185,
+          "item": 32,
+          "strict": 14,
+          "seraphine": 0
+        },
+        "confirm": {
+          "unit": 188,
+          "item": 33,
+          "strict": 11,
+          "seraphine": 0
+        }
+      },
+      "kept": null,
+      "keptScore": null,
+      "seraphine": []
+    }
+  ]
+}

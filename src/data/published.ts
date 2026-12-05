@@ -280,6 +280,15 @@ export type OrbGrant = {
   spatulas: number;
   /** Rows whose icon is named Frying Pan. */
   pans: number;
+  /**
+   * Reforgers attached to a row a second table names.
+   * Little Buddy Bot does not name the icon. The weight and the gold stay that page's row.
+   * Read 2026-12-05 KST from https://tftips.app/en/tables/orb.
+   * Zero when that row is not a reforger row.
+   */
+  reforgers: number;
+  /** Magnetic removers attached the same way. Zero when the row is not a remover row. */
+  removers: number;
 };
 
 const pack = (weight: number, components: number, orbs: readonly CreepOrb[], componentAnvils = 0): CreepPackage => ({
@@ -300,6 +309,8 @@ const orb = (
     artifactAnvils?: number;
     spatulas?: number;
     pans?: number;
+    reforgers?: number;
+    removers?: number;
   },
 ): OrbGrant => ({
   weight,
@@ -311,6 +322,8 @@ const orb = (
   artifactAnvils: extra?.artifactAnvils ?? 0,
   spatulas: extra?.spatulas ?? 0,
   pans: extra?.pans ?? 0,
+  reforgers: extra?.reforgers ?? 0,
+  removers: extra?.removers ?? 0,
 });
 
 /** One package for the stage. Stage 1 is the 1-2 through 1-4 clear, not one package per minion round. */
@@ -372,22 +385,64 @@ export const CREEP_PACKAGES: Readonly<Record<number, readonly CreepPackage[]>> =
 /** Stage 5+ full clear. The cheatsheet names a gray orb, a blue orb, and one finished-item anvil on a win. */
 export const STAGE5_CLEAR = { orbs: ["silver", "blue"] as const, completedAnvils: 1 };
 
+/**
+ * Consumables on the existing Little Buddy Bot rows. Weights, gold, and champions are unchanged.
+ * Read 2026-12-05 KST from https://tftips.app/en/tables/orb.
+ * Gray and blue rows match that table's gold: 2 gold is a reforger or a remover, 6 gold and 8 gold are reforgers.
+ * The 1% row with no gold stays a duplicator and grants neither.
+ * Gold stage 2's 4-gold row and gold stage 4's 1-gold component-anvil row are the spat-or-pan rows on that table.
+ * The icon still does not name spat versus pan, so those rows gain a reforger and still grant neither item.
+ * Prismatic spat and pan rows gain a reforger because Riot 14.23 says an orb that contains one also contains a reforger:
+ * https://teamfighttactics.leagueoflegends.com/en-us/news/game-updates/teamfight-tactics-patch-14-23-notes/
+ * The other prismatic remover rows are the TFTips labels (2 artifact anvils, the lone component anvil, and 25 gold plus an artifact anvil).
+ * That page also names a masterwork on the component-anvil row. No masterwork list is published here, so none is granted.
+ * TFTips prints 5.3 where this table already uses weight 5. The weight stays 5.
+ */
+export const CONSUMABLE_READ = {
+  readOn: "2026-12-05",
+  zone: "KST",
+  url: "https://tftips.app/en/tables/orb",
+  reforgerUrl: "https://wiki.leagueoflegends.com/en-us/TFT:Reforger",
+  removerUrl: "https://wiki.leagueoflegends.com/en-us/TFT:Magnetic_Remover",
+  patchUrl: "https://teamfighttactics.leagueoflegends.com/en-us/news/game-updates/teamfight-tactics-patch-14-23-notes/",
+} as const;
+
+/**
+ * Item bench, not the champion bench.
+ * Riot patch 14.23 (2024-11-19), read 2026-12-05 KST: "Hold up to 20 items/consumables."
+ * The same note says consumables stack. Identical components are counted as one stack here.
+ * That stacking is an assumption: the note says consumables stack and does not say components do.
+ */
+export const ITEM_BENCH = 20;
+
 export const ORB_GRANTS: Readonly<Record<string, readonly OrbGrant[]>> = {
-  "silver-1": [orb(48, 0, { champions: [1, 1] }), orb(47, 0, { champions: [2] }), orb(3, 2), orb(1, 2), orb(1, 0)],
-  "silver-3": [orb(49, 0, { champions: [3] }), orb(46, 1, { champions: [2] }), orb(3, 3), orb(1, 3), orb(1, 0)],
+  "silver-1": [
+    orb(48, 0, { champions: [1, 1] }),
+    orb(47, 0, { champions: [2] }),
+    orb(3, 2, { reforgers: 1 }),
+    orb(1, 2, { removers: 1 }),
+    orb(1, 0),
+  ],
+  "silver-3": [
+    orb(49, 0, { champions: [3] }),
+    orb(46, 1, { champions: [2] }),
+    orb(3, 3, { reforgers: 1 }),
+    orb(1, 3, { removers: 1 }),
+    orb(1, 0),
+  ],
   "blue-1": [
     orb(33, 0, { champions: [3, 3] }),
     orb(31, 3, { champions: [3] }),
     orb(31, 0, { champions: [2, 2, 2] }),
     orb(2, 0, { champions: [2, 2] }),
-    orb(2, 6),
+    orb(2, 6, { reforgers: 1 }),
     orb(1, 0, { champions: [3] }),
   ],
-  "blue-4": [orb(49, 4, { champions: [4] }), orb(47, 2, { champions: [3, 3] }), orb(3, 8), orb(1, 3)],
+  "blue-4": [orb(49, 4, { champions: [4] }), orb(47, 2, { champions: [3, 3] }), orb(3, 8, { reforgers: 1 }), orb(1, 3)],
   "gold-2": [
     orb(20, 15),
     orb(18, 0, { completedAnvils: 1 }),
-    orb(15, 4),
+    orb(15, 4, { reforgers: 1 }),
     orb(15, 6, { champions: [4, 4] }),
     orb(13, 2, { champions: [3] }),
     orb(10, 1, { gloves: true }),
@@ -403,16 +458,16 @@ export const ORB_GRANTS: Readonly<Record<string, readonly OrbGrant[]>> = {
     orb(11, 3, { gloves: true }),
     orb(5, 8),
     orb(5, 7, { champions: [5, 5] }),
-    orb(5, 1, { componentAnvils: 1 }),
+    orb(5, 1, { componentAnvils: 1, reforgers: 1 }),
   ],
   prism: [
-    orb(15, 0, { artifactAnvils: 2 }),
-    orb(15, 0, { componentAnvils: 1 }),
+    orb(15, 0, { artifactAnvils: 2, removers: 1 }),
+    orb(15, 0, { componentAnvils: 1, removers: 1 }),
     orb(15, 24),
     orb(15, 10),
-    orb(15, 18, { componentAnvils: 1, completedAnvils: 1, pans: 1 }),
-    orb(15, 18, { componentAnvils: 1, completedAnvils: 1, spatulas: 1 }),
-    orb(10, 25, { artifactAnvils: 1 }),
+    orb(15, 18, { componentAnvils: 1, completedAnvils: 1, pans: 1, reforgers: 1 }),
+    orb(15, 18, { componentAnvils: 1, completedAnvils: 1, spatulas: 1, reforgers: 1 }),
+    orb(10, 25, { artifactAnvils: 1, removers: 1 }),
   ],
 };
 
@@ -425,7 +480,10 @@ export function orbTable(stage: number, color: CreepOrb): readonly OrbGrant[] {
 
 export const OMITTED = [
   { id: "spells", name: "주문(Wisp)의 종류별 확률, 가격, 효과" },
-  { id: "creep-orb-rest", name: "크립 구슬의 재련기, 복사기, 빛나는 상자, 그리고 스패튤라와 뒤집개 중 어느 쪽인지 적지 않은 아이콘" },
+  {
+    id: "creep-orb-rest",
+    name: "크립 구슬의 복사기, 빛나는 상자, 대장장이 아이템, 그리고 스패튤라와 뒤집개 중 어느 쪽인지 적지 않은 아이콘. 재조합기와 제거기는 2026-12-05 KST에 읽은 TFTips 줄에만 붙인다",
+  },
   {
     id: "artifact-set",
     name: "유물 모루의 유물 목록. 2026-12-04 KST에 읽은 https://www.littlebuddybot.com/en/loot-orbs/ 와 Community Dragon의 모루 항목에 그 목록이 없어 유물을 만들지 않는다",
@@ -440,7 +498,7 @@ export const OMITTED = [
   { id: "carousel-late", name: "5단계 이후 돌림판의 완성 아이템 종류" },
   { id: "spat", name: "돌림판의 팬과 스패튤라 종류" },
   { id: "contest", name: "다른 플레이어가 들고 있는 기물 장수" },
-  { id: "bench", name: "대기석 칸 수" },
+  { id: "bench", name: "기물 대기석 칸 수. 아이템 대기석은 패치 14.23의 20칸을 쓴다" },
   { id: "start-gold", name: "시작 골드" },
   { id: "round-1-1", name: "1-1 기본 골드. 읽은 라운드 표에 없다" },
   { id: "riftbeast-shop", name: "협곡야수 단계가 다음 상점을 협곡야수로 바꾸는 규칙" },

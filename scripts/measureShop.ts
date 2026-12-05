@@ -20,6 +20,7 @@ import {
   type TrialMetrics,
 } from "../src/search/buildupSim.ts";
 import { moment, wilson, type Moment, type RateInterval } from "../src/search/shopStats.ts";
+import { setReforgeSurplus } from "../src/search/itemTools.ts";
 import { setShopRules, shopRulesNamed } from "../src/search/shopRules.ts";
 import { stageBefore } from "../src/search/unlockProgress.ts";
 import { MEASURE_DECKS, findComp, isSet19, set19Roster, type MeasureDeckId } from "./decks.ts";
@@ -33,6 +34,12 @@ type DeckSummary = {
   trials: number;
   unit: RateInterval;
   item: RateInterval;
+  strict: RateInterval;
+  legacyItem: RateInterval;
+  legacyStrict: RateInterval;
+  itemAt42: RateInterval;
+  itemAt45: RateInterval;
+  itemAt51: RateInterval;
   unitRounds: Moment | null;
   itemRounds: Moment | null;
   unitGold: Moment | null;
@@ -149,6 +156,7 @@ function unlockReport(rows: readonly TrialMetrics[]): DeckSummary["unlocks"] {
 function summarize(compId: string, compName: string, rows: readonly TrialMetrics[], runtimeMs: number, diagnose: boolean): DeckSummary {
   const unitHits = rows.filter((row) => row.unitOk).length;
   const itemHits = rows.filter((row) => row.itemOk).length;
+  const strictHits = rows.filter((row) => row.strictOk).length;
   const unitRows = rows.filter((row) => row.unitOk);
   const itemRows = rows.filter((row) => row.itemOk);
   const summary: DeckSummary = {
@@ -158,6 +166,12 @@ function summarize(compId: string, compName: string, rows: readonly TrialMetrics
     trials: rows.length,
     unit: wilson(unitHits, rows.length),
     item: wilson(itemHits, rows.length),
+    strict: wilson(strictHits, rows.length),
+    legacyItem: wilson(rows.filter((row) => row.legacyItemOk).length, rows.length),
+    legacyStrict: wilson(rows.filter((row) => row.legacyStrictOk).length, rows.length),
+    itemAt42: wilson(rows.filter((row) => row.itemAt42).length, rows.length),
+    itemAt45: wilson(rows.filter((row) => row.itemAt45).length, rows.length),
+    itemAt51: wilson(rows.filter((row) => row.itemAt51).length, rows.length),
     unitRounds: moment(unitRows.map((row) => row.unitRound ?? 0)),
     itemRounds: moment(itemRows.map((row) => row.itemRound ?? 0)),
     unitGold: moment(unitRows.map((row) => row.unitSpent)),
@@ -210,6 +224,12 @@ function printTable(rows: readonly DeckSummary[]) {
         row.compName,
         `unit ${rateText(row.unit)}`,
         `item ${rateText(row.item)}`,
+        `strict ${rateText(row.strict)}`,
+        `legacy-item ${rateText(row.legacyItem)}`,
+        `legacy-strict ${rateText(row.legacyStrict)}`,
+        `at 4-2 ${rateText(row.itemAt42)}`,
+        `at 4-5 ${rateText(row.itemAt45)}`,
+        `at 5-1 ${rateText(row.itemAt51)}`,
         `unit rounds ${momentText(row.unitRounds)} @ ${row.unitMedianStage ?? "—"}`,
         `item rounds ${momentText(row.itemRounds)} @ ${row.itemMedianStage ?? "—"}`,
         `unit gold ${momentText(row.unitGold)}`,
@@ -256,6 +276,24 @@ else if (pathArg != null) throw new Error("--path must be on or off");
 const hyperArg = arg("hyperpop");
 if (hyperArg === "off" || hyperArg === "on") rules = setShopRules({ hyperpopUnlock: hyperArg === "on" });
 else if (hyperArg != null) throw new Error("--hyperpop must be on or off");
+for (const [name, key] of [
+  ["alt", "altItems"],
+  ["focus", "focusComponents"],
+  ["craft", "craftSave"],
+  ["gap", "gapCarousel"],
+  ["reforge", "itemReforge"],
+  ["remover", "itemRemover"],
+  ["anvil", "holdAnvil"],
+  ["five", "itemAtFiveOne"],
+  ["loose", "looseTank"],
+] as const) {
+  const value = arg(name);
+  if (value === "off" || value === "on") rules = setShopRules({ [key]: value === "on" });
+  else if (value != null) throw new Error(`--${name} must be on or off`);
+}
+const parts = arg("reforge-parts");
+if (parts === "off" || parts === "on") setReforgeSurplus(parts === "on");
+else if (parts != null) throw new Error("--reforge-parts must be on or off");
 const stream = streamOf(arg("stream"));
 const trials = Number(arg("trials") ?? (stream === "eval" ? 3000 : stream === "holdout" ? 1000 : 400));
 if (!Number.isInteger(trials) || trials < 1) throw new Error("--trials must be a positive integer");
