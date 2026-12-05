@@ -18,6 +18,12 @@ export type ShopRules = {
    * Off is the PR #6 unlock shop: per-combat estimates and the old buy checks.
    */
   unlockPath: boolean;
+  /**
+   * Lulu, Tristana, and Teemo unlock after N player combats with Hyperpop at 2.
+   * The Ziggs plan chosen on tune seeds also runs only while this is on.
+   * Off is PR #7: those three stay locked, and the Ziggs action list is unchanged.
+   */
+  hyperpopUnlock: boolean;
 };
 
 export const SHOP_RULES: ShopRules = {
@@ -26,6 +32,7 @@ export const SHOP_RULES: ShopRules = {
   coreCarousel: true,
   unlockShop: true,
   unlockPath: true,
+  hyperpopUnlock: true,
 };
 
 export function setShopRules(next: Partial<ShopRules>): ShopRules {
@@ -34,24 +41,25 @@ export function setShopRules(next: Partial<ShopRules>): ShopRules {
   if (next.coreCarousel != null) SHOP_RULES.coreCarousel = next.coreCarousel;
   if (next.unlockShop != null) SHOP_RULES.unlockShop = next.unlockShop;
   if (next.unlockPath != null) SHOP_RULES.unlockPath = next.unlockPath;
+  if (next.hyperpopUnlock != null) SHOP_RULES.hyperpopUnlock = next.hyperpopUnlock;
   return { ...SHOP_RULES };
 }
 
 /** All three off. This is the behavior from before these rules. */
 export function shopRulesOff(): ShopRules {
-  return setShopRules({ stagedCraft: false, itemGrants: false, coreCarousel: false, unlockShop: false, unlockPath: false });
+  return setShopRules({ stagedCraft: false, itemGrants: false, coreCarousel: false, unlockShop: false, unlockPath: false, hyperpopUnlock: false });
 }
 
 /** All four on. */
 export function shopRulesOn(): ShopRules {
-  return setShopRules({ stagedCraft: true, itemGrants: true, coreCarousel: true, unlockShop: true, unlockPath: true });
+  return setShopRules({ stagedCraft: true, itemGrants: true, coreCarousel: true, unlockShop: true, unlockPath: true, hyperpopUnlock: true });
 }
 
 export function shopRulesNamed(name: string): ShopRules {
   if (name === "off") return shopRulesOff();
   if (name === "all") return shopRulesOn();
-  if (name === "staged") return setShopRules({ stagedCraft: true, itemGrants: false, coreCarousel: false, unlockShop: false, unlockPath: false });
-  if (name === "items") return setShopRules({ stagedCraft: false, itemGrants: true, coreCarousel: false, unlockShop: false, unlockPath: false });
-  if (name === "carousel") return setShopRules({ stagedCraft: false, itemGrants: false, coreCarousel: true, unlockShop: false, unlockPath: false });
+  if (name === "staged") return setShopRules({ stagedCraft: true, itemGrants: false, coreCarousel: false, unlockShop: false, unlockPath: false, hyperpopUnlock: false });
+  if (name === "items") return setShopRules({ stagedCraft: false, itemGrants: true, coreCarousel: false, unlockShop: false, unlockPath: false, hyperpopUnlock: false });
+  if (name === "carousel") return setShopRules({ stagedCraft: false, itemGrants: false, coreCarousel: true, unlockShop: false, unlockPath: false, hyperpopUnlock: false });
   throw new Error(`unknown shop rules ${name}`);
 }

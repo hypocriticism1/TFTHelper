@@ -75,7 +75,7 @@ export const SET19_UNLOCK_DEFS: readonly UnlockDef[] = [
     level: null,
     levelText: null,
     readOn: READ,
-    note: "Mobalytics와 TFT Flow와 Hex & Roll(2026-12-05 KST)은 하이퍼팝을 켠 뒤 곧 해금된다고만 하고 라운드를 적지 않는다. 라운드를 만들지 않아 이 모드에서는 해금하지 않는다.",
+    note: "횟수는 따로 없다. TFT Flow는 트리스타나와 같이 빨리 해금된다고 하고, Hex & Roll은 초중반에 같이 진행된다고 한다. 2026-12-05 KST. 트리스타나의 좋은 라운드 몇 번을 2회로 같이 쓴다. 2-2부터 켜져 있으면 2회째는 2-3이다.",
     check: null,
   },
   {
@@ -99,7 +99,7 @@ export const SET19_UNLOCK_DEFS: readonly UnlockDef[] = [
     level: null,
     levelText: null,
     readOn: READ,
-    note: "Mobalytics는 좋은 라운드 몇 번이면 된다고만 하고, TFT Flow는 빨리 해금된다고만 한다. 2026-12-05 KST에 읽었다. 라운드를 만들지 않아 이 모드에서는 해금하지 않는다.",
+    note: "Mobalytics(2026-12-02 갱신, 2026-12-05 KST에 읽음)는 좋은 라운드 몇 번이면 된다고 한다. 몇 번을 2회로 둔다. 좋은 라운드의 정의가 없어 승리는 요구하지 않는다. 2-2부터 켜져 있으면 2회째는 2-3이다.",
     check: null,
   },
   {
@@ -111,7 +111,7 @@ export const SET19_UNLOCK_DEFS: readonly UnlockDef[] = [
     level: null,
     levelText: null,
     readOn: READ,
-    note: "Blitz의 15전투·8전투 표는 열광 계산이다. 공개된 해금 라운드는 없다. 2026-12-05 KST. 그 계산으로 라운드를 만들지 않아 이 모드에서는 해금하지 않는다.",
+    note: "Hex & Roll(2026-11-30, 패치 19.1, 2026-12-05 KST에 다시 읽음)은 4하이퍼팝 3성이면 약 8전투, 2성이면 약 15전투라고 한다. 같은 글은 3성 다음에 티모라서 8을 쓴다. 별과 열광은 더하지 않고, 특성을 켠 전투 8회로 센다. 2-2부터면 8회째는 3-6이다. 15는 2성 예시라 쓰지 않는다.",
     check: null,
   },
   {

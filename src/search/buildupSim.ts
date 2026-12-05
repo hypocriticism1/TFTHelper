@@ -40,16 +40,19 @@ import type { Comp } from "../data/types.ts";
 import { bindField, fieldScore, milestoneBoardOk, resetField, starFactor } from "./fieldStrength.ts";
 import { carryFallbackIds, storedTankItems, tankItemUnit } from "./gear.ts";
 import { CONTEST_COPIES, blocksNextLevel, holdOut, keptCopies, levelEssential, protectedGold, stillWanted } from "./shopPolicy.ts";
-import { openersFor } from "./unlockPlan.ts";
+import { hyperpopAction, hyperpopPins, openersFor } from "./unlockPlan.ts";
 import { SHOP_RULES } from "./shopRules.ts";
 import {
   LULU_CASTS,
+  LULU_TRAIT_COMBATS,
   SERAPHINE_DEADLINE,
   SERAPHINE_REROLLS,
   TEEMO_HYPE,
+  TEEMO_TRAIT_COMBATS,
   THRESH_CAPTIVATE_SECONDS,
   THRESH_TRAIT_COMBATS,
   TRISTANA_KILLS,
+  TRISTANA_TRAIT_COMBATS,
   captivateSeconds,
   hyperpopCasts,
   hyperpopHype,
@@ -384,6 +387,8 @@ type SimState = {
   seraphineRerolls: number;
   /** Player combats with Classical at its 2-piece breakpoint. Used when unlockPath is on. */
   classicalRounds: number;
+  /** Player combats with Hyperpop at its 2-piece breakpoint. Used when hyperpopUnlock is on. */
+  hyperpopRounds: number;
   /** Round id of the shop currently being rolled. Recording only. */
   shopStage: string;
   /** The guarantee rollShop just tried to place. Recording only. */
@@ -443,6 +448,7 @@ function freshState(): SimState {
     hype: 0,
     seraphineRerolls: 0,
     classicalRounds: 0,
+    hyperpopRounds: 0,
     shopStage: "",
     lastPromise: null,
     promiseShops: [],
@@ -1109,6 +1115,7 @@ function fieldBoard(state: SimState, comp: Comp, guide?: GuideFinish): { units: 
   const chosen: string[] = [];
   if ((state.owned[comp.carryId] ?? 0) > 0 && candidates.includes(comp.carryId)) chosen.push(comp.carryId);
   pinClassical(state, comp, chosen, slots);
+  pinHyperpop(state, comp, chosen, slots);
   const tank = guide && state.level >= guide.level ? finishTankId(comp) : null;
   if (tank && tank !== comp.carryId && chosen.length < slots && (state.owned[tank] ?? 0) > 0 && candidates.includes(tank) && !chosen.includes(tank)) {
     chosen.push(tank);
@@ -1169,6 +1176,25 @@ function pinClassical(state: SimState, comp: Comp, chosen: string[], slots: numb
     if (chosen.length >= slots || chosen.includes(id)) continue;
     chosen.push(id);
   }
+}
+
+const HYPERPOP_QUESTS = ["DA_Lulu19", "DA_Tristana19", "DA_Teemo19"] as const;
+
+/** Ziggs and Kobuko stay up until the three Hyperpop quests unlock. */
+function pinHyperpop(state: SimState, comp: Comp, chosen: string[], slots: number) {
+  if (!SHOP_RULES.hyperpopUnlock || !SHOP_RULES.unlockPath || !hyperpopPins(comp.id)) return;
+  const waiting = HYPERPOP_QUESTS.some((id) => wantsUnlock(comp, id) && !state.unlockedStage[id]);
+  if (!waiting) return;
+  for (const id of [comp.carryId, "DA_Kobuko19"]) {
+    if (chosen.length >= slots || chosen.includes(id)) continue;
+    if ((state.owned[id] ?? 0) <= 0 || !hasTrait(id, HYPERPOP)) continue;
+    chosen.push(id);
+  }
+}
+
+function playedAction(compId: string, stage: string, action: ShopAction): ShopAction {
+  if (!SHOP_RULES.hyperpopUnlock || !SHOP_RULES.unlockPath) return action;
+  return hyperpopAction(compId, stage, action);
 }
 
 function copyCap(comp: Comp, guide: GuideFinish, id: string): number {
@@ -1471,7 +1497,7 @@ const POLICY =
   "라운드마다 리롤, 레벨, 50골드 이자 중 하나를 고른다. 한 라운드에서 나눌 수도 있다. 레벨 하나에 필요한 골드(4골드당 경험치 4)를 남기고 그 위로 리롤한 뒤, 남긴 골드로 레벨을 산다. 50골드 이자는 그대로 고를 수 있다. 레벨을 지날 때마다 조합 특성이 켜지고 피해와 수비가 모두 있는 보드면 통과다. 2성과 특성이 맞는 다른 구성도 통과한다. 2성은 비용의 2배, 3성은 3배이며 이 배수는 상점 확률이 아니다. 전투 승패는 반반이다. 조우 가중치, 상점, 이자, 경험치, 2·3·4단계 돌림판, 크립 전멸 보상을 공개된 표로 쓴다. 표에 적힌 재료 모루는 재료 8종에서 4개를 뽑아 핵심 아이템에 가장 도움이 되는 1개를 고르고, 완성 모루는 완성 아이템 4개 중 1개를 고른다. 구슬이 비용으로 적은 기물은 그 비용 상점 풀에서 균등하게 고른다. 구슬 표에 스패튤라 또는 뒤집개라고 적힌 줄은 그 아이템을 준다. 유물 모루가 적힌 줄은 유물 목록이 공개되어 있지 않아 유물을 만들지 않는다. 어느 쪽인지 적지 않은 아이콘, 복사기, 빛나는 상자는 넣지 않는다. 증강은 문장이 재료, 완성 아이템, 모루를 주는 것만 넣고, 같은 문장의 골드·경험치·기물·상징·유물은 넣지 않는다. 협곡야수 상점, 기물이 쓰는 칸 수, 체력은 넣지 않는다. 재료는 받는 즉시 합치지 않는다. 만들 수 있는 완성품은 캐리 핵심, 캐리 표의 다음 아이템, 저장된 탱커 아이템 순으로 하나씩 합친다. 마무리는 그 단계의 레벨, 핵심 기물, 골드, 별에 더해 아이템이 맞아야 한다. 캐리는 공개된 핵심 3개이고, 핵심을 못 구하면 그 기물 표의 다음 완성 아이템이다. 탱커는 그 조합에 저장된 탱커 기물이고, 그 기물이 필드에 있어야 한다. 아이템은 그 조합에 저장된 탱커 아이템만 쓴다. 그 목록에 탱커 아이템이 없으면 새 목록을 만들지 않는다. 가이드 레벨에 오른 뒤에는 그 단계의 최소 골드를 리롤과 구매로 깎지 않는다. 그 레벨의 보드는 저장된 탱커 기물을 두고, 리롤 중에도 그 기물이 없으면 산다. 같은 가치의 상점 기물은 더 싼 쪽을 먼저 산다. 50골드 이자 라운드에서는 다음 레벨에 필요한 골드를 핵심이 아닌 기물에 쓰지 않는다. 강한 보드가 찬 뒤에는 최종 덱에 없는 대기 기물을 판다. 돌림판의 82%와 15%는 지금 덱을 완성하는 재료 중 캐리 핵심 재료를 차선과 탱커 아이템보다 먼저 고른다. 3%는 재료 8종에서 균등하다. 팬과 스패튤라는 넣지 않는다.";
 
 const SET19_POLICY =
-  " 세트 19에서 해금된 기물은 그 비용의 상점 풀에 들어가고, 다음 상점의 가장 오른쪽 칸에 1장이 뜬다. 그 칸이 필요한 기물이면 레벨 골드와 50골드 이자보다 먼저 산다. 아직 한 장도 없으면 등장 가중치는 남은 복사 수의 20%다. 해금 전에는 상점 밖에 두지 않는다. 클래식 쓰레쉬는 특성을 켠 플레이어 전투 8회에 해금한다. 룰루와 트리스타나와 티모는 공개된 라운드가 없어 해금하지 않는다. 세라핀은 2-4 전 유료 새로고침 4회다. 공개된 해금 문장은 빌드업의 단계다.";
+  " 세트 19에서 해금된 기물은 그 비용의 상점 풀에 들어가고, 다음 상점의 가장 오른쪽 칸에 1장이 뜬다. 그 칸이 필요한 기물이면 레벨 골드와 50골드 이자보다 먼저 산다. 아직 한 장도 없으면 등장 가중치는 남은 복사 수의 20%다. 해금 전에는 상점 밖에 두지 않는다. 클래식 쓰레쉬는 특성을 켠 플레이어 전투 8회에 해금한다. 룰루와 트리스타나는 하이퍼팝을 켠 플레이어 전투 2회에 해금한다. 티모는 8회다. 세라핀은 2-4 전 유료 새로고침 4회다. 공개된 해금 문장은 빌드업의 단계다.";
 
 export type BuildPath = {
   compId: string;
@@ -1665,6 +1691,12 @@ function tickCombatUnlocks(state: SimState, comp: Comp, guide: GuideFinish, win:
   if (SHOP_RULES.unlockPath) {
     if (classical.length >= 2) state.classicalRounds += 1;
     tryQuest(state, comp, "DA_Thresh19", state.classicalRounds >= THRESH_TRAIT_COMBATS, stage, got);
+    if (SHOP_RULES.hyperpopUnlock) {
+      if (hyper.length >= 2) state.hyperpopRounds += 1;
+      tryQuest(state, comp, "DA_Lulu19", state.hyperpopRounds >= LULU_TRAIT_COMBATS, stage, got);
+      tryQuest(state, comp, "DA_Tristana19", state.hyperpopRounds >= TRISTANA_TRAIT_COMBATS, stage, got);
+      tryQuest(state, comp, "DA_Teemo19", state.hyperpopRounds >= TEEMO_TRAIT_COMBATS, stage, got);
+    }
     return;
   }
   state.captivate += captivateSeconds(classical.map((unit) => ({ id: unit.championId, copies: state.owned[unit.championId] ?? unit.copies })));
@@ -2064,7 +2096,7 @@ function playTrial(
     if (step.kind === "augment") offerAugment(grantCtx);
     if (step.kind === "carousel" && step.stage >= 2 && step.stage <= 4) giveCarousel(state, comp, rng);
     else if (step.kind !== "carousel") {
-      const action = actionAt.get(step.id) ?? "save";
+      const action = playedAction(comp.id, step.id, actionAt.get(step.id) ?? "save");
       applyShopAction(state, leveledNaturally, action, rng, comp, guide, step.id, granted);
       remember(state, comp, guide);
       flushLevelGrants(grantCtx);
@@ -2525,7 +2557,8 @@ function playMatched(decks: readonly Comp[], rng: () => number): MatchedPlay {
     if (step.kind === "augment") offerAugment(grantCtx);
     if (step.kind === "carousel" && step.stage >= 2 && step.stage <= 4) giveCarousel(state, target ?? anchor, rng, open);
     else if (step.kind !== "carousel") {
-      const action = target ? (storedActions(target.id).find((row) => row.stage === step.id)?.action ?? "save") : "save";
+      const stored = target ? (storedActions(target.id).find((row) => row.stage === step.id)?.action ?? "save") : "save";
+      const action = target ? playedAction(target.id, step.id, stored) : stored;
       if (index >= start) actions.push({ stage: step.id, action });
       if (target) {
         const guide = guideFor(target.id);
