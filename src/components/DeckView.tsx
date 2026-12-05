@@ -5,6 +5,7 @@ import type { Comp, Star } from "../data/types.ts";
 import { scoreBoard } from "../search/balance.ts";
 import { finalBoardGear, itemAdvice, knownItemName } from "../search/gear.ts";
 import { buildRoute, isTankUnit, pickHolder, type PlannedUnit } from "../search/plan.ts";
+import { Playbook } from "./Playbook.tsx";
 import { Pips } from "./Pips.tsx";
 import { Portrait } from "./Portrait.tsx";
 
@@ -46,6 +47,7 @@ export function DeckView({
           <small>평균 등수</small>
         </p>
       </div>
+      <Playbook comp={comp} note="이 글은 상점 시뮬이 이 덱만 고정해 따르는 규칙이다. 아래 빌드업 그림은 그 시뮬의 단계가 아니다." />
 
       <div className="deck-board" aria-label="최종 덱">
         <UnitRow ids={orderedBack} comp={comp} boardCount={boardCount} owned={ownedUnits} gear={gear} />

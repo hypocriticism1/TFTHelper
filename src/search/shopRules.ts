@@ -1,3 +1,9 @@
+/** Component and completed anvils each draw this many offers. */
+export const ANVIL_OFFERS = 4;
+
+/** 4-2 augment, 4-3 combat, 4-4 carousel, 4-5 combat. Later creeps stay on the old pick. */
+export const JHIN_PART_ROUNDS = new Set(["4-2", "4-3", "4-4", "4-5"]);
+
 /**
  * The three shop-item rules. Each one stands alone.
  * Off puts that rule back to the stored behavior: slam only when every piece is payable,

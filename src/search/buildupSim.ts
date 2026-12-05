@@ -45,7 +45,9 @@ import { hyperpopAction, hyperpopPins, openersFor } from "./unlockPlan.ts";
 import { altsFor, carrySwaps, tankSwaps } from "./altItems.ts";
 import { classifyItemMiss, type ItemMiss } from "./itemMiss.ts";
 import { heldOpensThisLoot, reforgeBatch, rollSameKind, wearRole } from "./itemTools.ts";
-import { craftSaveFor, SHOP_RULES } from "./shopRules.ts";
+import { ANVIL_OFFERS, craftSaveFor, JHIN_PART_ROUNDS, SHOP_RULES } from "./shopRules.ts";
+
+export { ANVIL_OFFERS };
 import {
   LULU_CASTS,
   LULU_TRAIT_COMBATS,
@@ -1060,8 +1062,6 @@ export function helpfulAnvilPick(
   return best;
 }
 
-export const ANVIL_OFFERS = 4;
-
 function bestProgress(comps: readonly Comp[], components: readonly string[], completed: readonly string[]): number[] {
   let best: number[] | null = null;
   for (const comp of comps) {
@@ -1171,8 +1171,6 @@ export function chooseGap(comp: Comp, bag: readonly string[], completed: readonl
 const JHIN_DECK = "s19-classical-jhin";
 const JHIN_GLOVE = "DA_Component_SparringGloves";
 const JHIN_BOW = "DA_Component_RecurveBow";
-/** 4-2 augment, 4-3 combat, 4-4 carousel, 4-5 combat. Later creeps stay on the old pick. */
-const JHIN_PART_ROUNDS = new Set(["4-2", "4-3", "4-4", "4-5"]);
 
 /** Glove, then bow, when an unfinished Jhin BIS item still needs that component inside the window. */
 function jhinPartOrder(comp: Comp, bag: readonly string[], completed: readonly string[], roundId: string): readonly string[] {

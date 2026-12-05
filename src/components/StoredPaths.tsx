@@ -8,6 +8,8 @@ import type { BuildPath, MatchedPath, UnlockStep } from "../search/buildupSim.ts
 import { champion, comps, guideId, itemOf, subscribeGuide } from "../data/guide.ts";
 import type { Comp } from "../data/types.ts";
 import { carryFallbackIds, knownItemName, storedTankItems, tankItemUnit } from "../search/gear.ts";
+import { HOLDOUT_TRIALS } from "../data/holdoutCards.ts";
+import { Playbook } from "./Playbook.tsx";
 import { Pips } from "./Pips.tsx";
 import { Portrait } from "./Portrait.tsx";
 
@@ -76,6 +78,12 @@ export function StoredPaths() {
               </a>
             </p>
             {comp ? <p className="muted">{itemFinishLine(comp)}</p> : null}
+            {comp ? (
+              <Playbook
+                comp={comp}
+                note={`이 글은 시뮬레이터 규칙에서 만든다. 아래 퍼센트는 저장된 ${head.trials}판 재현이고, 공략의 완성률은 홀드아웃 ${HOLDOUT_TRIALS}판이다.`}
+              />
+            ) : null}
             {pathsForComp.map((path) => (
               <div key={path.pathId} className="stored-path">
                 <h4>이 덱만 고정</h4>
