@@ -14,7 +14,10 @@ import { formatRate, playbookFor, playbookText } from "./playbook.ts";
 import { chaseClosed, rankComps, rerollClosed, scoreComp } from "./recommend.ts";
 import { publicBoard } from "../data/combatPublic.ts";
 import { starPoints } from "../data/unitBodies.ts";
+import { COMBAT_ROWS } from "../data/combatRows.ts";
+import { SET19_STATS } from "../data/set19Stats.ts";
 import { combatSplit, completedBoard, itemFit, pairCall, searchHpWeight, spearman, COMBAT_DECK_IDS } from "./combatScore.ts";
+import { COMBAT_WEIGHT_SEED, leastSquares, publicPlaceFit, scaledBody, unitKey } from "./combatWeights.ts";
 
 function assert(condition: unknown, message: string): void {
   if (!condition) throw new Error(message);
@@ -1411,4 +1414,23 @@ assert(spearman([1, 2, 3], [3, 2, 1]) === -1 && spearman([1, 2, 3], [1, 2, 3]) =
     { id: jhin.id, hp: jhinBoard.hp, ad: jhinBoard.ad, place: jhinPlace },
   ]);
   assert(weight.stored === null && weight.usable.length === 2 && weight.bestRho != null && weight.bestRho < 0, "two calibration bodies do not store a health weight");
+  const line = leastSquares([1, 3, 5], [[0, 1, 2]]);
+  assert(line?.[0] === 1 && line[1] === 2, "least squares recovers a line");
+  assert(SET19_STATS.DA_Jhin19?.hp === 804 && SET19_STATS.DA_Jhin19.damage === 30, "Jhin one-star body");
+  assert(scaledBody(804, 2, "hp") === 1447, "public health star matches the stored rule");
+  assert(COMBAT_ROWS.length === 58 && COMBAT_WEIGHT_SEED === 20261205, "public board rows and the fixed seed");
+  const deckKeys = COMBAT_DECK_IDS.map((id) => {
+    const comp = COMPS.find((row) => row.id === id) ?? SET19.comps.find((row) => row.id === id);
+    if (!comp) throw new Error(id);
+    return unitKey(comp.units);
+  });
+  const placeFit = publicPlaceFit(deckKeys);
+  assert(placeFit.usable === 55 && placeFit.excluded === 3 && placeFit.dropped === 0, "public rows left after the eight decks");
+  assert(placeFit.calibration.length === 28 && placeFit.validation.length === 27, "fixed-seed split");
+  const fitted = new Set([...placeFit.calibration, ...placeFit.validation]);
+  assert(deckKeys.every((key) => ![...fitted].some((id) => id.endsWith(key))), "stored decks are not in the fit");
+  assert(placeFit.validationSpearman != null && Math.abs(placeFit.validationSpearman - 0.4474969474969475) < 1e-12, "validation spearman");
+  assert(placeFit.validationMae != null && Math.abs(placeFit.validationMae - 0.8286842675861928) < 1e-9, "validation place error");
+  assert(placeFit.top4 === null && placeFit.winRateCoefficient === null, "top 4 and the win-rate coefficient stay empty");
+  assert(placeFit.placePerUnit.hp != null && placeFit.placePerUnit.hp < 0, "health weight points toward a better place");
 }
