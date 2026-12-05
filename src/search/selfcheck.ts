@@ -1,10 +1,10 @@
-import { champion, itemOf } from "../data/catalog.ts";
+import { CHAMPIONS, TRAITS, champion, itemOf } from "../data/catalog.ts";
 import { COMPS, META_SOURCE } from "../data/comps.ts";
 import { EMBLEM_SOURCE, EMBLEMS, emblemGapLine } from "../data/emblems.ts";
 import { champion as seasonUnit, champions, currentGuide, emblemHolderOnBoard, selectGuide, seasons } from "../data/guide.ts";
 import "../data/seasons/index.ts";
 import { EMBLEM_HOLDER_SOURCE, emblemHolder } from "../data/emblemHolders.ts";
-import { HOLDERS, UNIT_ITEMS } from "../data/snapshot.ts";
+import { HOLDERS, TRAIT_SIDE, UNIT_ITEMS } from "../data/snapshot.ts";
 import { HALF_THREE, HALF_TWO, SHOP_ODDS, catalogAgreesWithPool, deckRoll, formatRollCount, levelFromBoard, rollStats } from "../data/shop.ts";
 import { balanceReport, scoreBoard } from "./balance.ts";
 import { carryFallbackIds, fallbackItems, finalBoardGear, itemAdvice, placeExtraItem, storedTankItems, tankItemUnit } from "./gear.ts";
@@ -12,6 +12,9 @@ import { buildRoute, isTankUnit, pickHolder } from "./plan.ts";
 import { HOLDOUT_RULES, holdoutCard } from "../data/holdoutCards.ts";
 import { formatRate, playbookFor, playbookText } from "./playbook.ts";
 import { chaseClosed, rankComps, rerollClosed, scoreComp } from "./recommend.ts";
+import { publicBoard } from "../data/combatPublic.ts";
+import { starPoints } from "../data/unitBodies.ts";
+import { combatSplit, completedBoard, itemFit, pairCall, searchHpWeight, spearman, COMBAT_DECK_IDS } from "./combatScore.ts";
 
 function assert(condition: unknown, message: string): void {
   if (!condition) throw new Error(message);
@@ -1364,4 +1367,48 @@ if (measureBramble && brambleActions) {
   } finally {
     setShopRules({ unlockShop: true });
   }
+}
+
+assert(starPoints(850, 2, "hp") === 1530 && starPoints(850, 3, "hp") === 2754, "Ahri health stars");
+assert(starPoints(40, 2, "ad") === 60 && starPoints(40, 3, "ad") === 90, "Ahri attack stars");
+assert(starPoints(804, 2, "hp") === 1447, "Jhin two-star health");
+assert(starPoints(null, 2, "hp") === null, "missing health stays empty");
+const split = combatSplit(COMBAT_DECK_IDS);
+assert(split.calibration.includes("da-18-ahri-21947260") && split.validation.includes("da-18-alune"), "alphabetical combat split");
+assert(split.calibration.length === 4 && split.validation.length === 4, "four calibration and four validation decks");
+assert(publicBoard("da-brambleback18-12222be6") === null && publicBoard("s19-choreographer-ahri") === null, "plain public rows that are not the board stay empty");
+assert(publicBoard("s19-classical-jhin")?.games === 4363, "Jhin public games");
+assert(spearman([1, 2, 3], [3, 2, 1]) === -1 && spearman([1, 2, 3], [1, 2, 3]) === 1, "spearman");
+{
+  const set18 = { champions: CHAMPIONS, traits: TRAITS, traitSide: TRAIT_SIDE };
+  const set19 = { champions: SET19.champions, traits: SET19.traits, traitSide: SET19.traitSide };
+  const ahri = COMPS.find((comp) => comp.id === "da-18-ahri-21947260");
+  const mel = SET19.comps.find((comp) => comp.id === "s19-da-mel19-254");
+  const jinx = SET19.comps.find((comp) => comp.id === "s19-da-jinx19-1115");
+  const jhin = SET19.comps.find((comp) => comp.id === "s19-classical-jhin");
+  const alune = COMPS.find((comp) => comp.id === "da-18-alune");
+  if (!ahri || !mel || !jinx || !jhin || !alune) throw new Error("combat decks");
+  const ahriBoard = completedBoard(ahri, set18);
+  const melBoard = completedBoard(mel, set19);
+  const jinxBoard = completedBoard(jinx, set19);
+  const jhinBoard = completedBoard(jhin, set19);
+  const aluneBoard = completedBoard(alune, set18);
+  assert(ahriBoard.level === 8 && ahriBoard.coreItems === 5 && ahriBoard.secondaryItems === 0 && ahriBoard.wrongItems === 0, "stored finish items are core");
+  assert(ahriBoard.hp != null && ahriBoard.ad != null, "Ahri body is published");
+  assert(jhinBoard.hp != null && jhinBoard.ad != null, "Jhin body is published");
+  assert(melBoard.hp === null && melBoard.missingHp.includes("DA_Locke19"), "Locke health is not a body");
+  assert(jinxBoard.hp === null && jinxBoard.missingHp.includes("DA_Shyvana19"), "Shyvana health is not a body");
+  assert(aluneBoard.hp != null && aluneBoard.activeTraits.length > 0, "Alune has an active trait");
+  assert(itemFit(ahri, ahri.carryId, "DA_BlueBuff") === "secondary", "Ahri blue buff is the named substitute");
+  assert(itemFit(ahri, ahri.carryId, "DA_WarmogsArmor") === "wrong", "a tank item on Ahri is wrong");
+  assert(pairCall(ahriBoard, aluneBoard).winRate === null && pairCall(ahriBoard, aluneBoard).remainingUnits === null, "a score gap is not a win rate");
+  const ahriPlace = publicBoard(ahri.id)?.avgPlace;
+  const jhinPlace = publicBoard(jhin.id)?.avgPlace;
+  if (ahriBoard.hp == null || ahriBoard.ad == null || jhinBoard.hp == null || jhinBoard.ad == null) throw new Error("calibration bodies");
+  if (ahriPlace == null || jhinPlace == null) throw new Error("calibration places");
+  const weight = searchHpWeight([
+    { id: ahri.id, hp: ahriBoard.hp, ad: ahriBoard.ad, place: ahriPlace },
+    { id: jhin.id, hp: jhinBoard.hp, ad: jhinBoard.ad, place: jhinPlace },
+  ]);
+  assert(weight.stored === null && weight.usable.length === 2 && weight.bestRho != null && weight.bestRho < 0, "two calibration bodies do not store a health weight");
 }

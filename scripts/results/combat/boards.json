@@ -1,0 +1,773 @@
+{
+  "generatedAt": "2026-12-05T05:20:20.470Z",
+  "sources": {
+    "bodies": {
+      "set18": {
+        "name": "Community Dragon",
+        "url": "https://raw.communitydragon.org/latest/cdragon/tft/en_us.json",
+        "path": "sets['18'].champions[].stats",
+        "readOn": "2026-12-05",
+        "zone": "KST"
+      },
+      "set19": {
+        "name": "tactics.tools",
+        "url": "https://ap.tft.tools/static/s19/data.js",
+        "path": "units[id].stats",
+        "readOn": "2026-12-05",
+        "zone": "KST"
+      }
+    },
+    "public": {
+      "readOn": "2026-12-05",
+      "zone": "KST",
+      "page": "https://tactics.tools/team-compositions",
+      "set18": "https://api.tft.tools/team-compositions/1/16230",
+      "set19": "https://api.tft.tools/team-compositions/1/16240"
+    }
+  },
+  "split": {
+    "calibration": [
+      "da-18-ahri-21947260",
+      "da-brambleback18-12222be6",
+      "s19-classical-jhin",
+      "s19-da-mel19-254"
+    ],
+    "validation": [
+      "da-18-alune",
+      "s19-choreographer-ahri",
+      "s19-da-jinx19-1115",
+      "s19-hyperpop-ziggs"
+    ]
+  },
+  "weights": {
+    "hpPerAd": {
+      "usable": [
+        "da-18-ahri-21947260",
+        "s19-classical-jhin"
+      ],
+      "bestW": 0,
+      "bestRho": -1,
+      "stored": null,
+      "reason": "Fewer than three calibration boards have a full body and a plain public place, and no non-negative health weight ranks with that place. The weight is not stored."
+    },
+    "synergy": null,
+    "tankDealerRatio": null,
+    "level": null,
+    "itemCore": null,
+    "itemSecondary": null,
+    "itemWrong": null,
+    "note": "Synergy, tank ratio, level, and item weights are not searched. Every measured finish is level 8 with five core items and no secondary or wrong item, so those weights are not identified. No head-to-head table was published, so a score gap is not turned into a win rate or a count of units left alive."
+  },
+  "agreement": {
+    "calibration": {
+      "hpPlace": {
+        "n": 2,
+        "rho": -1
+      },
+      "adPlace": {
+        "n": 3,
+        "rho": -1
+      },
+      "hpTop4": {
+        "n": 2,
+        "rho": -1
+      },
+      "adTop4": {
+        "n": 3,
+        "rho": -1
+      }
+    },
+    "validation": {
+      "hpPlace": {
+        "n": 2,
+        "rho": 1
+      },
+      "adPlace": {
+        "n": 3,
+        "rho": 0.5
+      },
+      "hpTop4": {
+        "n": 2,
+        "rho": 1
+      },
+      "adTop4": {
+        "n": 3,
+        "rho": 0.5
+      }
+    },
+    "all": {
+      "hpPlace": {
+        "n": 4,
+        "rho": 0.8
+      },
+      "adPlace": {
+        "n": 6,
+        "rho": -0.14285714285714285
+      },
+      "hpTop4": {
+        "n": 4,
+        "rho": 0.8
+      },
+      "adTop4": {
+        "n": 6,
+        "rho": -0.2
+      }
+    }
+  },
+  "boards": [
+    {
+      "compId": "da-brambleback18-12222be6",
+      "compName": "덩굴정령 · 파수꾼 · 조약돌",
+      "set": "18",
+      "split": "calibration",
+      "hp": 15840,
+      "ad": 865,
+      "missingHp": [],
+      "missingAd": [],
+      "tanks": 3,
+      "dealers": 2,
+      "both": 0,
+      "unclassified": 3,
+      "tankDealerRatio": 1.5,
+      "activeTraits": 7,
+      "level": 8,
+      "coreItems": 5,
+      "secondaryItems": 0,
+      "wrongItems": 0,
+      "combinedScore": null,
+      "avgPlace": null,
+      "top4Rate": null,
+      "games": null,
+      "wins": null
+    },
+    {
+      "compId": "da-18-ahri-21947260",
+      "compName": "아리 · 세트 · 라칸",
+      "set": "18",
+      "split": "calibration",
+      "hp": 14130,
+      "ad": 601,
+      "missingHp": [],
+      "missingAd": [],
+      "tanks": 6,
+      "dealers": 1,
+      "both": 1,
+      "unclassified": 0,
+      "tankDealerRatio": 6,
+      "activeTraits": 10,
+      "level": 8,
+      "coreItems": 5,
+      "secondaryItems": 0,
+      "wrongItems": 0,
+      "combinedScore": null,
+      "avgPlace": 5.4559504249,
+      "top4Rate": 0.3045356371490281,
+      "games": 463,
+      "wins": 17
+    },
+    {
+      "compId": "da-18-alune",
+      "compName": "선봉대 알룬",
+      "set": "18",
+      "split": "validation",
+      "hp": 15210,
+      "ad": 572,
+      "missingHp": [],
+      "missingAd": [],
+      "tanks": 4,
+      "dealers": 1,
+      "both": 2,
+      "unclassified": 1,
+      "tankDealerRatio": 4,
+      "activeTraits": 9,
+      "level": 8,
+      "coreItems": 5,
+      "secondaryItems": 0,
+      "wrongItems": 0,
+      "combinedScore": null,
+      "avgPlace": 3.5664183348,
+      "top4Rate": 0.647735708982925,
+      "games": 2694,
+      "wins": 792
+    },
+    {
+      "compId": "s19-hyperpop-ziggs",
+      "compName": "하이퍼팝 · 직스",
+      "set": "19",
+      "split": "validation",
+      "hp": 14652,
+      "ad": 627,
+      "missingHp": [],
+      "missingAd": [],
+      "tanks": 2,
+      "dealers": 2,
+      "both": 1,
+      "unclassified": 3,
+      "tankDealerRatio": 1,
+      "activeTraits": 7,
+      "level": 8,
+      "coreItems": 5,
+      "secondaryItems": 0,
+      "wrongItems": 0,
+      "combinedScore": null,
+      "avgPlace": 4.5968828466,
+      "top4Rate": 0.5009810333551341,
+      "games": 1529,
+      "wins": 143
+    },
+    {
+      "compId": "s19-da-mel19-254",
+      "compName": "락 · 멜",
+      "set": "19",
+      "split": "calibration",
+      "hp": null,
+      "ad": 488,
+      "missingHp": [
+        "DA_Locke19"
+      ],
+      "missingAd": [],
+      "tanks": 2,
+      "dealers": 3,
+      "both": 1,
+      "unclassified": 2,
+      "tankDealerRatio": 0.6666666666666666,
+      "activeTraits": 8,
+      "level": 8,
+      "coreItems": 5,
+      "secondaryItems": 0,
+      "wrongItems": 0,
+      "combinedScore": null,
+      "avgPlace": 4.4239228952,
+      "top4Rate": 0.5371596762325239,
+      "games": 1359,
+      "wins": 122
+    },
+    {
+      "compId": "s19-classical-jhin",
+      "compName": "클래식 · 진",
+      "set": "19",
+      "split": "calibration",
+      "hp": 13867,
+      "ad": 495,
+      "missingHp": [],
+      "missingAd": [],
+      "tanks": 4,
+      "dealers": 3,
+      "both": 0,
+      "unclassified": 1,
+      "tankDealerRatio": 1.3333333333333333,
+      "activeTraits": 8,
+      "level": 8,
+      "coreItems": 5,
+      "secondaryItems": 0,
+      "wrongItems": 0,
+      "combinedScore": null,
+      "avgPlace": 5.343458193,
+      "top4Rate": 0.3316525326610131,
+      "games": 4363,
+      "wins": 113
+    },
+    {
+      "compId": "s19-da-jinx19-1115",
+      "compName": "Ionic Spark · 징크스",
+      "set": "19",
+      "split": "validation",
+      "hp": null,
+      "ad": 534,
+      "missingHp": [
+        "DA_Shyvana19"
+      ],
+      "missingAd": [],
+      "tanks": 3,
+      "dealers": 3,
+      "both": 1,
+      "unclassified": 1,
+      "tankDealerRatio": 1,
+      "activeTraits": 9,
+      "level": 8,
+      "coreItems": 5,
+      "secondaryItems": 0,
+      "wrongItems": 0,
+      "combinedScore": null,
+      "avgPlace": 5.3215386927,
+      "top4Rate": 0.3268669169795578,
+      "games": 4794,
+      "wins": 95
+    },
+    {
+      "compId": "s19-choreographer-ahri",
+      "compName": "안무가 · 아리",
+      "set": "19",
+      "split": "validation",
+      "hp": 15210,
+      "ad": 563,
+      "missingHp": [],
+      "missingAd": [],
+      "tanks": 3,
+      "dealers": 2,
+      "both": 2,
+      "unclassified": 1,
+      "tankDealerRatio": 1.5,
+      "activeTraits": 7,
+      "level": 8,
+      "coreItems": 5,
+      "secondaryItems": 0,
+      "wrongItems": 0,
+      "combinedScore": null,
+      "avgPlace": null,
+      "top4Rate": null,
+      "games": null,
+      "wins": null
+    }
+  ],
+  "pairs": [
+    {
+      "left": "da-brambleback18-12222be6",
+      "right": "da-18-ahri-21947260",
+      "hpGap": 1710,
+      "adGap": 264,
+      "winRate": null,
+      "remainingUnits": null
+    },
+    {
+      "left": "da-brambleback18-12222be6",
+      "right": "da-18-alune",
+      "hpGap": 630,
+      "adGap": 293,
+      "winRate": null,
+      "remainingUnits": null
+    },
+    {
+      "left": "da-brambleback18-12222be6",
+      "right": "s19-hyperpop-ziggs",
+      "hpGap": 1188,
+      "adGap": 238,
+      "winRate": null,
+      "remainingUnits": null
+    },
+    {
+      "left": "da-brambleback18-12222be6",
+      "right": "s19-da-mel19-254",
+      "hpGap": null,
+      "adGap": 377,
+      "winRate": null,
+      "remainingUnits": null
+    },
+    {
+      "left": "da-brambleback18-12222be6",
+      "right": "s19-classical-jhin",
+      "hpGap": 1973,
+      "adGap": 370,
+      "winRate": null,
+      "remainingUnits": null
+    },
+    {
+      "left": "da-brambleback18-12222be6",
+      "right": "s19-da-jinx19-1115",
+      "hpGap": null,
+      "adGap": 331,
+      "winRate": null,
+      "remainingUnits": null
+    },
+    {
+      "left": "da-brambleback18-12222be6",
+      "right": "s19-choreographer-ahri",
+      "hpGap": 630,
+      "adGap": 302,
+      "winRate": null,
+      "remainingUnits": null
+    },
+    {
+      "left": "da-18-ahri-21947260",
+      "right": "da-brambleback18-12222be6",
+      "hpGap": -1710,
+      "adGap": -264,
+      "winRate": null,
+      "remainingUnits": null
+    },
+    {
+      "left": "da-18-ahri-21947260",
+      "right": "da-18-alune",
+      "hpGap": -1080,
+      "adGap": 29,
+      "winRate": null,
+      "remainingUnits": null
+    },
+    {
+      "left": "da-18-ahri-21947260",
+      "right": "s19-hyperpop-ziggs",
+      "hpGap": -522,
+      "adGap": -26,
+      "winRate": null,
+      "remainingUnits": null
+    },
+    {
+      "left": "da-18-ahri-21947260",
+      "right": "s19-da-mel19-254",
+      "hpGap": null,
+      "adGap": 113,
+      "winRate": null,
+      "remainingUnits": null
+    },
+    {
+      "left": "da-18-ahri-21947260",
+      "right": "s19-classical-jhin",
+      "hpGap": 263,
+      "adGap": 106,
+      "winRate": null,
+      "remainingUnits": null
+    },
+    {
+      "left": "da-18-ahri-21947260",
+      "right": "s19-da-jinx19-1115",
+      "hpGap": null,
+      "adGap": 67,
+      "winRate": null,
+      "remainingUnits": null
+    },
+    {
+      "left": "da-18-ahri-21947260",
+      "right": "s19-choreographer-ahri",
+      "hpGap": -1080,
+      "adGap": 38,
+      "winRate": null,
+      "remainingUnits": null
+    },
+    {
+      "left": "da-18-alune",
+      "right": "da-brambleback18-12222be6",
+      "hpGap": -630,
+      "adGap": -293,
+      "winRate": null,
+      "remainingUnits": null
+    },
+    {
+      "left": "da-18-alune",
+      "right": "da-18-ahri-21947260",
+      "hpGap": 1080,
+      "adGap": -29,
+      "winRate": null,
+      "remainingUnits": null
+    },
+    {
+      "left": "da-18-alune",
+      "right": "s19-hyperpop-ziggs",
+      "hpGap": 558,
+      "adGap": -55,
+      "winRate": null,
+      "remainingUnits": null
+    },
+    {
+      "left": "da-18-alune",
+      "right": "s19-da-mel19-254",
+      "hpGap": null,
+      "adGap": 84,
+      "winRate": null,
+      "remainingUnits": null
+    },
+    {
+      "left": "da-18-alune",
+      "right": "s19-classical-jhin",
+      "hpGap": 1343,
+      "adGap": 77,
+      "winRate": null,
+      "remainingUnits": null
+    },
+    {
+      "left": "da-18-alune",
+      "right": "s19-da-jinx19-1115",
+      "hpGap": null,
+      "adGap": 38,
+      "winRate": null,
+      "remainingUnits": null
+    },
+    {
+      "left": "da-18-alune",
+      "right": "s19-choreographer-ahri",
+      "hpGap": 0,
+      "adGap": 9,
+      "winRate": null,
+      "remainingUnits": null
+    },
+    {
+      "left": "s19-hyperpop-ziggs",
+      "right": "da-brambleback18-12222be6",
+      "hpGap": -1188,
+      "adGap": -238,
+      "winRate": null,
+      "remainingUnits": null
+    },
+    {
+      "left": "s19-hyperpop-ziggs",
+      "right": "da-18-ahri-21947260",
+      "hpGap": 522,
+      "adGap": 26,
+      "winRate": null,
+      "remainingUnits": null
+    },
+    {
+      "left": "s19-hyperpop-ziggs",
+      "right": "da-18-alune",
+      "hpGap": -558,
+      "adGap": 55,
+      "winRate": null,
+      "remainingUnits": null
+    },
+    {
+      "left": "s19-hyperpop-ziggs",
+      "right": "s19-da-mel19-254",
+      "hpGap": null,
+      "adGap": 139,
+      "winRate": null,
+      "remainingUnits": null
+    },
+    {
+      "left": "s19-hyperpop-ziggs",
+      "right": "s19-classical-jhin",
+      "hpGap": 785,
+      "adGap": 132,
+      "winRate": null,
+      "remainingUnits": null
+    },
+    {
+      "left": "s19-hyperpop-ziggs",
+      "right": "s19-da-jinx19-1115",
+      "hpGap": null,
+      "adGap": 93,
+      "winRate": null,
+      "remainingUnits": null
+    },
+    {
+      "left": "s19-hyperpop-ziggs",
+      "right": "s19-choreographer-ahri",
+      "hpGap": -558,
+      "adGap": 64,
+      "winRate": null,
+      "remainingUnits": null
+    },
+    {
+      "left": "s19-da-mel19-254",
+      "right": "da-brambleback18-12222be6",
+      "hpGap": null,
+      "adGap": -377,
+      "winRate": null,
+      "remainingUnits": null
+    },
+    {
+      "left": "s19-da-mel19-254",
+      "right": "da-18-ahri-21947260",
+      "hpGap": null,
+      "adGap": -113,
+      "winRate": null,
+      "remainingUnits": null
+    },
+    {
+      "left": "s19-da-mel19-254",
+      "right": "da-18-alune",
+      "hpGap": null,
+      "adGap": -84,
+      "winRate": null,
+      "remainingUnits": null
+    },
+    {
+      "left": "s19-da-mel19-254",
+      "right": "s19-hyperpop-ziggs",
+      "hpGap": null,
+      "adGap": -139,
+      "winRate": null,
+      "remainingUnits": null
+    },
+    {
+      "left": "s19-da-mel19-254",
+      "right": "s19-classical-jhin",
+      "hpGap": null,
+      "adGap": -7,
+      "winRate": null,
+      "remainingUnits": null
+    },
+    {
+      "left": "s19-da-mel19-254",
+      "right": "s19-da-jinx19-1115",
+      "hpGap": null,
+      "adGap": -46,
+      "winRate": null,
+      "remainingUnits": null
+    },
+    {
+      "left": "s19-da-mel19-254",
+      "right": "s19-choreographer-ahri",
+      "hpGap": null,
+      "adGap": -75,
+      "winRate": null,
+      "remainingUnits": null
+    },
+    {
+      "left": "s19-classical-jhin",
+      "right": "da-brambleback18-12222be6",
+      "hpGap": -1973,
+      "adGap": -370,
+      "winRate": null,
+      "remainingUnits": null
+    },
+    {
+      "left": "s19-classical-jhin",
+      "right": "da-18-ahri-21947260",
+      "hpGap": -263,
+      "adGap": -106,
+      "winRate": null,
+      "remainingUnits": null
+    },
+    {
+      "left": "s19-classical-jhin",
+      "right": "da-18-alune",
+      "hpGap": -1343,
+      "adGap": -77,
+      "winRate": null,
+      "remainingUnits": null
+    },
+    {
+      "left": "s19-classical-jhin",
+      "right": "s19-hyperpop-ziggs",
+      "hpGap": -785,
+      "adGap": -132,
+      "winRate": null,
+      "remainingUnits": null
+    },
+    {
+      "left": "s19-classical-jhin",
+      "right": "s19-da-mel19-254",
+      "hpGap": null,
+      "adGap": 7,
+      "winRate": null,
+      "remainingUnits": null
+    },
+    {
+      "left": "s19-classical-jhin",
+      "right": "s19-da-jinx19-1115",
+      "hpGap": null,
+      "adGap": -39,
+      "winRate": null,
+      "remainingUnits": null
+    },
+    {
+      "left": "s19-classical-jhin",
+      "right": "s19-choreographer-ahri",
+      "hpGap": -1343,
+      "adGap": -68,
+      "winRate": null,
+      "remainingUnits": null
+    },
+    {
+      "left": "s19-da-jinx19-1115",
+      "right": "da-brambleback18-12222be6",
+      "hpGap": null,
+      "adGap": -331,
+      "winRate": null,
+      "remainingUnits": null
+    },
+    {
+      "left": "s19-da-jinx19-1115",
+      "right": "da-18-ahri-21947260",
+      "hpGap": null,
+      "adGap": -67,
+      "winRate": null,
+      "remainingUnits": null
+    },
+    {
+      "left": "s19-da-jinx19-1115",
+      "right": "da-18-alune",
+      "hpGap": null,
+      "adGap": -38,
+      "winRate": null,
+      "remainingUnits": null
+    },
+    {
+      "left": "s19-da-jinx19-1115",
+      "right": "s19-hyperpop-ziggs",
+      "hpGap": null,
+      "adGap": -93,
+      "winRate": null,
+      "remainingUnits": null
+    },
+    {
+      "left": "s19-da-jinx19-1115",
+      "right": "s19-da-mel19-254",
+      "hpGap": null,
+      "adGap": 46,
+      "winRate": null,
+      "remainingUnits": null
+    },
+    {
+      "left": "s19-da-jinx19-1115",
+      "right": "s19-classical-jhin",
+      "hpGap": null,
+      "adGap": 39,
+      "winRate": null,
+      "remainingUnits": null
+    },
+    {
+      "left": "s19-da-jinx19-1115",
+      "right": "s19-choreographer-ahri",
+      "hpGap": null,
+      "adGap": -29,
+      "winRate": null,
+      "remainingUnits": null
+    },
+    {
+      "left": "s19-choreographer-ahri",
+      "right": "da-brambleback18-12222be6",
+      "hpGap": -630,
+      "adGap": -302,
+      "winRate": null,
+      "remainingUnits": null
+    },
+    {
+      "left": "s19-choreographer-ahri",
+      "right": "da-18-ahri-21947260",
+      "hpGap": 1080,
+      "adGap": -38,
+      "winRate": null,
+      "remainingUnits": null
+    },
+    {
+      "left": "s19-choreographer-ahri",
+      "right": "da-18-alune",
+      "hpGap": 0,
+      "adGap": -9,
+      "winRate": null,
+      "remainingUnits": null
+    },
+    {
+      "left": "s19-choreographer-ahri",
+      "right": "s19-hyperpop-ziggs",
+      "hpGap": 558,
+      "adGap": -64,
+      "winRate": null,
+      "remainingUnits": null
+    },
+    {
+      "left": "s19-choreographer-ahri",
+      "right": "s19-da-mel19-254",
+      "hpGap": null,
+      "adGap": 75,
+      "winRate": null,
+      "remainingUnits": null
+    },
+    {
+      "left": "s19-choreographer-ahri",
+      "right": "s19-classical-jhin",
+      "hpGap": 1343,
+      "adGap": 68,
+      "winRate": null,
+      "remainingUnits": null
+    },
+    {
+      "left": "s19-choreographer-ahri",
+      "right": "s19-da-jinx19-1115",
+      "hpGap": null,
+      "adGap": 29,
+      "winRate": null,
+      "remainingUnits": null
+    }
+  ]
+}
