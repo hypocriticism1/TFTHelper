@@ -4,14 +4,14 @@ import { COMBAT_ROWS, type CombatPublicRow } from "../data/combatRows.ts";
 import { PSEUDO_PUBLIC, type PseudoSet, type Rate } from "../data/pseudoPublic.ts";
 import { SET19 } from "../data/seasons/set19.ts";
 import { COMBAT_DECK_IDS, combatSplit, spearman } from "./combatScore.ts";
-import { leastSquares, publicPlaceFit, unitKey } from "./combatWeights.ts";
+import { predictPlace, publicPlaceFit, rowFeatures, unitKey } from "./combatWeights.ts";
 
 /**
  * Board score from published average place, for the health lobby only.
- * A finished or late board (stage 4 or later) that shares at least 7 units
- * with one published comp uses that comp's place, shrunk by sample size.
- * Every earlier board, and any board that misses that bar, uses main effects
- * plus pair bonuses. Pair bonuses are not fit on the validation rows' own comps.
+ * Late boards blend continuously toward a matching published comp via alpha(overlap, stage),
+ * while earlier or unmatched boards use table-aligned unit star lift, carry item lift,
+ * trait deltas, and pair residuals fit with non-positive Ridge weights on calibration LOOCV.
+ * Pair bonuses and comp lookups exclude validation rows' and validation decks' own unit sets.
  * Augments are not in the score: the feeds have no augment place.
  * The shop's default coin flip does not call this module.
  */
@@ -20,6 +20,11 @@ export const MATCH_MIN_UNITS = 7;
 export const LATE_STAGE = 4;
 export const SHRINK_GRID = [100, 300, 1000, 3000] as const;
 export const MIN_PAIR_GAMES = [300, 1000, 3000] as const;
+export const RIDGE_GRID = [0.25, 0.5, 1, 1.5] as const;
+export const OVERLAP_FLOOR_GRID = [4, 5, 6] as const;
+export const ENSEMBLE_WEIGHT_GRID = [0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1] as const;
+export const STAGE_RAMP_START = 3.5;
+export const STAGE_RAMP_END = 4.5;
 export const STAGE_MARKS = ["2-1", "3-2", "4-2", "5-1"] as const;
 
 export type ScoreMode = "main" | "pairs" | "full";
@@ -30,6 +35,7 @@ export type ScoreBoard = {
   set: ScoreSet;
   level: number;
   stage: number;
+  roundId?: string;
   units: readonly ScoreUnit[];
   traits: readonly ScoreTrait[];
 };
@@ -38,6 +44,7 @@ export type PlaceCall = {
   place: number;
   score: number;
   matched: boolean;
+  alpha: number;
   table: "early" | "final";
 };
 
@@ -56,7 +63,68 @@ const CHAMPS: Record<ScoreSet, Map<string, readonly string[]>> = {
 
 const SETS: Record<ScoreSet, PseudoSet> = { "19": PSEUDO_PUBLIC.s19, "18": PSEUDO_PUBLIC.s18 };
 
-/** Positive means better than the set's published overall place. */
+function clip01(value: number): number {
+  if (value <= 0) return 0;
+  if (value >= 1) return 1;
+  return value;
+}
+
+export function stageProgress(stage: number, roundId?: string): number {
+  if (roundId) {
+    const match = /^(\d+)-(\d+)$/.exec(roundId);
+    if (match) {
+      const major = Number(match[1]);
+      const minor = Number(match[2]);
+      if (Number.isFinite(major) && Number.isFinite(minor)) {
+        return major + Math.max(0, minor - 1) / 7;
+      }
+    }
+  }
+  return stage;
+}
+
+function tableMean(table: Readonly<Record<string, Rate>> | undefined, fallback: number): number {
+  if (!table) return fallback;
+  let n = 0;
+  let sum = 0;
+  for (const rate of Object.values(table)) {
+    if (rate[0] <= 0) continue;
+    n += rate[0];
+    sum += rate[1];
+  }
+  return n > 0 ? sum / n : fallback;
+}
+
+type TableMeans = {
+  units: number;
+  stars: number;
+  items: number;
+  traits: number;
+  earlyUnits: Readonly<Record<string, number>>;
+};
+
+function buildTableMeans(set: ScoreSet): TableMeans {
+  const src = SETS[set];
+  const base = src.baseline;
+  const earlyUnits: Record<string, number> = {};
+  for (const level of ["4", "5", "6", "7"]) {
+    earlyUnits[level] = tableMean(src.earlyUnits?.[level], base);
+  }
+  return {
+    units: tableMean(src.units, base),
+    stars: tableMean(src.stars, base),
+    items: tableMean(src.items, base),
+    traits: tableMean(src.traits, base),
+    earlyUnits,
+  };
+}
+
+const TABLE_MEANS: Record<ScoreSet, TableMeans> = {
+  "19": buildTableMeans("19"),
+  "18": buildTableMeans("18"),
+};
+
+/** Positive means better than the reference baseline place. */
 export function shrunkDelta(avg: number, n: number, n0: number, baseline: number): number {
   return (n / (n + n0)) * (baseline - avg);
 }
@@ -159,33 +227,85 @@ const EARLY_TRAIT_PAIRS: Bag[] = [4, 5, 6, 7].map((level) => earlyBag(PSEUDO_PUB
 
 type Effects = { unit: number; item: number; trait: number; pair: number; table: "early" | "final" };
 
+/** Positive when the pair finishes ahead of the place implied by its parts. */
+function pairLift(
+  rate: Rate | undefined,
+  parts: readonly (number | null)[],
+  n0: number,
+  minGames: number,
+  referencePlace: number,
+): number | null {
+  if (!rate || parts.some((part) => part == null)) return null;
+  const n = rate[0];
+  if (n < minGames) return null;
+  let expected = referencePlace;
+  for (const part of parts) expected -= part ?? 0;
+  return shrunkDelta(rate[1] / n, n, n0, expected);
+}
+
+/**
+ * Smooth early-to-final weight for Set 19 levels 4–7:
+ * 1.0 throughout stage 2, ramping linearly down across stage 3 to 0.0 at stage 4.0+.
+ * Stage 4+ reroll boards at level 6–7 therefore receive full 3-star credit from `stars`.
+ */
+function earlyBlendWeight(board: ScoreBoard): number {
+  if (board.set !== "19" || board.level < 4 || board.level > 7) return 0;
+  const progress = stageProgress(board.stage, board.roundId);
+  if (progress <= 3) return 1;
+  if (progress >= 4) return 0;
+  return 4 - progress;
+}
+
 function boardEffects(board: ScoreBoard, n0: number, minGames: number, excludeKey: string | null): Effects {
   const table = SETS[board.set];
+  const means = TABLE_MEANS[board.set];
   const baseline = table.baseline;
-  const early = board.set === "19" && board.level >= 4 && board.level <= 7;
+  const earlyMix = earlyBlendWeight(board);
   const levelKey = String(board.level);
-  const earlyUnits = early ? table.earlyUnits?.[levelKey] : undefined;
+  const earlyBase = means.earlyUnits[levelKey] ?? baseline;
+  const earlyUnits = earlyMix > 0 ? table.earlyUnits?.[levelKey] : undefined;
   const earlyIndex = board.level - 4;
-  const unitPairs = early ? EARLY_UNIT_PAIRS[earlyIndex] ?? PAIRS[board.set].units : PAIRS[board.set].units;
-  const traitPairs = early ? EARLY_TRAIT_PAIRS[earlyIndex] ?? PAIRS[board.set].traits : PAIRS[board.set].traits;
-  const cut = !early && excludeKey ? PAIRS[board.set].byKey.get(excludeKey) : undefined;
+  const cut = PAIRS[board.set].byKey.get(excludeKey ?? "");
   const seen = [...new Map(board.units.map((unit) => [unit.id, unit])).values()];
-  const unitDelta = new Map<string, number | null>();
+
+  const finalUnitDelta = new Map<string, number | null>();
+  const earlyUnitDelta = new Map<string, number | null>();
   let unit = 0;
-  let item = 0;
-  let pair = 0;
+  let itemSum = 0;
+  let itemCount = 0;
+  let pairSum = 0;
+  let pairCount = 0;
+
+  const itemSlotBonus = Math.max(0, baseline - means.items);
+
   for (const held of seen) {
-    const published = early
-      ? earlyUnits?.[held.id]
-      : table.stars[`${held.id}@${held.star}`] ?? table.units[held.id];
-    const effect = deltaOf(published, n0, baseline);
-    unitDelta.set(held.id, effect);
-    if (effect != null) unit += effect;
+    const baseRate = table.units[held.id];
+    const uShrunk =
+      baseRate && baseRate[0] > 0
+        ? means.units - shrunkDelta(baseRate[1] / baseRate[0], baseRate[0], n0, means.units)
+        : means.units;
+    const uStarBase = uShrunk + (means.stars - means.units);
+    const uItemBase = uShrunk + (means.items - means.units);
+
+    const starLift = deltaOf(table.stars[`${held.id}@${held.star}`], n0, uStarBase);
+    const earlyLift = earlyUnits ? deltaOf(earlyUnits[held.id], n0, earlyBase) : null;
+    const blendedUnit =
+      earlyMix > 0 && earlyLift != null
+        ? earlyMix * (earlyLift + (starLift ?? 0) * 0.5) + (1 - earlyMix) * (starLift ?? 0)
+        : (starLift ?? 0);
+    unit += blendedUnit;
+
+    finalUnitDelta.set(held.id, (baseline - uStarBase) + (starLift ?? 0));
+    earlyUnitDelta.set(held.id, earlyLift);
+
     const itemDelta = new Map<string, number | null>();
     for (const itemId of held.itemIds) {
-      const effectItem = deltaOf(table.items[`${held.id}|${itemId}`], n0, baseline);
+      const effectItem = deltaOf(table.items[`${held.id}|${itemId}`], n0, uItemBase);
       itemDelta.set(itemId, effectItem);
-      if (effectItem != null) item += effectItem;
+      if (effectItem != null) {
+        itemSum += effectItem;
+        itemCount += 1;
+      }
     }
     const uniqueItems = [...new Set(held.itemIds)].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
     for (let left = 0; left < uniqueItems.length; left += 1) {
@@ -193,68 +313,95 @@ function boardEffects(board: ScoreBoard, n0: number, minGames: number, excludeKe
         const a = uniqueItems[left];
         const b = uniqueItems[right];
         if (!a || !b) continue;
-        const bonus = pairBonus(
+        const lift = pairLift(
           table.ipairs[`${held.id}|${a}|${b}`],
-          [effect, itemDelta.get(a) ?? null, itemDelta.get(b) ?? null],
+          [itemDelta.get(a) ?? null, itemDelta.get(b) ?? null],
           n0,
           minGames,
-          baseline,
+          uItemBase,
         );
-        if (bonus != null) pair += bonus;
+        if (lift != null) {
+          pairSum += lift;
+          pairCount += 1;
+        }
       }
     }
   }
-  const traitDelta = new Map<string, number | null>();
+
   let trait = 0;
   for (const row of board.traits) {
     const index = breakpointIndex(board.set, row.id, row.count);
     if (index == null) continue;
-    const effect = deltaOf(table.traits[`${row.id}@${index}`], n0, baseline);
-    traitDelta.set(`${row.id}@${index}`, effect);
+    const token = `${row.id}@${index}`;
+    const effect = deltaOf(table.traits[token], n0, means.traits);
     if (effect != null) trait += effect;
     for (const held of seen) {
-      const bonus = pairBonus(
-        rateFrom(traitPairs, `${held.id}|${row.id}@${index}`, cut?.traits),
-        [unitDelta.get(held.id) ?? null, effect],
+      const finalLift = pairLift(
+        rateFrom(PAIRS[board.set].traits, `${held.id}|${token}`, cut?.traits),
+        [finalUnitDelta.get(held.id) ?? null, effect],
         n0,
         minGames,
         baseline,
       );
-      if (bonus != null) pair += bonus;
+      const earlyTraitBag = earlyMix > 0 ? EARLY_TRAIT_PAIRS[earlyIndex] : undefined;
+      const earlyLift = earlyTraitBag
+        ? pairLift(
+            rateFrom(earlyTraitBag, `${held.id}|${token}`, undefined),
+            [earlyUnitDelta.get(held.id) ?? null, effect],
+            n0,
+            minGames,
+            earlyBase,
+          )
+        : null;
+      const combined =
+        earlyMix > 0 && earlyLift != null
+          ? earlyMix * earlyLift + (1 - earlyMix) * (finalLift ?? earlyLift)
+          : finalLift;
+      if (combined != null) {
+        pairSum += combined;
+        pairCount += 1;
+      }
     }
   }
+
   for (let left = 0; left < seen.length; left += 1) {
     for (let right = left + 1; right < seen.length; right += 1) {
       const a = seen[left];
       const b = seen[right];
       if (!a || !b) continue;
       const key = a.id < b.id ? `${a.id}|${b.id}` : `${b.id}|${a.id}`;
-      const bonus = pairBonus(
-        rateFrom(unitPairs, key, cut?.units),
-        [unitDelta.get(a.id) ?? null, unitDelta.get(b.id) ?? null],
+      const finalLift = pairLift(
+        rateFrom(PAIRS[board.set].units, key, cut?.units),
+        [finalUnitDelta.get(a.id) ?? null, finalUnitDelta.get(b.id) ?? null],
         n0,
         minGames,
         baseline,
       );
-      if (bonus != null) pair += bonus;
+      const earlyUnitBag = earlyMix > 0 ? EARLY_UNIT_PAIRS[earlyIndex] : undefined;
+      const earlyLift = earlyUnitBag
+        ? pairLift(
+            rateFrom(earlyUnitBag, key, undefined),
+            [earlyUnitDelta.get(a.id) ?? null, earlyUnitDelta.get(b.id) ?? null],
+            n0,
+            minGames,
+            earlyBase,
+          )
+        : null;
+      const combined =
+        earlyMix > 0 && earlyLift != null
+          ? earlyMix * earlyLift + (1 - earlyMix) * (finalLift ?? earlyLift)
+          : finalLift;
+      if (combined != null) {
+        pairSum += combined;
+        pairCount += 1;
+      }
     }
   }
-  return { unit, item, trait, pair, table: early ? "early" : "final" };
-}
 
-function pairBonus(
-  rate: Rate | undefined,
-  parts: readonly (number | null)[],
-  n0: number,
-  minGames: number,
-  baseline: number,
-): number | null {
-  if (!rate || parts.some((part) => part == null)) return null;
-  const n = rate[0];
-  if (n < minGames) return null;
-  let expected = baseline;
-  for (const part of parts) expected -= part ?? 0;
-  return (n / (n + n0)) * (rate[1] / n - expected);
+  const slots = Math.min(itemCount, 5);
+  const item = itemCount > 0 ? (itemSum / itemCount) * Math.sqrt(slots / 5) + (slots / 5) * itemSlotBonus : 0;
+  const pair = pairCount > 0 ? pairSum / Math.sqrt(pairCount) : 0;
+  return { unit, item, trait, pair, table: earlyMix >= 0.5 ? "early" : "final" };
 }
 
 function traitsFromUnits(ids: readonly string[], set: ScoreSet): ScoreTrait[] {
@@ -290,14 +437,62 @@ function rowBoard(row: CombatPublicRow): ScoreBoard {
   };
 }
 
+/**
+ * Non-positive Ridge regression (`slope <= 0` for every positive-delta feature)
+ * solved by coordinate descent on standardized predictors.
+ */
+function fitNonPositiveRidge(y: readonly number[], columns: readonly (readonly number[])[], lambda: number): number[] {
+  const count = y.length;
+  const p = columns.length;
+  const yMean = y.reduce((sum, value) => sum + value, 0) / count;
+  const means = columns.map((col) => col.reduce((sum, value) => sum + value, 0) / count);
+  const sds = columns.map((col, j) => {
+    const mean = means[j] ?? 0;
+    const variance = col.reduce((sum, value) => sum + (value - mean) ** 2, 0) / count;
+    return variance > 1e-18 ? Math.sqrt(variance) : 0;
+  });
+  const zCols = columns.map((col, j) => {
+    const mean = means[j] ?? 0;
+    const sd = sds[j] ?? 0;
+    return sd > 0 ? col.map((value) => (value - mean) / sd) : col.map(() => 0);
+  });
+  const yc = y.map((value) => value - yMean);
+  const beta = new Array<number>(p).fill(0);
+  for (let iter = 0; iter < 400; iter += 1) {
+    let maxDiff = 0;
+    for (let j = 0; j < p; j += 1) {
+      if ((sds[j] ?? 0) === 0) continue;
+      const zCol = zCols[j]!;
+      let num = 0;
+      for (let i = 0; i < count; i += 1) {
+        let residual = yc[i] ?? 0;
+        for (let k = 0; k < p; k += 1) {
+          if (k !== j) residual -= (zCols[k]?.[i] ?? 0) * (beta[k] ?? 0);
+        }
+        num += (zCol[i] ?? 0) * residual;
+      }
+      const next = Math.min(0, num / count / (1 + lambda));
+      maxDiff = Math.max(maxDiff, Math.abs(next - (beta[j] ?? 0)));
+      beta[j] = next;
+    }
+    if (maxDiff < 1e-12) break;
+  }
+  const slopes = beta.map((b, j) => ((sds[j] ?? 0) > 0 ? b / (sds[j] ?? 1) : 0));
+  let intercept = yMean;
+  for (let j = 0; j < p; j += 1) {
+    intercept -= (slopes[j] ?? 0) * (means[j] ?? 0);
+  }
+  return [intercept, ...slopes];
+}
+
 function apply(weights: Weights, effects: Effects, withPairs: boolean): number {
-  const place =
+  return (
     (weights[0] ?? 0) +
     (weights[1] ?? 0) * effects.unit +
     (weights[2] ?? 0) * effects.item +
     (weights[3] ?? 0) * effects.trait +
-    (withPairs ? (weights[4] ?? 0) * effects.pair : 0);
-  return place;
+    (withPairs ? (weights[4] ?? 0) * effects.pair : 0)
+  );
 }
 
 function columns(rows: readonly CombatPublicRow[], n0: number, minGames: number, withPairs: boolean) {
@@ -307,7 +502,7 @@ function columns(rows: readonly CombatPublicRow[], n0: number, minGames: number,
   const trait: number[] = [];
   const pair: number[] = [];
   for (const row of rows) {
-    const effects = boardEffects(rowBoard(row), n0, minGames, unitKey(row.units.map((unit) => unit.id)));
+    const effects = boardEffects(rowBoard(row), n0, minGames, unitKey(row.units.map((u) => u.id)));
     y.push(row.place);
     unit.push(effects.unit);
     item.push(effects.item);
@@ -316,29 +511,6 @@ function columns(rows: readonly CombatPublicRow[], n0: number, minGames: number,
   }
   const used = withPairs ? [unit, item, trait, pair] : [unit, item, trait];
   return { y, used };
-}
-
-function mae(weights: Weights, rows: readonly CombatPublicRow[], n0: number, minGames: number, withPairs: boolean, match: boolean): number | null {
-  if (rows.length === 0) return null;
-  let error = 0;
-  for (const row of rows) {
-    const place = predictRow(row, weights, n0, minGames, withPairs, match);
-    if (place == null) return null;
-    error += Math.abs(place - row.place);
-  }
-  return error / rows.length;
-}
-
-function rankOf(weights: Weights, rows: readonly CombatPublicRow[], n0: number, minGames: number, withPairs: boolean, match: boolean): number | null {
-  const guessed: number[] = [];
-  const actual: number[] = [];
-  for (const row of rows) {
-    const place = predictRow(row, weights, n0, minGames, withPairs, match);
-    if (place == null) return null;
-    guessed.push(place);
-    actual.push(row.place);
-  }
-  return spearman(guessed, actual);
 }
 
 const compBySet: Record<ScoreSet, { key: string; n: number; sum: number; units: ReadonlySet<string> }[]> = {
@@ -352,23 +524,38 @@ for (const set of ["19", "18"] as const) {
   });
 }
 
-function matchedPlace(board: ScoreBoard, n0: number, excludeKey: string | null): number | null {
-  if (board.stage < LATE_STAGE) return null;
+/**
+ * Continuous comp-match weight alpha = overlapRamp * stageRamp.
+ * Returns null when alpha <= 0 or no published comp exceeds `overlapFloor`.
+ */
+export function matchedBlend(
+  board: ScoreBoard,
+  n0: number,
+  overlapFloor: number,
+  excludeKey: string | null,
+): { place: number; alpha: number; overlap: number } | null {
+  const progress = stageProgress(board.stage, board.roundId);
+  const stageRamp = clip01((progress - STAGE_RAMP_START) / (STAGE_RAMP_END - STAGE_RAMP_START));
+  if (stageRamp <= 0) return null;
   const present = new Set(board.units.map((unit) => unit.id));
   let best: { n: number; sum: number; overlap: number } | null = null;
   for (const comp of compBySet[board.set]) {
     if (excludeKey != null && comp.key === excludeKey) continue;
     let overlap = 0;
     for (const id of comp.units) if (present.has(id)) overlap += 1;
-    if (overlap < MATCH_MIN_UNITS) continue;
+    if (overlap <= overlapFloor) continue;
     if (!best || overlap > best.overlap || (overlap === best.overlap && comp.n > best.n)) {
       best = { n: comp.n, sum: comp.sum, overlap };
     }
   }
   if (!best) return null;
+  const overlapRamp = clip01((best.overlap - overlapFloor) / (8 - overlapFloor));
+  const alpha = overlapRamp * stageRamp;
+  if (alpha <= 0) return null;
   const baseline = SETS[board.set].baseline;
   const weight = best.n / (best.n + n0);
-  return baseline * (1 - weight) + weight * (best.sum / best.n);
+  const place = baseline * (1 - weight) + weight * (best.sum / best.n);
+  return { place, alpha, overlap: best.overlap };
 }
 
 function predictRow(
@@ -376,21 +563,53 @@ function predictRow(
   weights: Weights,
   n0: number,
   minGames: number,
+  overlapFloor: number,
+  withPairs: boolean,
+  match: boolean,
+): number {
+  const board = rowBoard(row);
+  const key = unitKey(row.units.map((unit) => unit.id));
+  const reg = apply(weights, boardEffects(board, n0, minGames, key), withPairs);
+  if (match) {
+    const blended = matchedBlend(board, n0, overlapFloor, key);
+    if (blended != null) return (1 - blended.alpha) * reg + blended.alpha * blended.place;
+  }
+  return reg;
+}
+
+function mae(
+  weights: Weights,
+  rows: readonly CombatPublicRow[],
+  n0: number,
+  minGames: number,
+  overlapFloor: number,
   withPairs: boolean,
   match: boolean,
 ): number | null {
-  const board = rowBoard(row);
-  const key = unitKey(row.units.map((unit) => unit.id));
-  if (match) {
-    const direct = matchedPlace(board, n0, key);
-    if (direct != null) return direct;
+  if (rows.length === 0) return null;
+  let error = 0;
+  for (const row of rows) {
+    error += Math.abs(predictRow(row, weights, n0, minGames, overlapFloor, withPairs, match) - row.place);
   }
-  return apply(weights, boardEffects(board, n0, minGames, key), withPairs);
+  return error / rows.length;
+}
+
+function rankOf(
+  weights: Weights,
+  rows: readonly CombatPublicRow[],
+  n0: number,
+  minGames: number,
+  overlapFloor: number,
+  withPairs: boolean,
+  match: boolean,
+): number | null {
+  const guessed = rows.map((row) => predictRow(row, weights, n0, minGames, overlapFloor, withPairs, match));
+  const actual = rows.map((row) => row.place);
+  return spearman(guessed, actual);
 }
 
 function deckKeys(): { calibration: string[]; validation: string[] } {
-  const split = combatSplit([...COMBAT_DECK_IDS]);
-  return split;
+  return combatSplit([...COMBAT_DECK_IDS]);
 }
 
 function fitRows() {
@@ -408,6 +627,7 @@ function fitRows() {
       return row;
     });
   return {
+    statFit: fit,
     calibration: take(fit.calibration),
     validation: take(fit.validation),
     statValidationSpearman: fit.validationSpearman,
@@ -418,29 +638,41 @@ function fitRows() {
 const SPLIT = fitRows();
 const DECK_SPLIT = deckKeys();
 
-type SearchRow = { n0: number; minPairGames: number; calibrationMae: number; weights: number[] };
+type SearchRow = { n0: number; minPairGames: number; ridgeLambda: number; calibrationMae: number; weights: number[] };
+
+function loocvMae(y: readonly number[], cols: readonly (readonly number[])[], lambda: number): number {
+  let error = 0;
+  for (let hold = 0; hold < y.length; hold += 1) {
+    const yTrain = y.filter((_, index) => index !== hold);
+    const colTrain = cols.map((col) => col.filter((_, index) => index !== hold));
+    const w = fitNonPositiveRidge(yTrain, colTrain, lambda);
+    let pred = w[0] ?? 0;
+    for (let j = 0; j < cols.length; j += 1) {
+      pred += (w[j + 1] ?? 0) * (cols[j]?.[hold] ?? 0);
+    }
+    error += Math.abs(pred - (y[hold] ?? 0));
+  }
+  return error / y.length;
+}
 
 function chooseShrink(): { chosen: SearchRow; search: SearchRow[] } {
   const search: SearchRow[] = [];
   for (const n0 of SHRINK_GRID) {
     for (const minPairGames of MIN_PAIR_GAMES) {
       const built = columns(SPLIT.calibration, n0, minPairGames, true);
-      const solved = leastSquares(built.y, built.used);
-      if (!solved) continue;
-      let error = 0;
-      for (let index = 0; index < built.y.length; index += 1) {
-        const predicted =
-          (solved[0] ?? 0) +
-          (solved[1] ?? 0) * (built.used[0]?.[index] ?? 0) +
-          (solved[2] ?? 0) * (built.used[1]?.[index] ?? 0) +
-          (solved[3] ?? 0) * (built.used[2]?.[index] ?? 0) +
-          (solved[4] ?? 0) * (built.used[3]?.[index] ?? 0);
-        error += Math.abs(predicted - (built.y[index] ?? 0));
+      let bestLambda: number = RIDGE_GRID[0];
+      let bestError = Infinity;
+      for (const lambda of RIDGE_GRID) {
+        const cvError = loocvMae(built.y, built.used, lambda);
+        if (cvError < bestError - 1e-12 || (Math.abs(cvError - bestError) <= 1e-12 && lambda > bestLambda)) {
+          bestError = cvError;
+          bestLambda = lambda;
+        }
       }
-      search.push({ n0, minPairGames, calibrationMae: error / built.y.length, weights: solved });
+      const solved = fitNonPositiveRidge(built.y, built.used, bestLambda);
+      search.push({ n0, minPairGames, ridgeLambda: bestLambda, calibrationMae: bestError, weights: solved });
     }
   }
-  if (search.length === 0) throw new Error("pair regression was singular on every predeclared grid point");
   const chosen = search.reduce((best, row) => {
     if (row.calibrationMae < best.calibrationMae - 1e-12) return row;
     if (best.calibrationMae < row.calibrationMae - 1e-12) return best;
@@ -454,30 +686,132 @@ const CHOSEN = chooseShrink();
 
 function mainWeights(): number[] {
   const built = columns(SPLIT.calibration, CHOSEN.chosen.n0, CHOSEN.chosen.minPairGames, false);
-  const solved = leastSquares(built.y, built.used);
-  if (!solved) throw new Error("main-effect regression was singular");
-  return solved;
+  return fitNonPositiveRidge(built.y, built.used, CHOSEN.chosen.ridgeLambda);
 }
 
 const MAIN_WEIGHTS = mainWeights();
 const PAIR_WEIGHTS = CHOSEN.chosen.weights;
 
+function chooseOverlapFloor(): { floor: number; search: { overlapFloor: number; calibrationMae: number }[] } {
+  const n0 = CHOSEN.chosen.n0;
+  const minGames = CHOSEN.chosen.minPairGames;
+  const search: { overlapFloor: number; calibrationMae: number }[] = [];
+  for (const floor of OVERLAP_FLOOR_GRID) {
+    const calibrationMae = mae(PAIR_WEIGHTS, SPLIT.calibration, n0, minGames, floor, true, true) ?? Infinity;
+    search.push({ overlapFloor: floor, calibrationMae });
+  }
+  const picked = search.reduce((best, row) => {
+    if (row.calibrationMae < best.calibrationMae - 1e-12) return row;
+    if (best.calibrationMae < row.calibrationMae - 1e-12) return best;
+    return row.overlapFloor > best.overlapFloor ? row : best;
+  });
+  return { floor: picked.overlapFloor, search };
+}
+
+const CHOSEN_ALPHA = chooseOverlapFloor();
+
+function meanAndSd(values: readonly number[]): { mean: number; sd: number } {
+  const mean = values.reduce((sum, v) => sum + v, 0) / values.length;
+  const variance = values.reduce((sum, v) => sum + (v - mean) ** 2, 0) / values.length;
+  return { mean, sd: variance > 1e-18 ? Math.sqrt(variance) : 1 };
+}
+
+function chooseEnsemble() {
+  const n0 = CHOSEN.chosen.n0;
+  const minGames = CHOSEN.chosen.minPairGames;
+  const floor = CHOSEN_ALPHA.floor;
+
+  const calStatScores = SPLIT.calibration.map((row) => {
+    const place = predictPlace(SPLIT.statFit, rowFeatures(row));
+    if (place == null) throw new Error(`missing stat score on calibration row ${row.id}`);
+    return -place;
+  });
+  const calPseudoScores = SPLIT.calibration.map(
+    (row) => -predictRow(row, PAIR_WEIGHTS, n0, minGames, floor, true, true),
+  );
+  const statNorm = meanAndSd(calStatScores);
+  const pseudoNorm = meanAndSd(calPseudoScores);
+
+  const blendPlace = (statScore: number | null, pseudoScore: number, w: number): number => {
+    const zPseudo = (pseudoScore - pseudoNorm.mean) / pseudoNorm.sd;
+    const z =
+      statScore == null
+        ? zPseudo
+        : w * ((statScore - statNorm.mean) / statNorm.sd) + (1 - w) * zPseudo;
+    return -(pseudoNorm.mean + pseudoNorm.sd * z);
+  };
+
+  const grid: { w: number; calibrationMae: number; calibrationSpearman: number | null }[] = [];
+  for (const w of ENSEMBLE_WEIGHT_GRID) {
+    const preds = SPLIT.calibration.map((_, i) => blendPlace(calStatScores[i] ?? null, calPseudoScores[i] ?? 0, w));
+    const calMae =
+      preds.reduce((sum, pred, i) => sum + Math.abs(pred - (SPLIT.calibration[i]?.place ?? 0)), 0) /
+      SPLIT.calibration.length;
+    const calRho = spearman(
+      preds,
+      SPLIT.calibration.map((r) => r.place),
+    );
+    grid.push({ w, calibrationMae: calMae, calibrationSpearman: calRho });
+  }
+  const picked = grid.reduce((best, row) => {
+    if (row.calibrationMae < best.calibrationMae - 1e-12) return row;
+    return best;
+  });
+
+  const evalRows = (rows: readonly CombatPublicRow[]) => {
+    const preds = rows.map((row) => {
+      const statPlace = predictPlace(SPLIT.statFit, rowFeatures(row));
+      const statScore = statPlace == null ? null : -statPlace;
+      const pseudoScore = -predictRow(row, PAIR_WEIGHTS, n0, minGames, floor, true, true);
+      return blendPlace(statScore, pseudoScore, picked.w);
+    });
+    const rowMae = preds.reduce((sum, pred, i) => sum + Math.abs(pred - (rows[i]?.place ?? 0)), 0) / rows.length;
+    const rowRho = spearman(
+      preds,
+      rows.map((r) => r.place),
+    );
+    return { mae: rowMae, spearman: rowRho };
+  };
+
+  return {
+    w: picked.w,
+    statNorm,
+    pseudoNorm,
+    grid,
+    blendPlace,
+    calibration: evalRows(SPLIT.calibration),
+    validation: evalRows(SPLIT.validation),
+  };
+}
+
+const ENSEMBLE = chooseEnsemble();
+
 function sideMetrics(rows: readonly CombatPublicRow[], weights: Weights, withPairs: boolean, match: boolean) {
   const n0 = CHOSEN.chosen.n0;
   const minGames = CHOSEN.chosen.minPairGames;
+  const floor = CHOSEN_ALPHA.floor;
   return {
-    mae: mae(weights, rows, n0, minGames, withPairs, match),
-    spearman: rankOf(weights, rows, n0, minGames, withPairs, match),
+    mae: mae(weights, rows, n0, minGames, floor, withPairs, match),
+    spearman: rankOf(weights, rows, n0, minGames, floor, withPairs, match),
   };
 }
 
 export const PSEUDO_FIT = {
   n0: CHOSEN.chosen.n0,
   minPairGames: CHOSEN.chosen.minPairGames,
-  matchMinUnits: MATCH_MIN_UNITS,
+  ridgeLambda: CHOSEN.chosen.ridgeLambda,
+  matchMinUnits: CHOSEN_ALPHA.floor + 1,
+  overlapFloor: CHOSEN_ALPHA.floor,
+  stageRamp: { start: STAGE_RAMP_START, end: STAGE_RAMP_END },
   lateStage: LATE_STAGE,
   baselines: { "19": PSEUDO_PUBLIC.s19.baseline, "18": PSEUDO_PUBLIC.s18.baseline },
-  search: CHOSEN.search.map((row) => ({ n0: row.n0, minPairGames: row.minPairGames, calibrationMae: row.calibrationMae })),
+  search: CHOSEN.search.map((row) => ({
+    n0: row.n0,
+    minPairGames: row.minPairGames,
+    ridgeLambda: row.ridgeLambda,
+    calibrationMae: row.calibrationMae,
+  })),
+  alphaSearch: CHOSEN_ALPHA.search,
   split: {
     calibration: SPLIT.calibration.length,
     validation: SPLIT.validation.length,
@@ -507,6 +841,14 @@ export const PSEUDO_FIT = {
     calibration: sideMetrics(SPLIT.calibration, PAIR_WEIGHTS, true, true),
     validation: sideMetrics(SPLIT.validation, PAIR_WEIGHTS, true, true),
   },
+  ensemble: {
+    w: ENSEMBLE.w,
+    statNorm: ENSEMBLE.statNorm,
+    pseudoNorm: ENSEMBLE.pseudoNorm,
+    grid: ENSEMBLE.grid,
+    calibration: ENSEMBLE.calibration,
+    validation: ENSEMBLE.validation,
+  },
 };
 
 /** Validation decks do not look up their own published unit set. Calibration decks may. */
@@ -520,25 +862,40 @@ export function pseudoPlace(board: ScoreBoard, mode: ScoreMode, excludeKey: stri
   const minGames = PSEUDO_FIT.minPairGames;
   const withPairs = mode !== "main";
   const effects = boardEffects(board, n0, minGames, excludeKey);
+  const reg = apply(mode === "main" ? MAIN_WEIGHTS : PAIR_WEIGHTS, effects, withPairs);
   if (mode === "full") {
-    const direct = matchedPlace(board, n0, excludeKey);
-    if (direct != null) return { place: direct, score: -direct, matched: true, table: effects.table };
+    const blended = matchedBlend(board, n0, PSEUDO_FIT.overlapFloor, excludeKey);
+    if (blended != null) {
+      const place = (1 - blended.alpha) * reg + blended.alpha * blended.place;
+      return { place, score: -place, matched: true, alpha: blended.alpha, table: effects.table };
+    }
   }
-  const place = apply(mode === "main" ? MAIN_WEIGHTS : PAIR_WEIGHTS, effects, withPairs);
-  return { place, score: -place, matched: false, table: effects.table };
+  return { place: reg, score: -reg, matched: false, alpha: 0, table: effects.table };
+}
+
+/**
+ * Standardized ensemble of locked stat score and full pseudo-score using calibration-selected `w`.
+ * Falls back cleanly to the pseudo-score when a board has no complete stat score (e.g. Set 18 or missing body/role).
+ */
+export function ensemblePlace(statScore: number | null, board: ScoreBoard, excludeKey: string | null = null): PlaceCall {
+  const pseudo = pseudoPlace(board, "full", excludeKey);
+  const place = ENSEMBLE.blendPlace(statScore, pseudo.score, ENSEMBLE.w);
+  return {
+    place,
+    score: -place,
+    matched: pseudo.matched,
+    alpha: pseudo.alpha,
+    table: pseudo.table,
+  };
 }
 
 export const PSEUDO_NOTES = [
-  "Comp match requires stage 4 or later and at least 7 shared units with one published comp of the same set. The largest overlap wins, then the larger sample. Rows are not blended. Stages 2 and 3 never match, even when the units overlap.",
-  "Shrinkage and the pair minimum were chosen on the calibration half of the 55 set-19 rows only. The objective is that half's mean absolute place error under main effects plus pairs, with each row removed from its own pair pool. A tie keeps the larger shrinkage, then the larger minimum.",
+  "Comp match blends continuously via alpha = clip((overlap - overlapFloor)/(8 - overlapFloor), 0, 1) * clip((stageProgress - 3.5)/(4.5 - 3.5), 0, 1). overlapFloor is chosen on the calibration half only. Stages up to 3.5 have alpha = 0.",
+  "Shrinkage, the pair minimum, and the non-positive Ridge penalty were chosen by leave-one-out cross-validation on the calibration half of the 55 set-19 rows only, with each row removed from its own pair pool.",
+  "Every regression predictor is sign-aligned so positive means a stronger board (lower place), and slopes are constrained non-positive (<= 0) to prevent collinear sign inversion.",
   "A validation row, and a validation deck in the lobby, is removed from the comp-match lookup. Pair totals for that board also drop a comp with the same unit set.",
-  "Level 4, 5, 6, and 7 on set 19 use MetaTFT early_options unit and pair averages. Those averages are the final place of games that fielded the board, not a round win rate. The win field is unlabeled and unused. Levels 1–3 have no early table, so they use final-board star and pair rates. That is an assumption. Level 8 and above use final star rates.",
-  "Set 18 has no early_options table, so every set-18 stage uses final-board rates. That is an assumption.",
-  "Star rates exist for set 19 and set 18 in the tactics.tools feeds. They are used when the board is not on a level 4–7 early table. The early tables are not split by star, so a two-star and a one-star share that level's unit average. No star multiplier was invented. Unit cost has no extra term: it is already inside the published unit place.",
-  "A completed item adds the published unit+item place when that pair exists, and nothing when it does not. There is no separate bonus for the count of items. Two items on one unit add a residual only when that exact pair is published and the sample meets the minimum. The expected place for that residual also subtracts the unit's own delta, so the pair does not copy the unit.",
-  "Unit–unit and unit–trait residuals use the same formula: pair place minus the place implied by the two shrunk main effects, then shrunk toward 0. No triple is built.",
-  "Trait count is the number of fielded units with that trait. The tactics and MetaTFT suffix is the breakpoint index, not the unit count. An emblem is not added.",
-  "Augments are excluded. Cluster augment ids were empty, the augment endpoint returned HTTP 500, and letter tiers are not places. The shop does not choose a combat augment.",
-  "Set 19 regression weights are applied to set 18 deltas. The two sets are never in the same lobby: each measurement binds one roster. The eight-deck list contains both because those are the stored measurement decks.",
-  "The logistic score is the negation of the predicted place. An unknown unit adds nothing. An empty board predicts the fitted intercept, not a coin flip.",
+  "Set 19 levels 4–7 center MetaTFT early_options unit and pair averages around each level's own published weighted mean, and ramp smoothly from early (1.0 in stage 2) to final star-tier tables (0.0 at stage 4.0+) so reroll decks at level 6–7 in stage 4+ receive full 3-star credit without a 4-2 table cliff.",
+  "Unit star lift and unit+item lift are centered on each unit's shrunk baseline adjusted by the published table-mean offset, preventing multi-item triple-counting of base unit placement.",
+  "Ensemble score blends w * z(stat) + (1 - w) * z(pseudo) on calibration-standardized scores (w chosen on calibration grid 0..1 step 0.1), falling back to z(pseudo) when stat score is null.",
+  "Augments are excluded. Set 18 and Set 19 are never in the same lobby.",
 ] as const;

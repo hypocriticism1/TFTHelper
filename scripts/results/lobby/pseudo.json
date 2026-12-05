@@ -1,9 +1,16 @@
 {
   "flag": "--lobby",
-  "score": "full",
+  "score": "ensemble",
   "comparedWith": "scripts/results/lobby/health.json",
-  "n0": 100,
-  "minPairGames": 1000,
+  "n0": 3000,
+  "minPairGames": 3000,
+  "ridgeLambda": 0.25,
+  "overlapFloor": 6,
+  "stageRamp": {
+    "start": 3.5,
+    "end": 4.5
+  },
+  "ensembleWeight": 0.4,
   "matchMinUnits": 7,
   "lateStage": 4,
   "baselines": {
@@ -12,79 +19,173 @@
   },
   "weights": {
     "main": {
-      "intercept": 4.623773154694236,
-      "unit": 0.2676517593203831,
-      "item": -0.38440169508441807,
-      "trait": -0.35906877641165075
+      "intercept": 5.086441203334721,
+      "unit": 0,
+      "item": -11.577275670588216,
+      "trait": -0.06078219727902112
     },
     "pairs": {
-      "intercept": 4.480479680052295,
-      "unit": 0.21096446888699705,
-      "item": -0.33351660160641894,
-      "trait": -0.3683839111351407,
-      "pair": 0.025951106172044543
+      "intercept": 4.885419940022292,
+      "unit": 0,
+      "item": -10.214267297554391,
+      "trait": -0.005063377105406524,
+      "pair": -0.30706726328778344
+    },
+    "ensemble": {
+      "w": 0.4,
+      "statNorm": {
+        "mean": -4.298849999999999,
+        "sd": 0.9671168396783383
+      },
+      "pseudoNorm": {
+        "mean": -4.360700245775741,
+        "sd": 0.662425751916946
+      }
     }
   },
   "shrinkSearch": [
     {
       "n0": 100,
       "minPairGames": 300,
-      "calibrationMae": 0.8521224889166795
+      "ridgeLambda": 0.25,
+      "calibrationMae": 0.7592303495115257
     },
     {
       "n0": 100,
       "minPairGames": 1000,
-      "calibrationMae": 0.7960241529716005
+      "ridgeLambda": 0.25,
+      "calibrationMae": 0.7080386152015701
     },
     {
       "n0": 100,
       "minPairGames": 3000,
-      "calibrationMae": 0.8054197908346783
+      "ridgeLambda": 0.25,
+      "calibrationMae": 0.6994711854546528
     },
     {
       "n0": 300,
       "minPairGames": 300,
-      "calibrationMae": 0.857091528158197
+      "ridgeLambda": 0.25,
+      "calibrationMae": 0.7471020005079748
     },
     {
       "n0": 300,
       "minPairGames": 1000,
-      "calibrationMae": 0.8103130856156949
+      "ridgeLambda": 0.25,
+      "calibrationMae": 0.7119020550571412
     },
     {
       "n0": 300,
       "minPairGames": 3000,
-      "calibrationMae": 0.8159572790163595
+      "ridgeLambda": 0.25,
+      "calibrationMae": 0.7037496860880651
     },
     {
       "n0": 1000,
       "minPairGames": 300,
-      "calibrationMae": 0.8640780909996225
+      "ridgeLambda": 0.25,
+      "calibrationMae": 0.7289455724636945
     },
     {
       "n0": 1000,
       "minPairGames": 1000,
-      "calibrationMae": 0.8474348267254221
+      "ridgeLambda": 0.25,
+      "calibrationMae": 0.7180583098569043
     },
     {
       "n0": 1000,
       "minPairGames": 3000,
-      "calibrationMae": 0.8441972701245516
+      "ridgeLambda": 0.25,
+      "calibrationMae": 0.7071010217334389
     },
     {
       "n0": 3000,
       "minPairGames": 300,
-      "calibrationMae": 0.8743685861407883
+      "ridgeLambda": 0.25,
+      "calibrationMae": 0.7161323540524881
     },
     {
       "n0": 3000,
       "minPairGames": 1000,
-      "calibrationMae": 0.8706215179405136
+      "ridgeLambda": 0.25,
+      "calibrationMae": 0.7109308804752825
     },
     {
       "n0": 3000,
       "minPairGames": 3000,
-      "calibrationMae": 0.8726612122838943
+      "ridgeLambda": 0.25,
+      "calibrationMae": 0.6920235960324355
+    }
+  ],
+  "alphaSearch": [
+    {
+      "overlapFloor": 4,
+      "calibrationMae": 0.8033966501871791
+    },
+    {
+      "overlapFloor": 5,
+      "calibrationMae": 0.7845087144446099
+    },
+    {
+      "overlapFloor": 6,
+      "calibrationMae": 0.7399929297898409
+    }
+  ],
+  "ensembleGrid": [
+    {
+      "w": 0,
+      "calibrationMae": 0.7399929297898409,
+      "calibrationSpearman": 0.705528188286809
+    },
+    {
+      "w": 0.1,
+      "calibrationMae": 0.7175257374166867,
+      "calibrationSpearman": 0.7515051997810619
+    },
+    {
+      "w": 0.2,
+      "calibrationMae": 0.7055051834923647,
+      "calibrationSpearman": 0.7701149425287356
+    },
+    {
+      "w": 0.3,
+      "calibrationMae": 0.7016045229973079,
+      "calibrationSpearman": 0.7854406130268199
+    },
+    {
+      "w": 0.4,
+      "calibrationMae": 0.6982101325781096,
+      "calibrationSpearman": 0.825944170771757
+    },
+    {
+      "w": 0.5,
+      "calibrationMae": 0.7002796143606842,
+      "calibrationSpearman": 0.8762999452654625
+    },
+    {
+      "w": 0.6,
+      "calibrationMae": 0.7023490961432584,
+      "calibrationSpearman": 0.8943623426382047
+    },
+    {
+      "w": 0.7,
+      "calibrationMae": 0.7044185779258327,
+      "calibrationSpearman": 0.8894362342638205
+    },
+    {
+      "w": 0.8,
+      "calibrationMae": 0.7069806627246792,
+      "calibrationSpearman": 0.8686371100164204
+    },
+    {
+      "w": 0.9,
+      "calibrationMae": 0.7116105108039846,
+      "calibrationSpearman": 0.80623973727422
+    },
+    {
+      "w": 1,
+      "calibrationMae": 0.7166986440234593,
+      "calibrationSpearman": 0.752599890530925
     }
   ],
   "rowMetrics": {
@@ -93,57 +194,138 @@
       "validationMae": 0.8286842675861928
     },
     "main": {
-      "intercept": 4.623773154694236,
-      "unit": 0.2676517593203831,
-      "item": -0.38440169508441807,
-      "trait": -0.35906877641165075,
+      "intercept": 5.086441203334721,
+      "unit": 0,
+      "item": -11.577275670588216,
+      "trait": -0.06078219727902112,
       "calibration": {
-        "mae": 0.8568395784977245,
-        "spearman": 0.5500821018062397
+        "mae": 0.6515854897847293,
+        "spearman": 0.7339901477832512
       },
       "validation": {
-        "mae": 1.05464347124795,
-        "spearman": 0.2087912087912088
+        "mae": 0.7106483809691121,
+        "spearman": 0.724053724053724
       }
     },
     "pairs": {
-      "intercept": 4.480479680052295,
-      "unit": 0.21096446888699705,
-      "item": -0.33351660160641894,
-      "trait": -0.3683839111351407,
-      "pair": 0.025951106172044543,
+      "intercept": 4.885419940022292,
+      "unit": 0,
+      "item": -10.214267297554391,
+      "trait": -0.005063377105406524,
+      "pair": -0.30706726328778344,
       "calibration": {
-        "mae": 0.7960241529716005,
-        "spearman": 0.548440065681445
+        "mae": 0.6170636215439516,
+        "spearman": 0.7235905856595511
       },
       "validation": {
-        "mae": 1.033453254269943,
-        "spearman": 0.22832722832722832
+        "mae": 0.697036216929373,
+        "spearman": 0.7271062271062271
       }
     },
     "full": {
       "calibration": {
-        "mae": 0.8267792108825371,
-        "spearman": 0.5491377156207414
+        "mae": 0.7399929297898409,
+        "spearman": 0.705528188286809
       },
       "validation": {
-        "mae": 1.069553074403273,
-        "spearman": 0.2576407793180902
+        "mae": 0.7645253264484858,
+        "spearman": 0.7142857142857143
+      }
+    },
+    "ensemble": {
+      "w": 0.4,
+      "statNorm": {
+        "mean": -4.298849999999999,
+        "sd": 0.9671168396783383
+      },
+      "pseudoNorm": {
+        "mean": -4.360700245775741,
+        "sd": 0.662425751916946
+      },
+      "grid": [
+        {
+          "w": 0,
+          "calibrationMae": 0.7399929297898409,
+          "calibrationSpearman": 0.705528188286809
+        },
+        {
+          "w": 0.1,
+          "calibrationMae": 0.7175257374166867,
+          "calibrationSpearman": 0.7515051997810619
+        },
+        {
+          "w": 0.2,
+          "calibrationMae": 0.7055051834923647,
+          "calibrationSpearman": 0.7701149425287356
+        },
+        {
+          "w": 0.3,
+          "calibrationMae": 0.7016045229973079,
+          "calibrationSpearman": 0.7854406130268199
+        },
+        {
+          "w": 0.4,
+          "calibrationMae": 0.6982101325781096,
+          "calibrationSpearman": 0.825944170771757
+        },
+        {
+          "w": 0.5,
+          "calibrationMae": 0.7002796143606842,
+          "calibrationSpearman": 0.8762999452654625
+        },
+        {
+          "w": 0.6,
+          "calibrationMae": 0.7023490961432584,
+          "calibrationSpearman": 0.8943623426382047
+        },
+        {
+          "w": 0.7,
+          "calibrationMae": 0.7044185779258327,
+          "calibrationSpearman": 0.8894362342638205
+        },
+        {
+          "w": 0.8,
+          "calibrationMae": 0.7069806627246792,
+          "calibrationSpearman": 0.8686371100164204
+        },
+        {
+          "w": 0.9,
+          "calibrationMae": 0.7116105108039846,
+          "calibrationSpearman": 0.80623973727422
+        },
+        {
+          "w": 1,
+          "calibrationMae": 0.7166986440234593,
+          "calibrationSpearman": 0.752599890530925
+        }
+      ],
+      "calibration": {
+        "mae": 0.6982101325781096,
+        "spearman": 0.825944170771757
+      },
+      "validation": {
+        "mae": 0.8076719663138286,
+        "spearman": 0.717948717948718
       }
     }
   },
   "scales": {
     "stat": 2,
-    "main": 8,
-    "pairs": 8,
-    "full": 8,
+    "main": 32,
+    "pairs": 32,
+    "full": 32,
+    "ensemble": 32,
     "grid": [
       0.25,
       0.5,
       1,
       2,
       4,
-      8
+      8,
+      12,
+      16,
+      24,
+      32
     ],
     "search": {
       "stat": [
@@ -175,79 +357,169 @@
       "main": [
         {
           "scale": 0.25,
-          "mse": 2.0311227956293556
+          "mse": 2.7897483975553556
         },
         {
           "scale": 0.5,
-          "mse": 1.7271531184461884
+          "mse": 2.7247359618951883
         },
         {
           "scale": 1,
-          "mse": 1.2283585124860221
+          "mse": 2.4150094795078547
         },
         {
           "scale": 2,
-          "mse": 1.0276032743601888
+          "mse": 1.2831010047646882
         },
         {
           "scale": 4,
-          "mse": 0.8796989020213554
+          "mse": 0.9354368754198559
         },
         {
           "scale": 8,
-          "mse": 0.6936143354005222
+          "mse": 0.6271954995983556
+        },
+        {
+          "scale": 12,
+          "mse": 0.6310532466403557
+        },
+        {
+          "scale": 16,
+          "mse": 0.5626173698073558
+        },
+        {
+          "scale": 24,
+          "mse": 0.5819363812823554
+        },
+        {
+          "scale": 32,
+          "mse": 0.5320190976381888
         }
       ],
       "pairs": [
         {
           "scale": 0.25,
-          "mse": 3.2775016170908557
+          "mse": 3.6874375958878542
         },
         {
           "scale": 0.5,
-          "mse": 2.6540182388308553
+          "mse": 3.524045402404854
         },
         {
           "scale": 1,
-          "mse": 1.9026774487011888
+          "mse": 2.5317603389360217
         },
         {
           "scale": 2,
-          "mse": 1.4291369250443555
+          "mse": 1.5618339037790216
         },
         {
           "scale": 4,
-          "mse": 0.9631181868806884
+          "mse": 1.0103255391528554
         },
         {
           "scale": 8,
-          "mse": 0.8146040268128552
+          "mse": 0.705224442381689
+        },
+        {
+          "scale": 12,
+          "mse": 0.6458737659606885
+        },
+        {
+          "scale": 16,
+          "mse": 0.5613036401471888
+        },
+        {
+          "scale": 24,
+          "mse": 0.5647380504043552
+        },
+        {
+          "scale": 32,
+          "mse": 0.5238923029058556
         }
       ],
       "full": [
         {
           "scale": 0.25,
-          "mse": 2.7971826783636877
+          "mse": 3.4490181051325215
         },
         {
           "scale": 0.5,
-          "mse": 2.1118800811710225
+          "mse": 3.1695643899385217
         },
         {
           "scale": 1,
-          "mse": 1.460805383357189
+          "mse": 2.3630562563988553
         },
         {
           "scale": 2,
-          "mse": 1.0084040144743551
+          "mse": 1.4748952417083556
         },
         {
           "scale": 4,
-          "mse": 0.6833253813021889
+          "mse": 0.9847683726726887
         },
         {
           "scale": 8,
-          "mse": 0.6727514178096888
+          "mse": 0.6931051510591887
+        },
+        {
+          "scale": 12,
+          "mse": 0.6322010442901888
+        },
+        {
+          "scale": 16,
+          "mse": 0.5592458326548556
+        },
+        {
+          "scale": 24,
+          "mse": 0.5525378910191888
+        },
+        {
+          "scale": 32,
+          "mse": 0.513570797948689
+        }
+      ],
+      "ensemble": [
+        {
+          "scale": 0.25,
+          "mse": 3.608239755024521
+        },
+        {
+          "scale": 0.5,
+          "mse": 3.1920739843931885
+        },
+        {
+          "scale": 1,
+          "mse": 2.441151638907188
+        },
+        {
+          "scale": 2,
+          "mse": 1.5592973540903552
+        },
+        {
+          "scale": 4,
+          "mse": 0.9220876824660218
+        },
+        {
+          "scale": 8,
+          "mse": 0.7263720873701888
+        },
+        {
+          "scale": 12,
+          "mse": 0.6274402914838553
+        },
+        {
+          "scale": 16,
+          "mse": 0.5416746092111889
+        },
+        {
+          "scale": 24,
+          "mse": 0.5041673048801886
+        },
+        {
+          "scale": 32,
+          "mse": 0.4902268080436886
         }
       ]
     }
@@ -278,12 +550,62 @@
   "trials": {
     "fit": 400,
     "report": 2000,
-    "fitSeeds": "0-399",
     "reportSeeds": "400-2399"
   },
+  "holdoutChecksums": [
+    {
+      "compId": "da-brambleback18-12222be6",
+      "unitHits": 1500,
+      "itemHits": 2949,
+      "checksum": "acfc30e8"
+    },
+    {
+      "compId": "da-18-ahri-21947260",
+      "unitHits": 2897,
+      "itemHits": 2306,
+      "checksum": "55e0e057"
+    },
+    {
+      "compId": "da-18-alune",
+      "unitHits": 2279,
+      "itemHits": 2518,
+      "checksum": "2869ba52"
+    },
+    {
+      "compId": "s19-hyperpop-ziggs",
+      "unitHits": 2627,
+      "itemHits": 2737,
+      "checksum": "88da52f7"
+    },
+    {
+      "compId": "s19-da-mel19-254",
+      "unitHits": 2163,
+      "itemHits": 2744,
+      "checksum": "c5379ad3"
+    },
+    {
+      "compId": "s19-classical-jhin",
+      "unitHits": 2844,
+      "itemHits": 2664,
+      "checksum": "ce51ef4a"
+    },
+    {
+      "compId": "s19-da-jinx19-1115",
+      "unitHits": 2948,
+      "itemHits": 2824,
+      "checksum": "57aba246"
+    },
+    {
+      "compId": "s19-choreographer-ahri",
+      "unitHits": 2778,
+      "itemHits": 2722,
+      "checksum": "500cc864"
+    }
+  ],
   "comparison": [
     {
       "method": "stat",
+      "scale": 2,
       "rowValidationSpearman": 0.4474969474969475,
       "rowValidationMae": 0.8286842675861928,
       "lobbyValidationSpearman": 0.5,
@@ -301,53 +623,74 @@
     },
     {
       "method": "main",
-      "rowValidationSpearman": 0.2087912087912088,
-      "rowValidationMae": 1.05464347124795,
-      "lobbyValidationSpearman": 0.5,
-      "lobbyValidationMae": 0.8090791704333332,
+      "scale": 32,
+      "rowValidationSpearman": 0.724053724053724,
+      "rowValidationMae": 0.7106483809691121,
+      "lobbyValidationSpearman": 1,
+      "lobbyValidationMae": 0.6090010681666668,
       "lobbyMeanPlace": {
-        "da-brambleback18-12222be6": 4.583,
-        "da-18-ahri-21947260": 4.5285,
-        "da-18-alune": 4.3645,
-        "s19-hyperpop-ziggs": 5.3165,
-        "s19-da-mel19-254": 4.544,
-        "s19-classical-jhin": 4.352,
-        "s19-da-jinx19-1115": 4.412,
-        "s19-choreographer-ahri": 4.3855
+        "da-brambleback18-12222be6": 4.497,
+        "da-18-ahri-21947260": 4.515,
+        "da-18-alune": 4.4545,
+        "s19-hyperpop-ziggs": 4.476,
+        "s19-da-mel19-254": 4.408,
+        "s19-classical-jhin": 4.517,
+        "s19-da-jinx19-1115": 4.5035,
+        "s19-choreographer-ahri": 4.541
       }
     },
     {
       "method": "pairs",
-      "rowValidationSpearman": 0.22832722832722832,
-      "rowValidationMae": 1.033453254269943,
+      "scale": 32,
+      "rowValidationSpearman": 0.7271062271062271,
+      "rowValidationMae": 0.697036216929373,
       "lobbyValidationSpearman": 0.5,
-      "lobbyValidationMae": 0.8037458371000001,
+      "lobbyValidationMae": 0.6071677348333333,
       "lobbyMeanPlace": {
-        "da-brambleback18-12222be6": 4.6935,
-        "da-18-ahri-21947260": 4.5245,
-        "da-18-alune": 4.3685,
-        "s19-hyperpop-ziggs": 5.368,
-        "s19-da-mel19-254": 4.427,
-        "s19-classical-jhin": 4.257,
-        "s19-da-jinx19-1115": 4.4835,
-        "s19-choreographer-ahri": 4.428
+        "da-brambleback18-12222be6": 4.512,
+        "da-18-ahri-21947260": 4.4905,
+        "da-18-alune": 4.477,
+        "s19-hyperpop-ziggs": 4.5195,
+        "s19-da-mel19-254": 4.407,
+        "s19-classical-jhin": 4.5255,
+        "s19-da-jinx19-1115": 4.488,
+        "s19-choreographer-ahri": 4.5595
       }
     },
     {
       "method": "full",
-      "rowValidationSpearman": 0.2576407793180902,
-      "rowValidationMae": 1.069553074403273,
+      "scale": 32,
+      "rowValidationSpearman": 0.7142857142857143,
+      "rowValidationMae": 0.7645253264484858,
       "lobbyValidationSpearman": 0.5,
-      "lobbyValidationMae": 0.8079125037666669,
+      "lobbyValidationMae": 0.6071677348333333,
       "lobbyMeanPlace": {
-        "da-brambleback18-12222be6": 4.6255,
-        "da-18-ahri-21947260": 4.5775,
-        "da-18-alune": 4.376,
-        "s19-hyperpop-ziggs": 5.334,
-        "s19-da-mel19-254": 4.3925,
-        "s19-classical-jhin": 4.3235,
-        "s19-da-jinx19-1115": 4.4445,
-        "s19-choreographer-ahri": 4.397
+        "da-brambleback18-12222be6": 4.506,
+        "da-18-ahri-21947260": 4.499,
+        "da-18-alune": 4.4765,
+        "s19-hyperpop-ziggs": 4.5195,
+        "s19-da-mel19-254": 4.4075,
+        "s19-classical-jhin": 4.5235,
+        "s19-da-jinx19-1115": 4.4875,
+        "s19-choreographer-ahri": 4.558
+      }
+    },
+    {
+      "method": "ensemble",
+      "scale": 32,
+      "rowValidationSpearman": 0.717948717948718,
+      "rowValidationMae": 0.8076719663138286,
+      "lobbyValidationSpearman": 0.5,
+      "lobbyValidationMae": 0.6068344014999999,
+      "lobbyMeanPlace": {
+        "da-brambleback18-12222be6": 4.506,
+        "da-18-ahri-21947260": 4.499,
+        "da-18-alune": 4.4765,
+        "s19-hyperpop-ziggs": 4.5165,
+        "s19-da-mel19-254": 4.395,
+        "s19-classical-jhin": 4.5205,
+        "s19-da-jinx19-1115": 4.4915,
+        "s19-choreographer-ahri": 4.549
       }
     }
   ],
@@ -635,21 +978,21 @@
           "set": "18",
           "split": "calibration",
           "trials": 2000,
-          "meanPlace": 4.583,
-          "placeSd": 2.201615543186422,
+          "meanPlace": 4.497,
+          "placeSd": 2.227103724571449,
           "top4": {
-            "hits": 965,
+            "hits": 999,
             "n": 2000,
-            "p": 0.4825,
-            "low": 0.46065448631398687,
-            "high": 0.5044126128020311
+            "p": 0.4995,
+            "low": 0.47760851872748716,
+            "high": 0.5213933983901136
           },
           "first": {
-            "hits": 205,
+            "hits": 234,
             "n": 2000,
-            "p": 0.1025,
-            "low": 0.08996004071680376,
-            "high": 0.11656406777560403
+            "p": 0.117,
+            "low": 0.1036417591593104,
+            "high": 0.13182675292268253
           },
           "publicPlace": null,
           "publicTop4": null,
@@ -657,43 +1000,43 @@
           "placeError": null,
           "top4Error": null,
           "firstError": null,
-          "scoredFights": 32957,
+          "scoredFights": 33118,
           "unscoredFights": 0,
           "stages": [
             {
               "id": "2-1",
               "n": 2000,
-              "meanScore": -4.091894014143401,
-              "meanPredictedPlace": 4.091894014143401,
+              "meanScore": -4.886650841438927,
+              "meanPredictedPlace": 4.886650841438927,
               "meanHp": 100,
               "meanHpCountingEliminated": 100
             },
             {
               "id": "3-2",
               "n": 2000,
-              "meanScore": -3.6756243445970695,
-              "meanPredictedPlace": 3.6756243445970695,
-              "meanHp": 75.791,
-              "meanHpCountingEliminated": 75.791
+              "meanScore": -4.628050640863562,
+              "meanPredictedPlace": 4.628050640863562,
+              "meanHp": 75.964,
+              "meanHpCountingEliminated": 75.964
             },
             {
               "id": "4-2",
               "n": 1999,
-              "meanScore": -3.17443749605876,
-              "meanPredictedPlace": 3.17443749605876,
-              "meanHp": 42.09454727363682,
-              "meanHpCountingEliminated": 42.0735
+              "meanScore": -5.487783271417762,
+              "meanPredictedPlace": 5.487783271417762,
+              "meanHp": 42.40820410205102,
+              "meanHpCountingEliminated": 42.387
             },
             {
               "id": "5-1",
-              "n": 1595,
-              "meanScore": -3.148652591150527,
-              "meanPredictedPlace": 3.148652591150527,
-              "meanHp": 17.012539184952978,
-              "meanHpCountingEliminated": 13.5675
+              "n": 1608,
+              "meanScore": -5.310346588491132,
+              "meanPredictedPlace": 5.310346588491132,
+              "meanHp": 17.59825870646766,
+              "meanHpCountingEliminated": 14.149
             }
           ],
-          "runtimeMs": 120296
+          "runtimeMs": 704560
         },
         {
           "compId": "da-18-ahri-21947260",
@@ -701,65 +1044,65 @@
           "set": "18",
           "split": "calibration",
           "trials": 2000,
-          "meanPlace": 4.5285,
-          "placeSd": 2.256587634017345,
+          "meanPlace": 4.515,
+          "placeSd": 2.2988638498179936,
           "top4": {
-            "hits": 982,
+            "hits": 994,
             "n": 2000,
-            "p": 0.491,
-            "low": 0.4691283433658845,
-            "high": 0.5129061647509248
+            "p": 0.497,
+            "low": 0.4751136939084249,
+            "high": 0.5188978087971783
           },
           "first": {
-            "hits": 223,
+            "hits": 251,
             "n": 2000,
-            "p": 0.1115,
-            "low": 0.0984433779970263,
-            "high": 0.12604622237857227
+            "p": 0.1255,
+            "low": 0.11169492212941057,
+            "high": 0.1407409989533736
           },
           "publicPlace": 5.4559504249,
           "publicTop4": 0.3045356371490281,
           "publicFirst": 0.0367170626349892,
-          "placeError": -0.9274504249,
-          "top4Error": 0.1864643628509719,
-          "firstError": 0.0747829373650108,
-          "scoredFights": 33036,
+          "placeError": -0.9409504249000005,
+          "top4Error": 0.1924643628509719,
+          "firstError": 0.0887829373650108,
+          "scoredFights": 33070,
           "unscoredFights": 0,
           "stages": [
             {
               "id": "2-1",
               "n": 2000,
-              "meanScore": -3.9615738186526475,
-              "meanPredictedPlace": 3.9615738186526475,
+              "meanScore": -4.852709822882447,
+              "meanPredictedPlace": 4.852709822882447,
               "meanHp": 100,
               "meanHpCountingEliminated": 100
             },
             {
               "id": "3-2",
               "n": 2000,
-              "meanScore": -3.461545918371067,
-              "meanPredictedPlace": 3.461545918371067,
-              "meanHp": 75.147,
-              "meanHpCountingEliminated": 75.147
+              "meanScore": -4.3552634711758955,
+              "meanPredictedPlace": 4.3552634711758955,
+              "meanHp": 75.1005,
+              "meanHpCountingEliminated": 75.1005
             },
             {
               "id": "4-2",
-              "n": 1997,
-              "meanScore": -2.771074782591952,
-              "meanPredictedPlace": 2.771074782591952,
-              "meanHp": 42.19379068602905,
-              "meanHpCountingEliminated": 42.1305
+              "n": 1998,
+              "meanScore": -4.263230350960954,
+              "meanPredictedPlace": 4.263230350960954,
+              "meanHp": 41.93843843843844,
+              "meanHpCountingEliminated": 41.8965
             },
             {
               "id": "5-1",
-              "n": 1564,
-              "meanScore": -2.654345190117023,
-              "meanPredictedPlace": 2.654345190117023,
-              "meanHp": 18.26086956521739,
-              "meanHpCountingEliminated": 14.28
+              "n": 1556,
+              "meanScore": -3.9446826713024996,
+              "meanPredictedPlace": 3.9446826713024996,
+              "meanHp": 18.31298200514139,
+              "meanHpCountingEliminated": 14.2475
             }
           ],
-          "runtimeMs": 119376
+          "runtimeMs": 617794
         },
         {
           "compId": "da-18-alune",
@@ -767,65 +1110,65 @@
           "set": "18",
           "split": "validation",
           "trials": 2000,
-          "meanPlace": 4.3645,
-          "placeSd": 2.345557449733425,
+          "meanPlace": 4.4545,
+          "placeSd": 2.3381466485231326,
           "top4": {
-            "hits": 1057,
+            "hits": 1007,
             "n": 2000,
-            "p": 0.5285,
-            "low": 0.5065884363203544,
-            "high": 0.5503022879764162
+            "p": 0.5035,
+            "low": 0.4816013746751562,
+            "high": 0.5253852055016401
           },
           "first": {
-            "hits": 299,
+            "hits": 282,
             "n": 2000,
-            "p": 0.1495,
-            "low": 0.13454464860680254,
-            "high": 0.16579925083115704
+            "p": 0.141,
+            "low": 0.12643462112011397,
+            "high": 0.1569418693170543
           },
           "publicPlace": 3.5664183348,
           "publicTop4": 0.647735708982925,
           "publicFirst": 0.29398663697104677,
-          "placeError": 0.7980816651999998,
-          "top4Error": -0.11923570898292501,
-          "firstError": -0.14448663697104677,
-          "scoredFights": 33237,
+          "placeError": 0.8880816652000005,
+          "top4Error": -0.14423570898292504,
+          "firstError": -0.15298663697104678,
+          "scoredFights": 33036,
           "unscoredFights": 0,
           "stages": [
             {
               "id": "2-1",
               "n": 2000,
-              "meanScore": -3.9645526661869597,
-              "meanPredictedPlace": 3.9645526661869597,
+              "meanScore": -4.845581390998731,
+              "meanPredictedPlace": 4.845581390998731,
               "meanHp": 100,
               "meanHpCountingEliminated": 100
             },
             {
               "id": "3-2",
               "n": 2000,
-              "meanScore": -3.4794348829360424,
-              "meanPredictedPlace": 3.4794348829360424,
-              "meanHp": 75.6515,
-              "meanHpCountingEliminated": 75.6515
+              "meanScore": -4.398046767845329,
+              "meanPredictedPlace": 4.398046767845329,
+              "meanHp": 75.6735,
+              "meanHpCountingEliminated": 75.6735
             },
             {
               "id": "4-2",
               "n": 1996,
-              "meanScore": -2.9508355826833252,
-              "meanPredictedPlace": 2.9508355826833252,
-              "meanHp": 41.99498997995992,
-              "meanHpCountingEliminated": 41.911
+              "meanScore": -4.341083258568226,
+              "meanPredictedPlace": 4.341083258568226,
+              "meanHp": 42.036072144288575,
+              "meanHpCountingEliminated": 41.952
             },
             {
               "id": "5-1",
-              "n": 1554,
-              "meanScore": -2.0772137225624228,
-              "meanPredictedPlace": 2.0772137225624228,
-              "meanHp": 19.037323037323038,
-              "meanHpCountingEliminated": 14.792
+              "n": 1558,
+              "meanScore": -4.467995218641991,
+              "meanPredictedPlace": 4.467995218641991,
+              "meanHp": 18.263157894736842,
+              "meanHpCountingEliminated": 14.227
             }
           ],
-          "runtimeMs": 123472
+          "runtimeMs": 634084
         },
         {
           "compId": "s19-hyperpop-ziggs",
@@ -833,65 +1176,65 @@
           "set": "19",
           "split": "validation",
           "trials": 2000,
-          "meanPlace": 5.3165,
-          "placeSd": 2.1478658594055613,
+          "meanPlace": 4.476,
+          "placeSd": 2.327536036240885,
           "top4": {
-            "hits": 696,
+            "hits": 1006,
             "n": 2000,
-            "p": 0.348,
-            "low": 0.3274330407186842,
-            "high": 0.36914976303187164
+            "p": 0.503,
+            "low": 0.48110219120282177,
+            "high": 0.5248863060915752
           },
           "first": {
-            "hits": 105,
+            "hits": 274,
             "n": 2000,
-            "p": 0.0525,
-            "low": 0.043554817327260305,
-            "high": 0.06316100292519877
+            "p": 0.137,
+            "low": 0.1226245160468044,
+            "high": 0.152767311331168
           },
           "publicPlace": 4.5968828466,
           "publicTop4": 0.5009810333551341,
           "publicFirst": 0.09352517985611511,
-          "placeError": 0.7196171533999998,
-          "top4Error": -0.15298103335513413,
-          "firstError": -0.04102517985611511,
-          "scoredFights": 31846,
+          "placeError": -0.12088284659999982,
+          "top4Error": 0.002018966644865894,
+          "firstError": 0.0434748201438849,
+          "scoredFights": 33651,
           "unscoredFights": 0,
           "stages": [
             {
               "id": "2-1",
               "n": 2000,
-              "meanScore": -5.426043057410934,
-              "meanPredictedPlace": 5.426043057410934,
+              "meanScore": -5.029194303292675,
+              "meanPredictedPlace": 5.029194303292675,
               "meanHp": 100,
               "meanHpCountingEliminated": 100
             },
             {
               "id": "3-2",
               "n": 2000,
-              "meanScore": -5.585366411366896,
-              "meanPredictedPlace": 5.585366411366896,
-              "meanHp": 75.3425,
-              "meanHpCountingEliminated": 75.3425
+              "meanScore": -4.849880106064589,
+              "meanPredictedPlace": 4.849880106064589,
+              "meanHp": 75.302,
+              "meanHpCountingEliminated": 75.302
             },
             {
               "id": "4-2",
               "n": 2000,
-              "meanScore": -6.693664824127485,
-              "meanPredictedPlace": 6.693664824127485,
-              "meanHp": 39.1815,
-              "meanHpCountingEliminated": 39.1815
+              "meanScore": -4.849171319145451,
+              "meanPredictedPlace": 4.849171319145451,
+              "meanHp": 42.2855,
+              "meanHpCountingEliminated": 42.2855
             },
             {
               "id": "5-1",
-              "n": 1408,
-              "meanScore": -5.3327951392916875,
-              "meanPredictedPlace": 5.3327951392916875,
-              "meanHp": 13.178977272727273,
-              "meanHpCountingEliminated": 9.278
+              "n": 1627,
+              "meanScore": -4.6952389269081,
+              "meanPredictedPlace": 4.6952389269081,
+              "meanHp": 18.77381684081131,
+              "meanHpCountingEliminated": 15.2725
             }
           ],
-          "runtimeMs": 97836
+          "runtimeMs": 605756
         },
         {
           "compId": "s19-da-mel19-254",
@@ -899,65 +1242,65 @@
           "set": "19",
           "split": "calibration",
           "trials": 2000,
-          "meanPlace": 4.544,
-          "placeSd": 2.304357611135905,
+          "meanPlace": 4.408,
+          "placeSd": 2.2959825783311167,
           "top4": {
-            "hits": 984,
+            "hits": 1048,
             "n": 2000,
-            "p": 0.492,
-            "low": 0.47012568322441206,
-            "high": 0.5139049906571961
+            "p": 0.524,
+            "low": 0.5020867246621958,
+            "high": 0.5458212536929796
           },
           "first": {
-            "hits": 254,
+            "hits": 273,
             "n": 2000,
-            "p": 0.127,
-            "low": 0.11311836976019432,
-            "high": 0.14231179996978835
+            "p": 0.1365,
+            "low": 0.12214855111260355,
+            "high": 0.1522451933829694
           },
           "publicPlace": 4.4239228952,
           "publicTop4": 0.5371596762325239,
           "publicFirst": 0.08977189109639441,
-          "placeError": 0.1200771048,
-          "top4Error": -0.045159676232523926,
-          "firstError": 0.03722810890360559,
-          "scoredFights": 33295,
+          "placeError": -0.015922895199999232,
+          "top4Error": -0.013159676232523898,
+          "firstError": 0.0467281089036056,
+          "scoredFights": 33604,
           "unscoredFights": 0,
           "stages": [
             {
               "id": "2-1",
               "n": 2000,
-              "meanScore": -5.384700868020308,
-              "meanPredictedPlace": 5.384700868020308,
+              "meanScore": -5.053058852103449,
+              "meanPredictedPlace": 5.053058852103449,
               "meanHp": 100,
               "meanHpCountingEliminated": 100
             },
             {
               "id": "3-2",
               "n": 2000,
-              "meanScore": -5.504882976354159,
-              "meanPredictedPlace": 5.504882976354159,
-              "meanHp": 75.427,
-              "meanHpCountingEliminated": 75.427
+              "meanScore": -4.90033792440268,
+              "meanPredictedPlace": 4.90033792440268,
+              "meanHp": 75.3345,
+              "meanHpCountingEliminated": 75.3345
             },
             {
               "id": "4-2",
               "n": 1998,
-              "meanScore": -3.3136493326370857,
-              "meanPredictedPlace": 3.3136493326370857,
-              "meanHp": 41.110610610610614,
-              "meanHpCountingEliminated": 41.0695
+              "meanScore": -5.172142947509272,
+              "meanPredictedPlace": 5.172142947509272,
+              "meanHp": 42.84234234234234,
+              "meanHpCountingEliminated": 42.7995
             },
             {
               "id": "5-1",
-              "n": 1595,
-              "meanScore": -3.2332121946927934,
-              "meanPredictedPlace": 3.2332121946927934,
-              "meanHp": 17.915987460815046,
-              "meanHpCountingEliminated": 14.288
+              "n": 1629,
+              "meanScore": -5.12593517467854,
+              "meanPredictedPlace": 5.12593517467854,
+              "meanHp": 18.848373235113566,
+              "meanHpCountingEliminated": 15.352
             }
           ],
-          "runtimeMs": 103090
+          "runtimeMs": 604690
         },
         {
           "compId": "s19-classical-jhin",
@@ -965,65 +1308,65 @@
           "set": "19",
           "split": "calibration",
           "trials": 2000,
-          "meanPlace": 4.352,
-          "placeSd": 2.2436791214431744,
+          "meanPlace": 4.517,
+          "placeSd": 2.2424787624412494,
           "top4": {
-            "hits": 1053,
+            "hits": 1003,
             "n": 2000,
-            "p": 0.5265,
-            "low": 0.5045874561669267,
-            "high": 0.548310936600246
+            "p": 0.5015,
+            "low": 0.47960477189442546,
+            "high": 0.5233894767527728
           },
           "first": {
-            "hits": 255,
+            "hits": 228,
             "n": 2000,
-            "p": 0.1275,
-            "low": 0.11359300023966479,
-            "high": 0.14283525237271738
+            "p": 0.114,
+            "low": 0.10080500983136247,
+            "high": 0.12867500495623352
           },
           "publicPlace": 5.343458193,
           "publicTop4": 0.3316525326610131,
           "publicFirst": 0.025899610359844144,
-          "placeError": -0.9914581929999997,
-          "top4Error": 0.1948474673389869,
-          "firstError": 0.10160038964015586,
-          "scoredFights": 33724,
+          "placeError": -0.8264581929999997,
+          "top4Error": 0.16984746733898687,
+          "firstError": 0.08810038964015586,
+          "scoredFights": 33464,
           "unscoredFights": 0,
           "stages": [
             {
               "id": "2-1",
               "n": 2000,
-              "meanScore": -5.340857251398609,
-              "meanPredictedPlace": 5.340857251398609,
+              "meanScore": -5.065808130786985,
+              "meanPredictedPlace": 5.065808130786985,
               "meanHp": 100,
               "meanHpCountingEliminated": 100
             },
             {
               "id": "3-2",
               "n": 2000,
-              "meanScore": -5.638868461210326,
-              "meanPredictedPlace": 5.638868461210326,
-              "meanHp": 75.052,
-              "meanHpCountingEliminated": 75.052
+              "meanScore": -4.981504765593841,
+              "meanPredictedPlace": 4.981504765593841,
+              "meanHp": 75.042,
+              "meanHpCountingEliminated": 75.042
             },
             {
               "id": "4-2",
               "n": 1998,
-              "meanScore": -2.9496340507322745,
-              "meanPredictedPlace": 2.9496340507322745,
-              "meanHp": 42.467467467467465,
-              "meanHpCountingEliminated": 42.425
+              "meanScore": -6.12519450613204,
+              "meanPredictedPlace": 6.12519450613204,
+              "meanHp": 42.25825825825826,
+              "meanHpCountingEliminated": 42.216
             },
             {
               "id": "5-1",
-              "n": 1666,
-              "meanScore": -2.955703120900753,
-              "meanPredictedPlace": 2.955703120900753,
-              "meanHp": 18.633853541416567,
-              "meanHpCountingEliminated": 15.522
+              "n": 1646,
+              "meanScore": -6.364129224714989,
+              "meanPredictedPlace": 6.364129224714989,
+              "meanHp": 17.345078979343864,
+              "meanHpCountingEliminated": 14.275
             }
           ],
-          "runtimeMs": 100325
+          "runtimeMs": 523607
         },
         {
           "compId": "s19-da-jinx19-1115",
@@ -1031,65 +1374,65 @@
           "set": "19",
           "split": "validation",
           "trials": 2000,
-          "meanPlace": 4.412,
-          "placeSd": 2.2497235385709082,
+          "meanPlace": 4.5035,
+          "placeSd": 2.267595146846109,
           "top4": {
-            "hits": 1053,
+            "hits": 1015,
             "n": 2000,
-            "p": 0.5265,
-            "low": 0.5045874561669267,
-            "high": 0.548310936600246
+            "p": 0.5075,
+            "low": 0.48559562917850285,
+            "high": 0.5293756140574895
           },
           "first": {
-            "hits": 230,
+            "hits": 231,
             "n": 2000,
-            "p": 0.115,
-            "low": 0.10175025909877684,
-            "high": 0.12972592145361814
+            "p": 0.1155,
+            "low": 0.10222300962724137,
+            "high": 0.1302512538075531
           },
           "publicPlace": 5.3215386927,
           "publicTop4": 0.3268669169795578,
           "publicFirst": 0.019816437213183144,
-          "placeError": -0.9095386927,
-          "top4Error": 0.1996330830204422,
-          "firstError": 0.09518356278681686,
-          "scoredFights": 33617,
+          "placeError": -0.8180386927000001,
+          "top4Error": 0.18063308302044218,
+          "firstError": 0.09568356278681686,
+          "scoredFights": 33475,
           "unscoredFights": 0,
           "stages": [
             {
               "id": "2-1",
               "n": 2000,
-              "meanScore": -5.352605504461759,
-              "meanPredictedPlace": 5.352605504461759,
+              "meanScore": -5.0361700491238945,
+              "meanPredictedPlace": 5.0361700491238945,
               "meanHp": 100,
               "meanHpCountingEliminated": 100
             },
             {
               "id": "3-2",
               "n": 2000,
-              "meanScore": -5.764958635978307,
-              "meanPredictedPlace": 5.764958635978307,
-              "meanHp": 75.3445,
-              "meanHpCountingEliminated": 75.3445
+              "meanScore": -4.950439161464739,
+              "meanPredictedPlace": 4.950439161464739,
+              "meanHp": 75.4105,
+              "meanHpCountingEliminated": 75.4105
             },
             {
               "id": "4-2",
               "n": 1999,
-              "meanScore": -3.4837222765509033,
-              "meanPredictedPlace": 3.4837222765509033,
-              "meanHp": 42.99049524762381,
-              "meanHpCountingEliminated": 42.969
+              "meanScore": -6.718429806494885,
+              "meanPredictedPlace": 6.718429806494885,
+              "meanHp": 42.35967983991996,
+              "meanHpCountingEliminated": 42.3385
             },
             {
               "id": "5-1",
-              "n": 1635,
-              "meanScore": -3.59514732129524,
-              "meanPredictedPlace": 3.59514732129524,
-              "meanHp": 18.992048929663607,
-              "meanHpCountingEliminated": 15.526
+              "n": 1618,
+              "meanScore": -7.161109419756345,
+              "meanPredictedPlace": 7.161109419756345,
+              "meanHp": 18.4610630407911,
+              "meanHpCountingEliminated": 14.935
             }
           ],
-          "runtimeMs": 101259
+          "runtimeMs": 529794
         },
         {
           "compId": "s19-choreographer-ahri",
@@ -1097,21 +1440,21 @@
           "set": "19",
           "split": "validation",
           "trials": 2000,
-          "meanPlace": 4.3855,
-          "placeSd": 2.2686757701355265,
+          "meanPlace": 4.541,
+          "placeSd": 2.280420794502622,
           "top4": {
-            "hits": 1040,
+            "hits": 986,
             "n": 2000,
-            "p": 0.52,
-            "low": 0.49808669426004354,
-            "high": 0.5418366210359359
+            "p": 0.493,
+            "low": 0.47112311051845723,
+            "high": 0.5149037291279499
           },
           "first": {
-            "hits": 272,
+            "hits": 245,
             "n": 2000,
-            "p": 0.136,
-            "low": 0.12167265345770684,
-            "high": 0.15172300815546663
+            "p": 0.1225,
+            "low": 0.10885005825373274,
+            "high": 0.13759736553465451
           },
           "publicPlace": null,
           "publicTop4": null,
@@ -1119,59 +1462,59 @@
           "placeError": null,
           "top4Error": null,
           "firstError": null,
-          "scoredFights": 33619,
+          "scoredFights": 33351,
           "unscoredFights": 0,
           "stages": [
             {
               "id": "2-1",
               "n": 2000,
-              "meanScore": -5.266340016935437,
-              "meanPredictedPlace": 5.266340016935437,
+              "meanScore": -5.032580708809876,
+              "meanPredictedPlace": 5.032580708809876,
               "meanHp": 100,
               "meanHpCountingEliminated": 100
             },
             {
               "id": "3-2",
               "n": 2000,
-              "meanScore": -5.646752586012532,
-              "meanPredictedPlace": 5.646752586012532,
-              "meanHp": 75.334,
-              "meanHpCountingEliminated": 75.334
+              "meanScore": -5.0022660838312625,
+              "meanPredictedPlace": 5.0022660838312625,
+              "meanHp": 75.174,
+              "meanHpCountingEliminated": 75.174
             },
             {
               "id": "4-2",
               "n": 1999,
-              "meanScore": -3.112206893846613,
-              "meanPredictedPlace": 3.112206893846613,
-              "meanHp": 42.744372186093045,
-              "meanHpCountingEliminated": 42.723
+              "meanScore": -6.041165172851916,
+              "meanPredictedPlace": 6.041165172851916,
+              "meanHp": 41.72736368184092,
+              "meanHpCountingEliminated": 41.7065
             },
             {
               "id": "5-1",
-              "n": 1627,
-              "meanScore": -3.23306688236769,
-              "meanPredictedPlace": 3.23306688236769,
-              "meanHp": 19.127842655193607,
-              "meanHpCountingEliminated": 15.5605
+              "n": 1601,
+              "meanScore": -6.161063394544475,
+              "meanPredictedPlace": 6.161063394544475,
+              "meanHp": 17.950655840099937,
+              "meanHpCountingEliminated": 14.3695
             }
           ],
-          "runtimeMs": 101508
+          "runtimeMs": 608884
         }
       ],
       "calibration": {
         "n": 3,
-        "spearman": -0.5,
-        "mae": 0.6796619075666666
+        "spearman": 0.5,
+        "mae": 0.5944438376999998
       },
       "validation": {
         "n": 3,
-        "spearman": 0.5,
-        "mae": 0.8090791704333332
+        "spearman": 1,
+        "mae": 0.6090010681666668
       },
       "allPublic": {
         "n": 6,
-        "spearman": -0.14285714285714285,
-        "mae": 0.7443705389999998
+        "spearman": 0.8857142857142857,
+        "mae": 0.6017224529333333
       }
     },
     "pairs": {
@@ -1182,21 +1525,21 @@
           "set": "18",
           "split": "calibration",
           "trials": 2000,
-          "meanPlace": 4.6935,
-          "placeSd": 2.1687687174984878,
+          "meanPlace": 4.512,
+          "placeSd": 2.223703217607962,
           "top4": {
-            "hits": 928,
+            "hits": 987,
             "n": 2000,
-            "p": 0.464,
-            "low": 0.44223327537239576,
-            "high": 0.48590475709484127
+            "p": 0.4935,
+            "low": 0.4716218569513031,
+            "high": 0.5154030655775036
           },
           "first": {
-            "hits": 165,
+            "hits": 231,
             "n": 2000,
-            "p": 0.0825,
-            "low": 0.07122751562107127,
-            "high": 0.09537327757535705
+            "p": 0.1155,
+            "low": 0.10222300962724137,
+            "high": 0.1302512538075531
           },
           "publicPlace": null,
           "publicTop4": null,
@@ -1204,43 +1547,43 @@
           "placeError": null,
           "top4Error": null,
           "firstError": null,
-          "scoredFights": 32701,
+          "scoredFights": 33096,
           "unscoredFights": 0,
           "stages": [
             {
               "id": "2-1",
               "n": 2000,
-              "meanScore": -4.040328557766679,
-              "meanPredictedPlace": 4.040328557766679,
+              "meanScore": -4.618571905474656,
+              "meanPredictedPlace": 4.618571905474656,
               "meanHp": 100,
               "meanHpCountingEliminated": 100
             },
             {
               "id": "3-2",
               "n": 2000,
-              "meanScore": -3.6865884559744706,
-              "meanPredictedPlace": 3.6865884559744706,
-              "meanHp": 75.6925,
-              "meanHpCountingEliminated": 75.6925
+              "meanScore": -4.363135314025704,
+              "meanPredictedPlace": 4.363135314025704,
+              "meanHp": 75.9095,
+              "meanHpCountingEliminated": 75.9095
             },
             {
               "id": "4-2",
               "n": 1999,
-              "meanScore": -3.161939625151265,
-              "meanPredictedPlace": 3.161939625151265,
-              "meanHp": 41.57078539269635,
-              "meanHpCountingEliminated": 41.55
+              "meanScore": -4.892292421694369,
+              "meanPredictedPlace": 4.892292421694369,
+              "meanHp": 42.306153076538266,
+              "meanHpCountingEliminated": 42.285
             },
             {
               "id": "5-1",
-              "n": 1568,
-              "meanScore": -3.12465097862931,
-              "meanPredictedPlace": 3.12465097862931,
-              "meanHp": 16.037627551020407,
-              "meanHpCountingEliminated": 12.5735
+              "n": 1605,
+              "meanScore": -4.707033085304341,
+              "meanPredictedPlace": 4.707033085304341,
+              "meanHp": 17.56386292834891,
+              "meanHpCountingEliminated": 14.095
             }
           ],
-          "runtimeMs": 120032
+          "runtimeMs": 700720
         },
         {
           "compId": "da-18-ahri-21947260",
@@ -1248,65 +1591,65 @@
           "set": "18",
           "split": "calibration",
           "trials": 2000,
-          "meanPlace": 4.5245,
-          "placeSd": 2.2321289725282423,
+          "meanPlace": 4.4905,
+          "placeSd": 2.2930132467999536,
           "top4": {
-            "hits": 991,
+            "hits": 996,
             "n": 2000,
-            "p": 0.4955,
-            "low": 0.47361706123498704,
-            "high": 0.5174001928234175
+            "p": 0.498,
+            "low": 0.47611155828318563,
+            "high": 0.5198961101872164
           },
           "first": {
-            "hits": 218,
+            "hits": 254,
             "n": 2000,
-            "p": 0.109,
-            "low": 0.09608392673815988,
-            "high": 0.12341525922544125
+            "p": 0.127,
+            "low": 0.11311836976019432,
+            "high": 0.14231179996978835
           },
           "publicPlace": 5.4559504249,
           "publicTop4": 0.3045356371490281,
           "publicFirst": 0.0367170626349892,
-          "placeError": -0.9314504249000004,
-          "top4Error": 0.1909643628509719,
-          "firstError": 0.07228293736501079,
-          "scoredFights": 33031,
+          "placeError": -0.9654504249000002,
+          "top4Error": 0.1934643628509719,
+          "firstError": 0.0902829373650108,
+          "scoredFights": 33102,
           "unscoredFights": 0,
           "stages": [
             {
               "id": "2-1",
               "n": 2000,
-              "meanScore": -3.859895525360405,
-              "meanPredictedPlace": 3.859895525360405,
+              "meanScore": -4.464586172499216,
+              "meanPredictedPlace": 4.464586172499216,
               "meanHp": 100,
               "meanHpCountingEliminated": 100
             },
             {
               "id": "3-2",
               "n": 2000,
-              "meanScore": -3.2677067998364273,
-              "meanPredictedPlace": 3.2677067998364273,
-              "meanHp": 75.268,
-              "meanHpCountingEliminated": 75.268
+              "meanScore": -3.8188806535300457,
+              "meanPredictedPlace": 3.8188806535300457,
+              "meanHp": 75.145,
+              "meanHpCountingEliminated": 75.145
             },
             {
               "id": "4-2",
-              "n": 1997,
-              "meanScore": -2.4589523216664992,
-              "meanPredictedPlace": 2.4589523216664992,
-              "meanHp": 42.485227841762644,
-              "meanHpCountingEliminated": 42.4215
+              "n": 1998,
+              "meanScore": -3.585155352345248,
+              "meanPredictedPlace": 3.585155352345248,
+              "meanHp": 42.048548548548546,
+              "meanHpCountingEliminated": 42.0065
             },
             {
               "id": "5-1",
-              "n": 1581,
-              "meanScore": -2.197593270376204,
-              "meanPredictedPlace": 2.197593270376204,
-              "meanHp": 18.278937381404173,
-              "meanHpCountingEliminated": 14.4495
+              "n": 1558,
+              "meanScore": -3.1908508992155236,
+              "meanPredictedPlace": 3.1908508992155236,
+              "meanHp": 18.413350449293965,
+              "meanHpCountingEliminated": 14.344
             }
           ],
-          "runtimeMs": 118564
+          "runtimeMs": 610413
         },
         {
           "compId": "da-18-alune",
@@ -1314,212 +1657,14 @@
           "set": "18",
           "split": "validation",
           "trials": 2000,
-          "meanPlace": 4.3685,
-          "placeSd": 2.355994004661313,
+          "meanPlace": 4.477,
+          "placeSd": 2.32819049907864,
           "top4": {
-            "hits": 1054,
+            "hits": 996,
             "n": 2000,
-            "p": 0.527,
-            "low": 0.5050876682823373,
-            "high": 0.548808807367235
-          },
-          "first": {
-            "hits": 308,
-            "n": 2000,
-            "p": 0.154,
-            "low": 0.1388453030142302,
-            "high": 0.17048134236532475
-          },
-          "publicPlace": 3.5664183348,
-          "publicTop4": 0.647735708982925,
-          "publicFirst": 0.29398663697104677,
-          "placeError": 0.8020816652000002,
-          "top4Error": -0.12073570898292496,
-          "firstError": -0.13998663697104677,
-          "scoredFights": 33234,
-          "unscoredFights": 0,
-          "stages": [
-            {
-              "id": "2-1",
-              "n": 2000,
-              "meanScore": -3.894848128374893,
-              "meanPredictedPlace": 3.894848128374893,
-              "meanHp": 100,
-              "meanHpCountingEliminated": 100
-            },
-            {
-              "id": "3-2",
-              "n": 2000,
-              "meanScore": -3.394327628306108,
-              "meanPredictedPlace": 3.394327628306108,
-              "meanHp": 75.6395,
-              "meanHpCountingEliminated": 75.6395
-            },
-            {
-              "id": "4-2",
-              "n": 1996,
-              "meanScore": -2.6892457891392105,
-              "meanPredictedPlace": 2.6892457891392105,
-              "meanHp": 42.07615230460922,
-              "meanHpCountingEliminated": 41.992
-            },
-            {
-              "id": "5-1",
-              "n": 1554,
-              "meanScore": -1.4728770435374814,
-              "meanPredictedPlace": 1.4728770435374814,
-              "meanHp": 18.97104247104247,
-              "meanHpCountingEliminated": 14.7405
-            }
-          ],
-          "runtimeMs": 122750
-        },
-        {
-          "compId": "s19-hyperpop-ziggs",
-          "compName": "하이퍼팝 · 직스",
-          "set": "19",
-          "split": "validation",
-          "trials": 2000,
-          "meanPlace": 5.368,
-          "placeSd": 2.099422777812998,
-          "top4": {
-            "hits": 664,
-            "n": 2000,
-            "p": 0.332,
-            "low": 0.31169989338535886,
-            "high": 0.35294425812841346
-          },
-          "first": {
-            "hits": 96,
-            "n": 2000,
-            "p": 0.048,
-            "low": 0.0394667769183416,
-            "high": 0.0582662973925221
-          },
-          "publicPlace": 4.5968828466,
-          "publicTop4": 0.5009810333551341,
-          "publicFirst": 0.09352517985611511,
-          "placeError": 0.7711171534000005,
-          "top4Error": -0.1689810333551341,
-          "firstError": -0.04552517985611511,
-          "scoredFights": 31749,
-          "unscoredFights": 0,
-          "stages": [
-            {
-              "id": "2-1",
-              "n": 2000,
-              "meanScore": -5.155056186342588,
-              "meanPredictedPlace": 5.155056186342588,
-              "meanHp": 100,
-              "meanHpCountingEliminated": 100
-            },
-            {
-              "id": "3-2",
-              "n": 2000,
-              "meanScore": -5.266230411825612,
-              "meanPredictedPlace": 5.266230411825612,
-              "meanHp": 75.337,
-              "meanHpCountingEliminated": 75.337
-            },
-            {
-              "id": "4-2",
-              "n": 2000,
-              "meanScore": -6.348478640184231,
-              "meanPredictedPlace": 6.348478640184231,
-              "meanHp": 39.284,
-              "meanHpCountingEliminated": 39.284
-            },
-            {
-              "id": "5-1",
-              "n": 1409,
-              "meanScore": -5.121491943420371,
-              "meanPredictedPlace": 5.121491943420371,
-              "meanHp": 12.93541518807665,
-              "meanHpCountingEliminated": 9.113
-            }
-          ],
-          "runtimeMs": 97839
-        },
-        {
-          "compId": "s19-da-mel19-254",
-          "compName": "락 · 멜",
-          "set": "19",
-          "split": "calibration",
-          "trials": 2000,
-          "meanPlace": 4.427,
-          "placeSd": 2.3187649729974673,
-          "top4": {
-            "hits": 1026,
-            "n": 2000,
-            "p": 0.513,
-            "low": 0.49109001342316755,
-            "high": 0.534860141519219
-          },
-          "first": {
-            "hits": 292,
-            "n": 2000,
-            "p": 0.146,
-            "low": 0.13120305076383465,
-            "high": 0.1621542684973285
-          },
-          "publicPlace": 4.4239228952,
-          "publicTop4": 0.5371596762325239,
-          "publicFirst": 0.08977189109639441,
-          "placeError": 0.003077104800000008,
-          "top4Error": -0.024159676232523908,
-          "firstError": 0.05622810890360558,
-          "scoredFights": 33479,
-          "unscoredFights": 0,
-          "stages": [
-            {
-              "id": "2-1",
-              "n": 2000,
-              "meanScore": -5.114978831863235,
-              "meanPredictedPlace": 5.114978831863235,
-              "meanHp": 100,
-              "meanHpCountingEliminated": 100
-            },
-            {
-              "id": "3-2",
-              "n": 2000,
-              "meanScore": -5.189398612587791,
-              "meanPredictedPlace": 5.189398612587791,
-              "meanHp": 75.413,
-              "meanHpCountingEliminated": 75.413
-            },
-            {
-              "id": "4-2",
-              "n": 1998,
-              "meanScore": -2.718342406380523,
-              "meanPredictedPlace": 2.718342406380523,
-              "meanHp": 41.34384384384384,
-              "meanHpCountingEliminated": 41.3025
-            },
-            {
-              "id": "5-1",
-              "n": 1620,
-              "meanScore": -2.2300823346342473,
-              "meanPredictedPlace": 2.2300823346342473,
-              "meanHp": 18.175925925925927,
-              "meanHpCountingEliminated": 14.7225
-            }
-          ],
-          "runtimeMs": 102909
-        },
-        {
-          "compId": "s19-classical-jhin",
-          "compName": "클래식 · 진",
-          "set": "19",
-          "split": "calibration",
-          "trials": 2000,
-          "meanPlace": 4.257,
-          "placeSd": 2.242978154151311,
-          "top4": {
-            "hits": 1088,
-            "n": 2000,
-            "p": 0.544,
-            "low": 0.5221079652451877,
-            "high": 0.5657233284059673
+            "p": 0.498,
+            "low": 0.47611155828318563,
+            "high": 0.5198961101872164
           },
           "first": {
             "hits": 275,
@@ -1528,49 +1673,247 @@
             "low": 0.12310054795173729,
             "high": 0.15328936230863463
           },
-          "publicPlace": 5.343458193,
-          "publicTop4": 0.3316525326610131,
-          "publicFirst": 0.025899610359844144,
-          "placeError": -1.0864581930000003,
-          "top4Error": 0.21234746733898696,
-          "firstError": 0.11160038964015587,
-          "scoredFights": 33953,
+          "publicPlace": 3.5664183348,
+          "publicTop4": 0.647735708982925,
+          "publicFirst": 0.29398663697104677,
+          "placeError": 0.9105816652000005,
+          "top4Error": -0.149735708982925,
+          "firstError": -0.15648663697104676,
+          "scoredFights": 33001,
           "unscoredFights": 0,
           "stages": [
             {
               "id": "2-1",
               "n": 2000,
-              "meanScore": -5.070578588575709,
-              "meanPredictedPlace": 5.070578588575709,
+              "meanScore": -4.519715468557681,
+              "meanPredictedPlace": 4.519715468557681,
               "meanHp": 100,
               "meanHpCountingEliminated": 100
             },
             {
               "id": "3-2",
               "n": 2000,
-              "meanScore": -5.3583723435305926,
-              "meanPredictedPlace": 5.3583723435305926,
-              "meanHp": 75.012,
-              "meanHpCountingEliminated": 75.012
+              "meanScore": -4.041795320920266,
+              "meanPredictedPlace": 4.041795320920266,
+              "meanHp": 75.641,
+              "meanHpCountingEliminated": 75.641
             },
             {
               "id": "4-2",
-              "n": 1999,
-              "meanScore": -2.3294533560477007,
-              "meanPredictedPlace": 2.3294533560477007,
-              "meanHp": 42.57828914457229,
-              "meanHpCountingEliminated": 42.557
+              "n": 1996,
+              "meanScore": -3.830520969458383,
+              "meanPredictedPlace": 3.830520969458383,
+              "meanHp": 41.97294589178357,
+              "meanHpCountingEliminated": 41.889
             },
             {
               "id": "5-1",
-              "n": 1686,
-              "meanScore": -1.99291703954092,
-              "meanPredictedPlace": 1.99291703954092,
-              "meanHp": 19.25385527876631,
-              "meanHpCountingEliminated": 16.231
+              "n": 1559,
+              "meanScore": -3.799458515215652,
+              "meanPredictedPlace": 3.799458515215652,
+              "meanHp": 18.14175753688262,
+              "meanHpCountingEliminated": 14.1415
             }
           ],
-          "runtimeMs": 100749
+          "runtimeMs": 640152
+        },
+        {
+          "compId": "s19-hyperpop-ziggs",
+          "compName": "하이퍼팝 · 직스",
+          "set": "19",
+          "split": "validation",
+          "trials": 2000,
+          "meanPlace": 4.5195,
+          "placeSd": 2.317459762325987,
+          "top4": {
+            "hits": 992,
+            "n": 2000,
+            "p": 0.496,
+            "low": 0.47411591694038363,
+            "high": 0.5178994200004204
+          },
+          "first": {
+            "hits": 254,
+            "n": 2000,
+            "p": 0.127,
+            "low": 0.11311836976019432,
+            "high": 0.14231179996978835
+          },
+          "publicPlace": 4.5968828466,
+          "publicTop4": 0.5009810333551341,
+          "publicFirst": 0.09352517985611511,
+          "placeError": -0.07738284659999994,
+          "top4Error": -0.004981033355134112,
+          "firstError": 0.03347482014388489,
+          "scoredFights": 33593,
+          "unscoredFights": 0,
+          "stages": [
+            {
+              "id": "2-1",
+              "n": 2000,
+              "meanScore": -4.764187724683271,
+              "meanPredictedPlace": 4.764187724683271,
+              "meanHp": 100,
+              "meanHpCountingEliminated": 100
+            },
+            {
+              "id": "3-2",
+              "n": 2000,
+              "meanScore": -4.617345349106019,
+              "meanPredictedPlace": 4.617345349106019,
+              "meanHp": 75.27,
+              "meanHpCountingEliminated": 75.27
+            },
+            {
+              "id": "4-2",
+              "n": 2000,
+              "meanScore": -4.613633251036174,
+              "meanPredictedPlace": 4.613633251036174,
+              "meanHp": 42.115,
+              "meanHpCountingEliminated": 42.115
+            },
+            {
+              "id": "5-1",
+              "n": 1622,
+              "meanScore": -4.453519561977039,
+              "meanPredictedPlace": 4.453519561977039,
+              "meanHp": 18.451294697903823,
+              "meanHpCountingEliminated": 14.964
+            }
+          ],
+          "runtimeMs": 598807
+        },
+        {
+          "compId": "s19-da-mel19-254",
+          "compName": "락 · 멜",
+          "set": "19",
+          "split": "calibration",
+          "trials": 2000,
+          "meanPlace": 4.407,
+          "placeSd": 2.293981473334067,
+          "top4": {
+            "hits": 1052,
+            "n": 2000,
+            "p": 0.526,
+            "low": 0.5040872659942158,
+            "high": 0.5478130438905576
+          },
+          "first": {
+            "hits": 272,
+            "n": 2000,
+            "p": 0.136,
+            "low": 0.12167265345770684,
+            "high": 0.15172300815546663
+          },
+          "publicPlace": 4.4239228952,
+          "publicTop4": 0.5371596762325239,
+          "publicFirst": 0.08977189109639441,
+          "placeError": -0.016922895199999566,
+          "top4Error": -0.011159676232523896,
+          "firstError": 0.0462281089036056,
+          "scoredFights": 33609,
+          "unscoredFights": 0,
+          "stages": [
+            {
+              "id": "2-1",
+              "n": 2000,
+              "meanScore": -4.762283281288378,
+              "meanPredictedPlace": 4.762283281288378,
+              "meanHp": 100,
+              "meanHpCountingEliminated": 100
+            },
+            {
+              "id": "3-2",
+              "n": 2000,
+              "meanScore": -4.5969197944628375,
+              "meanPredictedPlace": 4.5969197944628375,
+              "meanHp": 75.3535,
+              "meanHpCountingEliminated": 75.3535
+            },
+            {
+              "id": "4-2",
+              "n": 1998,
+              "meanScore": -4.651528165284862,
+              "meanPredictedPlace": 4.651528165284862,
+              "meanHp": 42.83933933933934,
+              "meanHpCountingEliminated": 42.7965
+            },
+            {
+              "id": "5-1",
+              "n": 1629,
+              "meanScore": -4.5749775595054345,
+              "meanPredictedPlace": 4.5749775595054345,
+              "meanHp": 18.8195211786372,
+              "meanHpCountingEliminated": 15.3285
+            }
+          ],
+          "runtimeMs": 607004
+        },
+        {
+          "compId": "s19-classical-jhin",
+          "compName": "클래식 · 진",
+          "set": "19",
+          "split": "calibration",
+          "trials": 2000,
+          "meanPlace": 4.5255,
+          "placeSd": 2.238381055584596,
+          "top4": {
+            "hits": 1005,
+            "n": 2000,
+            "p": 0.5025,
+            "low": 0.48060302958215084,
+            "high": 0.5243873848298466
+          },
+          "first": {
+            "hits": 222,
+            "n": 2000,
+            "p": 0.111,
+            "low": 0.09797131125099574,
+            "high": 0.12552020624220334
+          },
+          "publicPlace": 5.343458193,
+          "publicTop4": 0.3316525326610131,
+          "publicFirst": 0.025899610359844144,
+          "placeError": -0.817958193,
+          "top4Error": 0.17084746733898687,
+          "firstError": 0.08510038964015586,
+          "scoredFights": 33424,
+          "unscoredFights": 0,
+          "stages": [
+            {
+              "id": "2-1",
+              "n": 2000,
+              "meanScore": -4.772382806883986,
+              "meanPredictedPlace": 4.772382806883986,
+              "meanHp": 100,
+              "meanHpCountingEliminated": 100
+            },
+            {
+              "id": "3-2",
+              "n": 2000,
+              "meanScore": -4.681317662169479,
+              "meanPredictedPlace": 4.681317662169479,
+              "meanHp": 75.024,
+              "meanHpCountingEliminated": 75.024
+            },
+            {
+              "id": "4-2",
+              "n": 1998,
+              "meanScore": -5.53581838424045,
+              "meanPredictedPlace": 5.53581838424045,
+              "meanHp": 42.22172172172172,
+              "meanHpCountingEliminated": 42.1795
+            },
+            {
+              "id": "5-1",
+              "n": 1641,
+              "meanScore": -5.684232385760842,
+              "meanPredictedPlace": 5.684232385760842,
+              "meanHp": 17.480195003046923,
+              "meanHpCountingEliminated": 14.3425
+            }
+          ],
+          "runtimeMs": 514852
         },
         {
           "compId": "s19-da-jinx19-1115",
@@ -1578,65 +1921,65 @@
           "set": "19",
           "split": "validation",
           "trials": 2000,
-          "meanPlace": 4.4835,
-          "placeSd": 2.2211996195749735,
+          "meanPlace": 4.488,
+          "placeSd": 2.2783450133814256,
           "top4": {
-            "hits": 1030,
+            "hits": 1021,
             "n": 2000,
-            "p": 0.515,
-            "low": 0.49308862740470755,
-            "high": 0.5368538590672771
+            "p": 0.5105,
+            "low": 0.4885922380698428,
+            "high": 0.5323675024605464
           },
           "first": {
-            "hits": 194,
+            "hits": 234,
             "n": 2000,
-            "p": 0.097,
-            "low": 0.08479110556577746,
-            "high": 0.110754091220236
+            "p": 0.117,
+            "low": 0.1036417591593104,
+            "high": 0.13182675292268253
           },
           "publicPlace": 5.3215386927,
           "publicTop4": 0.3268669169795578,
           "publicFirst": 0.019816437213183144,
-          "placeError": -0.8380386926999996,
-          "top4Error": 0.18813308302044224,
-          "firstError": 0.07718356278681686,
-          "scoredFights": 33458,
+          "placeError": -0.8335386926999995,
+          "top4Error": 0.18363308302044218,
+          "firstError": 0.09718356278681686,
+          "scoredFights": 33500,
           "unscoredFights": 0,
           "stages": [
             {
               "id": "2-1",
               "n": 2000,
-              "meanScore": -5.089097488118564,
-              "meanPredictedPlace": 5.089097488118564,
+              "meanScore": -4.7267225361928045,
+              "meanPredictedPlace": 4.7267225361928045,
               "meanHp": 100,
               "meanHpCountingEliminated": 100
             },
             {
               "id": "3-2",
               "n": 2000,
-              "meanScore": -5.403855719073446,
-              "meanPredictedPlace": 5.403855719073446,
-              "meanHp": 75.39,
-              "meanHpCountingEliminated": 75.39
+              "meanScore": -4.535902684584767,
+              "meanPredictedPlace": 4.535902684584767,
+              "meanHp": 75.443,
+              "meanHpCountingEliminated": 75.443
             },
             {
               "id": "4-2",
               "n": 1999,
-              "meanScore": -3.4329345952138364,
-              "meanPredictedPlace": 3.4329345952138364,
-              "meanHp": 42.76538269134567,
-              "meanHpCountingEliminated": 42.744
+              "meanScore": -6.081258150520991,
+              "meanPredictedPlace": 6.081258150520991,
+              "meanHp": 42.47423711855928,
+              "meanHpCountingEliminated": 42.453
             },
             {
               "id": "5-1",
-              "n": 1623,
-              "meanScore": -3.4361418285019623,
-              "meanPredictedPlace": 3.4361418285019623,
-              "meanHp": 18.348120764017253,
-              "meanHpCountingEliminated": 14.8895
+              "n": 1617,
+              "meanScore": -6.436087718322389,
+              "meanPredictedPlace": 6.436087718322389,
+              "meanHp": 18.6134817563389,
+              "meanHpCountingEliminated": 15.049
             }
           ],
-          "runtimeMs": 103198
+          "runtimeMs": 522476
         },
         {
           "compId": "s19-choreographer-ahri",
@@ -1644,21 +1987,21 @@
           "set": "19",
           "split": "validation",
           "trials": 2000,
-          "meanPlace": 4.428,
-          "placeSd": 2.2584986163378606,
+          "meanPlace": 4.5595,
+          "placeSd": 2.2718846251515505,
           "top4": {
-            "hits": 1022,
+            "hits": 982,
             "n": 2000,
-            "p": 0.511,
-            "low": 0.4890917494048374,
-            "high": 0.5328660740079515
+            "p": 0.491,
+            "low": 0.4691283433658845,
+            "high": 0.5129061647509248
           },
           "first": {
-            "hits": 257,
+            "hits": 242,
             "n": 2000,
-            "p": 0.1285,
-            "low": 0.11454248088520486,
-            "high": 0.14388193749197625
+            "p": 0.121,
+            "low": 0.1074286632327509,
+            "high": 0.1360245119084379
           },
           "publicPlace": null,
           "publicTop4": null,
@@ -1666,59 +2009,59 @@
           "placeError": null,
           "top4Error": null,
           "firstError": null,
-          "scoredFights": 33520,
+          "scoredFights": 33300,
           "unscoredFights": 0,
           "stages": [
             {
               "id": "2-1",
               "n": 2000,
-              "meanScore": -4.9959306225463225,
-              "meanPredictedPlace": 4.9959306225463225,
+              "meanScore": -4.731923074892131,
+              "meanPredictedPlace": 4.731923074892131,
               "meanHp": 100,
               "meanHpCountingEliminated": 100
             },
             {
               "id": "3-2",
               "n": 2000,
-              "meanScore": -5.35438404981171,
-              "meanPredictedPlace": 5.35438404981171,
-              "meanHp": 75.366,
-              "meanHpCountingEliminated": 75.366
+              "meanScore": -4.6547863215745835,
+              "meanPredictedPlace": 4.6547863215745835,
+              "meanHp": 75.165,
+              "meanHpCountingEliminated": 75.165
             },
             {
               "id": "4-2",
-              "n": 2000,
-              "meanScore": -2.92874598722642,
-              "meanPredictedPlace": 2.92874598722642,
-              "meanHp": 42.6665,
-              "meanHpCountingEliminated": 42.6665
+              "n": 1999,
+              "meanScore": -5.489420854679285,
+              "meanPredictedPlace": 5.489420854679285,
+              "meanHp": 41.69534767383692,
+              "meanHpCountingEliminated": 41.6745
             },
             {
               "id": "5-1",
-              "n": 1621,
-              "meanScore": -2.8809362632985365,
-              "meanPredictedPlace": 2.8809362632985365,
-              "meanHp": 18.94386181369525,
-              "meanHpCountingEliminated": 15.354
+              "n": 1597,
+              "meanScore": -5.560218174856906,
+              "meanPredictedPlace": 5.560218174856906,
+              "meanHp": 17.80275516593613,
+              "meanHpCountingEliminated": 14.2155
             }
           ],
-          "runtimeMs": 103392
+          "runtimeMs": 1395520
         }
       ],
       "calibration": {
         "n": 3,
         "spearman": 0.5,
-        "mae": 0.6736619075666669
+        "mae": 0.6001105043666666
       },
       "validation": {
         "n": 3,
         "spearman": 0.5,
-        "mae": 0.8037458371000001
+        "mae": 0.6071677348333333
       },
       "allPublic": {
         "n": 6,
-        "spearman": 0.2,
-        "mae": 0.7387038723333336
+        "spearman": 0.6571428571428571,
+        "mae": 0.6036391195999999
       }
     },
     "full": {
@@ -1729,21 +2072,21 @@
           "set": "18",
           "split": "calibration",
           "trials": 2000,
-          "meanPlace": 4.6255,
-          "placeSd": 2.2118430663137074,
+          "meanPlace": 4.506,
+          "placeSd": 2.2286686608825566,
           "top4": {
-            "hits": 938,
+            "hits": 988,
             "n": 2000,
-            "p": 0.469,
-            "low": 0.4472090168711406,
-            "high": 0.49090984442009117
+            "p": 0.494,
+            "low": 0.4721206252401644,
+            "high": 0.5159023801710417
           },
           "first": {
-            "hits": 204,
+            "hits": 236,
             "n": 2000,
-            "p": 0.102,
-            "low": 0.08948963748908759,
-            "high": 0.11603638812092071
+            "p": 0.118,
+            "low": 0.10458800254130629,
+            "high": 0.13287667530548558
           },
           "publicPlace": null,
           "publicTop4": null,
@@ -1751,43 +2094,43 @@
           "placeError": null,
           "top4Error": null,
           "firstError": null,
-          "scoredFights": 32820,
+          "scoredFights": 33097,
           "unscoredFights": 0,
           "stages": [
             {
               "id": "2-1",
               "n": 2000,
-              "meanScore": -4.040328557766679,
-              "meanPredictedPlace": 4.040328557766679,
+              "meanScore": -4.618571905474656,
+              "meanPredictedPlace": 4.618571905474656,
               "meanHp": 100,
               "meanHpCountingEliminated": 100
             },
             {
               "id": "3-2",
               "n": 2000,
-              "meanScore": -3.6865884559744706,
-              "meanPredictedPlace": 3.6865884559744706,
-              "meanHp": 75.6925,
-              "meanHpCountingEliminated": 75.6925
+              "meanScore": -4.363135314025704,
+              "meanPredictedPlace": 4.363135314025704,
+              "meanHp": 75.9095,
+              "meanHpCountingEliminated": 75.9095
             },
             {
               "id": "4-2",
               "n": 1999,
-              "meanScore": -3.168240359155352,
-              "meanPredictedPlace": 3.168240359155352,
-              "meanHp": 41.585792896448226,
-              "meanHpCountingEliminated": 41.565
+              "meanScore": -4.891956844705042,
+              "meanPredictedPlace": 4.891956844705042,
+              "meanHp": 42.306153076538266,
+              "meanHpCountingEliminated": 42.285
             },
             {
               "id": "5-1",
-              "n": 1571,
-              "meanScore": -3.1311776226363066,
-              "meanPredictedPlace": 3.1311776226363066,
-              "meanHp": 16.323360916613623,
-              "meanHpCountingEliminated": 12.822
+              "n": 1605,
+              "meanScore": -4.70659948327778,
+              "meanPredictedPlace": 4.70659948327778,
+              "meanHp": 17.613084112149533,
+              "meanHpCountingEliminated": 14.1345
             }
           ],
-          "runtimeMs": 120514
+          "runtimeMs": 1503629
         },
         {
           "compId": "da-18-ahri-21947260",
@@ -1795,65 +2138,65 @@
           "set": "18",
           "split": "calibration",
           "trials": 2000,
-          "meanPlace": 4.5775,
-          "placeSd": 2.202043085409549,
+          "meanPlace": 4.499,
+          "placeSd": 2.29063288197825,
           "top4": {
-            "hits": 966,
+            "hits": 993,
             "n": 2000,
-            "p": 0.483,
-            "low": 0.46115277346535083,
-            "high": 0.5049124085330666
+            "p": 0.4965,
+            "low": 0.4746147944983598,
+            "high": 0.5183986253248437
           },
           "first": {
-            "hits": 196,
+            "hits": 250,
             "n": 2000,
-            "p": 0.098,
-            "low": 0.08572999582397371,
-            "high": 0.11181136672683871
+            "p": 0.125,
+            "low": 0.11122058877464372,
+            "high": 0.14021724942574101
           },
           "publicPlace": 5.4559504249,
           "publicTop4": 0.3045356371490281,
           "publicFirst": 0.0367170626349892,
-          "placeError": -0.8784504249000005,
-          "top4Error": 0.1784643628509719,
-          "firstError": 0.0612829373650108,
-          "scoredFights": 32920,
+          "placeError": -0.9569504249000005,
+          "top4Error": 0.1919643628509719,
+          "firstError": 0.0882829373650108,
+          "scoredFights": 33087,
           "unscoredFights": 0,
           "stages": [
             {
               "id": "2-1",
               "n": 2000,
-              "meanScore": -3.859895525360405,
-              "meanPredictedPlace": 3.859895525360405,
+              "meanScore": -4.464586172499216,
+              "meanPredictedPlace": 4.464586172499216,
               "meanHp": 100,
               "meanHpCountingEliminated": 100
             },
             {
               "id": "3-2",
               "n": 2000,
-              "meanScore": -3.2677067998364273,
-              "meanPredictedPlace": 3.2677067998364273,
-              "meanHp": 75.268,
-              "meanHpCountingEliminated": 75.268
+              "meanScore": -3.8188806535300457,
+              "meanPredictedPlace": 3.8188806535300457,
+              "meanHp": 75.145,
+              "meanHpCountingEliminated": 75.145
             },
             {
               "id": "4-2",
-              "n": 1997,
-              "meanScore": -2.532930510799152,
-              "meanPredictedPlace": 2.532930510799152,
-              "meanHp": 42.48572859288933,
-              "meanHpCountingEliminated": 42.422
+              "n": 1998,
+              "meanScore": -3.594368578172344,
+              "meanPredictedPlace": 3.594368578172344,
+              "meanHp": 42.048548548548546,
+              "meanHpCountingEliminated": 42.0065
             },
             {
               "id": "5-1",
-              "n": 1582,
-              "meanScore": -2.902725067778553,
-              "meanPredictedPlace": 2.902725067778553,
-              "meanHp": 17.630847029077117,
-              "meanHpCountingEliminated": 13.946
+              "n": 1558,
+              "meanScore": -3.385388415520634,
+              "meanPredictedPlace": 3.385388415520634,
+              "meanHp": 18.398587933247754,
+              "meanHpCountingEliminated": 14.3325
             }
           ],
-          "runtimeMs": 120347
+          "runtimeMs": 1339174
         },
         {
           "compId": "da-18-alune",
@@ -1861,65 +2204,65 @@
           "set": "18",
           "split": "validation",
           "trials": 2000,
-          "meanPlace": 4.376,
-          "placeSd": 2.3459803920749196,
+          "meanPlace": 4.4765,
+          "placeSd": 2.3277559472590843,
           "top4": {
-            "hits": 1047,
+            "hits": 997,
             "n": 2000,
-            "p": 0.5235,
-            "low": 0.5015866441524377,
-            "high": 0.5453232513203381
+            "p": 0.4985,
+            "low": 0.4766105232472271,
+            "high": 0.5203952281055745
           },
           "first": {
-            "hits": 306,
+            "hits": 275,
             "n": 2000,
-            "p": 0.153,
-            "low": 0.13788919052470294,
-            "high": 0.16944128909005307
+            "p": 0.1375,
+            "low": 0.12310054795173729,
+            "high": 0.15328936230863463
           },
           "publicPlace": 3.5664183348,
           "publicTop4": 0.647735708982925,
           "publicFirst": 0.29398663697104677,
-          "placeError": 0.8095816652000005,
-          "top4Error": -0.12423570898292502,
-          "firstError": -0.14098663697104677,
-          "scoredFights": 33213,
+          "placeError": 0.9100816651999999,
+          "top4Error": -0.14923570898292499,
+          "firstError": -0.15648663697104676,
+          "scoredFights": 32999,
           "unscoredFights": 0,
           "stages": [
             {
               "id": "2-1",
               "n": 2000,
-              "meanScore": -3.894848128374893,
-              "meanPredictedPlace": 3.894848128374893,
+              "meanScore": -4.519715468557681,
+              "meanPredictedPlace": 4.519715468557681,
               "meanHp": 100,
               "meanHpCountingEliminated": 100
             },
             {
               "id": "3-2",
               "n": 2000,
-              "meanScore": -3.394327628306108,
-              "meanPredictedPlace": 3.394327628306108,
-              "meanHp": 75.6395,
-              "meanHpCountingEliminated": 75.6395
+              "meanScore": -4.041795320920266,
+              "meanPredictedPlace": 4.041795320920266,
+              "meanHp": 75.641,
+              "meanHpCountingEliminated": 75.641
             },
             {
               "id": "4-2",
               "n": 1996,
-              "meanScore": -2.694411814812135,
-              "meanPredictedPlace": 2.694411814812135,
-              "meanHp": 42.083667334669336,
-              "meanHpCountingEliminated": 41.9995
+              "meanScore": -3.830611788871506,
+              "meanPredictedPlace": 3.830611788871506,
+              "meanHp": 41.97294589178357,
+              "meanHpCountingEliminated": 41.889
             },
             {
               "id": "5-1",
-              "n": 1556,
-              "meanScore": -1.6641139243077905,
-              "meanPredictedPlace": 1.6641139243077905,
-              "meanHp": 19.051413881748072,
-              "meanHpCountingEliminated": 14.822
+              "n": 1559,
+              "meanScore": -3.812924126543976,
+              "meanPredictedPlace": 3.812924126543976,
+              "meanHp": 18.14175753688262,
+              "meanHpCountingEliminated": 14.1415
             }
           ],
-          "runtimeMs": 124462
+          "runtimeMs": 1347097
         },
         {
           "compId": "s19-hyperpop-ziggs",
@@ -1927,65 +2270,65 @@
           "set": "19",
           "split": "validation",
           "trials": 2000,
-          "meanPlace": 5.334,
-          "placeSd": 2.118358798692989,
+          "meanPlace": 4.5195,
+          "placeSd": 2.317675505760032,
           "top4": {
-            "hits": 681,
+            "hits": 992,
             "n": 2000,
-            "p": 0.3405,
-            "low": 0.3200548537560981,
-            "high": 0.3615567067584655
+            "p": 0.496,
+            "low": 0.47411591694038363,
+            "high": 0.5178994200004204
           },
           "first": {
-            "hits": 103,
+            "hits": 254,
             "n": 2000,
-            "p": 0.0515,
-            "low": 0.042644572015083454,
-            "high": 0.06207508247257665
+            "p": 0.127,
+            "low": 0.11311836976019432,
+            "high": 0.14231179996978835
           },
           "publicPlace": 4.5968828466,
           "publicTop4": 0.5009810333551341,
           "publicFirst": 0.09352517985611511,
-          "placeError": 0.7371171533999998,
-          "top4Error": -0.16048103335513408,
-          "firstError": -0.04202517985611511,
-          "scoredFights": 31817,
+          "placeError": -0.07738284659999994,
+          "top4Error": -0.004981033355134112,
+          "firstError": 0.03347482014388489,
+          "scoredFights": 33595,
           "unscoredFights": 0,
           "stages": [
             {
               "id": "2-1",
               "n": 2000,
-              "meanScore": -5.155056186342588,
-              "meanPredictedPlace": 5.155056186342588,
+              "meanScore": -4.764187724683271,
+              "meanPredictedPlace": 4.764187724683271,
               "meanHp": 100,
               "meanHpCountingEliminated": 100
             },
             {
               "id": "3-2",
               "n": 2000,
-              "meanScore": -5.266230411825612,
-              "meanPredictedPlace": 5.266230411825612,
-              "meanHp": 75.337,
-              "meanHpCountingEliminated": 75.337
+              "meanScore": -4.617345349106019,
+              "meanPredictedPlace": 4.617345349106019,
+              "meanHp": 75.27,
+              "meanHpCountingEliminated": 75.27
             },
             {
               "id": "4-2",
               "n": 2000,
-              "meanScore": -6.345987053521493,
-              "meanPredictedPlace": 6.345987053521493,
-              "meanHp": 39.3065,
-              "meanHpCountingEliminated": 39.3065
+              "meanScore": -4.613538498579216,
+              "meanPredictedPlace": 4.613538498579216,
+              "meanHp": 42.115,
+              "meanHpCountingEliminated": 42.115
             },
             {
               "id": "5-1",
-              "n": 1416,
-              "meanScore": -5.131546569407265,
-              "meanPredictedPlace": 5.131546569407265,
-              "meanHp": 13.045197740112995,
-              "meanHpCountingEliminated": 9.236
+              "n": 1622,
+              "meanScore": -4.453303456362284,
+              "meanPredictedPlace": 4.453303456362284,
+              "meanHp": 18.482120838471022,
+              "meanHpCountingEliminated": 14.989
             }
           ],
-          "runtimeMs": 98896
+          "runtimeMs": 1397343
         },
         {
           "compId": "s19-da-mel19-254",
@@ -1993,65 +2336,65 @@
           "set": "19",
           "split": "calibration",
           "trials": 2000,
-          "meanPlace": 4.3925,
-          "placeSd": 2.322809451935297,
+          "meanPlace": 4.4075,
+          "placeSd": 2.2940016891885597,
           "top4": {
-            "hits": 1041,
+            "hits": 1051,
             "n": 2000,
-            "p": 0.5205,
-            "low": 0.4985866213710728,
-            "high": 0.5423347768073061
+            "p": 0.5255,
+            "low": 0.5035870977607456,
+            "high": 0.5473151292416282
           },
           "first": {
-            "hits": 300,
+            "hits": 272,
             "n": 2000,
-            "p": 0.15,
-            "low": 0.13502226203598425,
-            "high": 0.16631972028437483
+            "p": 0.136,
+            "low": 0.12167265345770684,
+            "high": 0.15172300815546663
           },
           "publicPlace": 4.4239228952,
           "publicTop4": 0.5371596762325239,
           "publicFirst": 0.08977189109639441,
-          "placeError": -0.03142289519999952,
-          "top4Error": -0.016659676232523957,
-          "firstError": 0.06022810890360558,
-          "scoredFights": 33551,
+          "placeError": -0.016422895199999843,
+          "top4Error": -0.011659676232523952,
+          "firstError": 0.0462281089036056,
+          "scoredFights": 33606,
           "unscoredFights": 0,
           "stages": [
             {
               "id": "2-1",
               "n": 2000,
-              "meanScore": -5.114978831863235,
-              "meanPredictedPlace": 5.114978831863235,
+              "meanScore": -4.762283281288378,
+              "meanPredictedPlace": 4.762283281288378,
               "meanHp": 100,
               "meanHpCountingEliminated": 100
             },
             {
               "id": "3-2",
               "n": 2000,
-              "meanScore": -5.189398612587791,
-              "meanPredictedPlace": 5.189398612587791,
-              "meanHp": 75.413,
-              "meanHpCountingEliminated": 75.413
+              "meanScore": -4.5969197944628375,
+              "meanPredictedPlace": 4.5969197944628375,
+              "meanHp": 75.3535,
+              "meanHpCountingEliminated": 75.3535
             },
             {
               "id": "4-2",
               "n": 1998,
-              "meanScore": -2.721739507619102,
-              "meanPredictedPlace": 2.721739507619102,
-              "meanHp": 41.35885885885886,
-              "meanHpCountingEliminated": 41.3175
+              "meanScore": -4.651507232339607,
+              "meanPredictedPlace": 4.651507232339607,
+              "meanHp": 42.83933933933934,
+              "meanHpCountingEliminated": 42.7965
             },
             {
               "id": "5-1",
-              "n": 1622,
-              "meanScore": -2.2433306421909176,
-              "meanPredictedPlace": 2.2433306421909176,
-              "meanHp": 18.520961775585697,
-              "meanHpCountingEliminated": 15.0205
+              "n": 1629,
+              "meanScore": -4.574642849559078,
+              "meanPredictedPlace": 4.574642849559078,
+              "meanHp": 18.82136279926335,
+              "meanHpCountingEliminated": 15.33
             }
           ],
-          "runtimeMs": 104131
+          "runtimeMs": 1404603
         },
         {
           "compId": "s19-classical-jhin",
@@ -2059,65 +2402,65 @@
           "set": "19",
           "split": "calibration",
           "trials": 2000,
-          "meanPlace": 4.3235,
-          "placeSd": 2.232229322896733,
+          "meanPlace": 4.5235,
+          "placeSd": 2.237732725327136,
           "top4": {
-            "hits": 1061,
+            "hits": 1005,
             "n": 2000,
-            "p": 0.5305,
-            "low": 0.5085897677903637,
-            "high": 0.552293288036005
+            "p": 0.5025,
+            "low": 0.48060302958215084,
+            "high": 0.5243873848298466
           },
           "first": {
-            "hits": 260,
+            "hits": 222,
             "n": 2000,
-            "p": 0.13,
-            "low": 0.11596724564616728,
-            "high": 0.14545142137821232
+            "p": 0.111,
+            "low": 0.09797131125099574,
+            "high": 0.12552020624220334
           },
           "publicPlace": 5.343458193,
           "publicTop4": 0.3316525326610131,
           "publicFirst": 0.025899610359844144,
-          "placeError": -1.019958193,
-          "top4Error": 0.1988474673389869,
-          "firstError": 0.10410038964015586,
-          "scoredFights": 33843,
+          "placeError": -0.8199581929999997,
+          "top4Error": 0.17084746733898687,
+          "firstError": 0.08510038964015586,
+          "scoredFights": 33430,
           "unscoredFights": 0,
           "stages": [
             {
               "id": "2-1",
               "n": 2000,
-              "meanScore": -5.070578588575709,
-              "meanPredictedPlace": 5.070578588575709,
+              "meanScore": -4.772382806883986,
+              "meanPredictedPlace": 4.772382806883986,
               "meanHp": 100,
               "meanHpCountingEliminated": 100
             },
             {
               "id": "3-2",
               "n": 2000,
-              "meanScore": -5.3583723435305926,
-              "meanPredictedPlace": 5.3583723435305926,
-              "meanHp": 75.012,
-              "meanHpCountingEliminated": 75.012
+              "meanScore": -4.681317662169479,
+              "meanPredictedPlace": 4.681317662169479,
+              "meanHp": 75.024,
+              "meanHpCountingEliminated": 75.024
             },
             {
               "id": "4-2",
-              "n": 1999,
-              "meanScore": -2.4511955746541676,
-              "meanPredictedPlace": 2.4511955746541676,
-              "meanHp": 42.55627813906953,
-              "meanHpCountingEliminated": 42.535
+              "n": 1998,
+              "meanScore": -5.528271508721084,
+              "meanPredictedPlace": 5.528271508721084,
+              "meanHp": 42.23573573573574,
+              "meanHpCountingEliminated": 42.1935
             },
             {
               "id": "5-1",
-              "n": 1676,
-              "meanScore": -2.5083397760526855,
-              "meanPredictedPlace": 2.5083397760526855,
-              "meanHp": 19.042959427207638,
-              "meanHpCountingEliminated": 15.958
+              "n": 1641,
+              "meanScore": -5.629906000297123,
+              "meanPredictedPlace": 5.629906000297123,
+              "meanHp": 17.50517976843388,
+              "meanHpCountingEliminated": 14.363
             }
           ],
-          "runtimeMs": 101059
+          "runtimeMs": 1236713
         },
         {
           "compId": "s19-da-jinx19-1115",
@@ -2125,65 +2468,65 @@
           "set": "19",
           "split": "validation",
           "trials": 2000,
-          "meanPlace": 4.4445,
-          "placeSd": 2.2380616054970437,
+          "meanPlace": 4.4875,
+          "placeSd": 2.277903367133909,
           "top4": {
-            "hits": 1046,
+            "hits": 1022,
             "n": 2000,
-            "p": 0.523,
-            "low": 0.5010865855656281,
-            "high": 0.5448252270247482
+            "p": 0.511,
+            "low": 0.4890917494048374,
+            "high": 0.5328660740079515
           },
           "first": {
-            "hits": 207,
+            "hits": 234,
             "n": 2000,
-            "p": 0.1035,
-            "low": 0.09090113877201708,
-            "high": 0.11761913548518968
+            "p": 0.117,
+            "low": 0.1036417591593104,
+            "high": 0.13182675292268253
           },
           "publicPlace": 5.3215386927,
           "publicTop4": 0.3268669169795578,
           "publicFirst": 0.019816437213183144,
-          "placeError": -0.8770386927000002,
-          "top4Error": 0.19613308302044224,
-          "firstError": 0.08368356278681685,
-          "scoredFights": 33537,
+          "placeError": -0.8340386927000001,
+          "top4Error": 0.18413308302044223,
+          "firstError": 0.09718356278681686,
+          "scoredFights": 33505,
           "unscoredFights": 0,
           "stages": [
             {
               "id": "2-1",
               "n": 2000,
-              "meanScore": -5.089097488118564,
-              "meanPredictedPlace": 5.089097488118564,
+              "meanScore": -4.7267225361928045,
+              "meanPredictedPlace": 4.7267225361928045,
               "meanHp": 100,
               "meanHpCountingEliminated": 100
             },
             {
               "id": "3-2",
               "n": 2000,
-              "meanScore": -5.403855719073446,
-              "meanPredictedPlace": 5.403855719073446,
-              "meanHp": 75.39,
-              "meanHpCountingEliminated": 75.39
+              "meanScore": -4.535902684584767,
+              "meanPredictedPlace": 4.535902684584767,
+              "meanHp": 75.443,
+              "meanHpCountingEliminated": 75.443
             },
             {
               "id": "4-2",
               "n": 1999,
-              "meanScore": -3.4329345952138364,
-              "meanPredictedPlace": 3.4329345952138364,
-              "meanHp": 42.8104052026013,
-              "meanHpCountingEliminated": 42.789
+              "meanScore": -6.081258150520991,
+              "meanPredictedPlace": 6.081258150520991,
+              "meanHp": 42.47423711855928,
+              "meanHpCountingEliminated": 42.453
             },
             {
               "id": "5-1",
-              "n": 1625,
-              "meanScore": -3.4366085272705824,
-              "meanPredictedPlace": 3.4366085272705824,
-              "meanHp": 18.550153846153847,
-              "meanHpCountingEliminated": 15.072
+              "n": 1617,
+              "meanScore": -6.436087718322389,
+              "meanPredictedPlace": 6.436087718322389,
+              "meanHp": 18.591218305504018,
+              "meanHpCountingEliminated": 15.031
             }
           ],
-          "runtimeMs": 101975
+          "runtimeMs": 1240737
         },
         {
           "compId": "s19-choreographer-ahri",
@@ -2191,21 +2534,21 @@
           "set": "19",
           "split": "validation",
           "trials": 2000,
-          "meanPlace": 4.397,
-          "placeSd": 2.2628280977573167,
+          "meanPlace": 4.558,
+          "placeSd": 2.271703325700768,
           "top4": {
-            "hits": 1030,
+            "hits": 982,
             "n": 2000,
-            "p": 0.515,
-            "low": 0.49308862740470755,
-            "high": 0.5368538590672771
+            "p": 0.491,
+            "low": 0.4691283433658845,
+            "high": 0.5129061647509248
           },
           "first": {
-            "hits": 263,
+            "hits": 242,
             "n": 2000,
-            "p": 0.1315,
-            "low": 0.11739265446482014,
-            "high": 0.1470202612067579
+            "p": 0.121,
+            "low": 0.1074286632327509,
+            "high": 0.1360245119084379
           },
           "publicPlace": null,
           "publicTop4": null,
@@ -2213,63 +2556,610 @@
           "placeError": null,
           "top4Error": null,
           "firstError": null,
-          "scoredFights": 33568,
+          "scoredFights": 33301,
           "unscoredFights": 0,
           "stages": [
             {
               "id": "2-1",
               "n": 2000,
-              "meanScore": -4.9959306225463225,
-              "meanPredictedPlace": 4.9959306225463225,
+              "meanScore": -4.731923074892131,
+              "meanPredictedPlace": 4.731923074892131,
               "meanHp": 100,
               "meanHpCountingEliminated": 100
             },
             {
               "id": "3-2",
               "n": 2000,
-              "meanScore": -5.35438404981171,
-              "meanPredictedPlace": 5.35438404981171,
-              "meanHp": 75.366,
-              "meanHpCountingEliminated": 75.366
+              "meanScore": -4.6547863215745835,
+              "meanPredictedPlace": 4.6547863215745835,
+              "meanHp": 75.165,
+              "meanHpCountingEliminated": 75.165
             },
             {
               "id": "4-2",
-              "n": 2000,
-              "meanScore": -2.92874598722642,
-              "meanPredictedPlace": 2.92874598722642,
-              "meanHp": 42.6965,
-              "meanHpCountingEliminated": 42.6965
+              "n": 1999,
+              "meanScore": -5.489420854679285,
+              "meanPredictedPlace": 5.489420854679285,
+              "meanHp": 41.69534767383692,
+              "meanHpCountingEliminated": 41.6745
             },
             {
               "id": "5-1",
-              "n": 1624,
-              "meanScore": -2.880554198801171,
-              "meanPredictedPlace": 2.880554198801171,
-              "meanHp": 19.072660098522167,
-              "meanHpCountingEliminated": 15.487
+              "n": 1597,
+              "meanScore": -5.560218174856906,
+              "meanPredictedPlace": 5.560218174856906,
+              "meanHp": 17.81402629931121,
+              "meanHpCountingEliminated": 14.2245
             }
           ],
-          "runtimeMs": 102942
+          "runtimeMs": 615630
         }
       ],
       "calibration": {
         "n": 3,
         "spearman": 0.5,
-        "mae": 0.6432771710333333
+        "mae": 0.5977771710333334
       },
       "validation": {
         "n": 3,
         "spearman": 0.5,
-        "mae": 0.8079125037666669
+        "mae": 0.6071677348333333
       },
       "allPublic": {
         "n": 6,
-        "spearman": 0.2,
-        "mae": 0.7255948374000001
+        "spearman": 0.6571428571428571,
+        "mae": 0.6024724529333333
+      }
+    },
+    "ensemble": {
+      "rows": [
+        {
+          "compId": "da-brambleback18-12222be6",
+          "compName": "덩굴정령 · 파수꾼 · 조약돌",
+          "set": "18",
+          "split": "calibration",
+          "trials": 2000,
+          "meanPlace": 4.506,
+          "placeSd": 2.2286686608825566,
+          "top4": {
+            "hits": 988,
+            "n": 2000,
+            "p": 0.494,
+            "low": 0.4721206252401644,
+            "high": 0.5159023801710417
+          },
+          "first": {
+            "hits": 236,
+            "n": 2000,
+            "p": 0.118,
+            "low": 0.10458800254130629,
+            "high": 0.13287667530548558
+          },
+          "publicPlace": null,
+          "publicTop4": null,
+          "publicFirst": null,
+          "placeError": null,
+          "top4Error": null,
+          "firstError": null,
+          "scoredFights": 33097,
+          "unscoredFights": 0,
+          "stages": [
+            {
+              "id": "2-1",
+              "n": 2000,
+              "meanScore": -4.618571905474656,
+              "meanPredictedPlace": 4.618571905474656,
+              "meanHp": 100,
+              "meanHpCountingEliminated": 100
+            },
+            {
+              "id": "3-2",
+              "n": 2000,
+              "meanScore": -4.363135314025704,
+              "meanPredictedPlace": 4.363135314025704,
+              "meanHp": 75.9095,
+              "meanHpCountingEliminated": 75.9095
+            },
+            {
+              "id": "4-2",
+              "n": 1999,
+              "meanScore": -4.891956844705042,
+              "meanPredictedPlace": 4.891956844705042,
+              "meanHp": 42.306153076538266,
+              "meanHpCountingEliminated": 42.285
+            },
+            {
+              "id": "5-1",
+              "n": 1605,
+              "meanScore": -4.70659948327778,
+              "meanPredictedPlace": 4.70659948327778,
+              "meanHp": 17.613084112149533,
+              "meanHpCountingEliminated": 14.1345
+            }
+          ],
+          "runtimeMs": 561056
+        },
+        {
+          "compId": "da-18-ahri-21947260",
+          "compName": "아리 · 세트 · 라칸",
+          "set": "18",
+          "split": "calibration",
+          "trials": 2000,
+          "meanPlace": 4.499,
+          "placeSd": 2.29063288197825,
+          "top4": {
+            "hits": 993,
+            "n": 2000,
+            "p": 0.4965,
+            "low": 0.4746147944983598,
+            "high": 0.5183986253248437
+          },
+          "first": {
+            "hits": 250,
+            "n": 2000,
+            "p": 0.125,
+            "low": 0.11122058877464372,
+            "high": 0.14021724942574101
+          },
+          "publicPlace": 5.4559504249,
+          "publicTop4": 0.3045356371490281,
+          "publicFirst": 0.0367170626349892,
+          "placeError": -0.9569504249000005,
+          "top4Error": 0.1919643628509719,
+          "firstError": 0.0882829373650108,
+          "scoredFights": 33087,
+          "unscoredFights": 0,
+          "stages": [
+            {
+              "id": "2-1",
+              "n": 2000,
+              "meanScore": -4.464586172499216,
+              "meanPredictedPlace": 4.464586172499216,
+              "meanHp": 100,
+              "meanHpCountingEliminated": 100
+            },
+            {
+              "id": "3-2",
+              "n": 2000,
+              "meanScore": -3.8188806535300457,
+              "meanPredictedPlace": 3.8188806535300457,
+              "meanHp": 75.145,
+              "meanHpCountingEliminated": 75.145
+            },
+            {
+              "id": "4-2",
+              "n": 1998,
+              "meanScore": -3.594368578172344,
+              "meanPredictedPlace": 3.594368578172344,
+              "meanHp": 42.048548548548546,
+              "meanHpCountingEliminated": 42.0065
+            },
+            {
+              "id": "5-1",
+              "n": 1558,
+              "meanScore": -3.385388415520634,
+              "meanPredictedPlace": 3.385388415520634,
+              "meanHp": 18.398587933247754,
+              "meanHpCountingEliminated": 14.3325
+            }
+          ],
+          "runtimeMs": 555844
+        },
+        {
+          "compId": "da-18-alune",
+          "compName": "선봉대 알룬",
+          "set": "18",
+          "split": "validation",
+          "trials": 2000,
+          "meanPlace": 4.4765,
+          "placeSd": 2.3277559472590843,
+          "top4": {
+            "hits": 997,
+            "n": 2000,
+            "p": 0.4985,
+            "low": 0.4766105232472271,
+            "high": 0.5203952281055745
+          },
+          "first": {
+            "hits": 275,
+            "n": 2000,
+            "p": 0.1375,
+            "low": 0.12310054795173729,
+            "high": 0.15328936230863463
+          },
+          "publicPlace": 3.5664183348,
+          "publicTop4": 0.647735708982925,
+          "publicFirst": 0.29398663697104677,
+          "placeError": 0.9100816651999999,
+          "top4Error": -0.14923570898292499,
+          "firstError": -0.15648663697104676,
+          "scoredFights": 32999,
+          "unscoredFights": 0,
+          "stages": [
+            {
+              "id": "2-1",
+              "n": 2000,
+              "meanScore": -4.519715468557681,
+              "meanPredictedPlace": 4.519715468557681,
+              "meanHp": 100,
+              "meanHpCountingEliminated": 100
+            },
+            {
+              "id": "3-2",
+              "n": 2000,
+              "meanScore": -4.041795320920266,
+              "meanPredictedPlace": 4.041795320920266,
+              "meanHp": 75.641,
+              "meanHpCountingEliminated": 75.641
+            },
+            {
+              "id": "4-2",
+              "n": 1996,
+              "meanScore": -3.830611788871506,
+              "meanPredictedPlace": 3.830611788871506,
+              "meanHp": 41.97294589178357,
+              "meanHpCountingEliminated": 41.889
+            },
+            {
+              "id": "5-1",
+              "n": 1559,
+              "meanScore": -3.812924126543976,
+              "meanPredictedPlace": 3.812924126543976,
+              "meanHp": 18.14175753688262,
+              "meanHpCountingEliminated": 14.1415
+            }
+          ],
+          "runtimeMs": 727757
+        },
+        {
+          "compId": "s19-hyperpop-ziggs",
+          "compName": "하이퍼팝 · 직스",
+          "set": "19",
+          "split": "validation",
+          "trials": 2000,
+          "meanPlace": 4.5165,
+          "placeSd": 2.319208431771494,
+          "top4": {
+            "hits": 1001,
+            "n": 2000,
+            "p": 0.5005,
+            "low": 0.47860660160988655,
+            "high": 0.5223914812725129
+          },
+          "first": {
+            "hits": 253,
+            "n": 2000,
+            "p": 0.1265,
+            "low": 0.11264381299990543,
+            "high": 0.14178827384767775
+          },
+          "publicPlace": 4.5968828466,
+          "publicTop4": 0.5009810333551341,
+          "publicFirst": 0.09352517985611511,
+          "placeError": -0.08038284660000006,
+          "top4Error": -0.0004810333551341639,
+          "firstError": 0.03297482014388489,
+          "scoredFights": 33604,
+          "unscoredFights": 0,
+          "stages": [
+            {
+              "id": "2-1",
+              "n": 2000,
+              "meanScore": -4.948177151964332,
+              "meanPredictedPlace": 4.948177151964332,
+              "meanHp": 100,
+              "meanHpCountingEliminated": 100
+            },
+            {
+              "id": "3-2",
+              "n": 2000,
+              "meanScore": -5.143786050902653,
+              "meanPredictedPlace": 5.143786050902653,
+              "meanHp": 75.2775,
+              "meanHpCountingEliminated": 75.2775
+            },
+            {
+              "id": "4-2",
+              "n": 2000,
+              "meanScore": -5.118661291587205,
+              "meanPredictedPlace": 5.118661291587205,
+              "meanHp": 41.964,
+              "meanHpCountingEliminated": 41.964
+            },
+            {
+              "id": "5-1",
+              "n": 1619,
+              "meanScore": -4.881684505235598,
+              "meanPredictedPlace": 4.881684505235598,
+              "meanHp": 18.49660284126004,
+              "meanHpCountingEliminated": 14.973
+            }
+          ],
+          "runtimeMs": 625338
+        },
+        {
+          "compId": "s19-da-mel19-254",
+          "compName": "락 · 멜",
+          "set": "19",
+          "split": "calibration",
+          "trials": 2000,
+          "meanPlace": 4.395,
+          "placeSd": 2.2978196186820323,
+          "top4": {
+            "hits": 1053,
+            "n": 2000,
+            "p": 0.5265,
+            "low": 0.5045874561669267,
+            "high": 0.548310936600246
+          },
+          "first": {
+            "hits": 275,
+            "n": 2000,
+            "p": 0.1375,
+            "low": 0.12310054795173729,
+            "high": 0.15328936230863463
+          },
+          "publicPlace": 4.4239228952,
+          "publicTop4": 0.5371596762325239,
+          "publicFirst": 0.08977189109639441,
+          "placeError": -0.02892289520000002,
+          "top4Error": -0.010659676232523951,
+          "firstError": 0.0477281089036056,
+          "scoredFights": 33653,
+          "unscoredFights": 0,
+          "stages": [
+            {
+              "id": "2-1",
+              "n": 2000,
+              "meanScore": -4.905198432015329,
+              "meanPredictedPlace": 4.905198432015329,
+              "meanHp": 100,
+              "meanHpCountingEliminated": 100
+            },
+            {
+              "id": "3-2",
+              "n": 2000,
+              "meanScore": -4.960051473320645,
+              "meanPredictedPlace": 4.960051473320645,
+              "meanHp": 75.399,
+              "meanHpCountingEliminated": 75.399
+            },
+            {
+              "id": "4-2",
+              "n": 1998,
+              "meanScore": -5.02095853317562,
+              "meanPredictedPlace": 5.02095853317562,
+              "meanHp": 42.886886886886884,
+              "meanHpCountingEliminated": 42.844
+            },
+            {
+              "id": "5-1",
+              "n": 1634,
+              "meanScore": -4.7803213138992495,
+              "meanPredictedPlace": 4.7803213138992495,
+              "meanHp": 18.766217870257037,
+              "meanHpCountingEliminated": 15.332
+            }
+          ],
+          "runtimeMs": 474912
+        },
+        {
+          "compId": "s19-classical-jhin",
+          "compName": "클래식 · 진",
+          "set": "19",
+          "split": "calibration",
+          "trials": 2000,
+          "meanPlace": 4.5205,
+          "placeSd": 2.23172125275537,
+          "top4": {
+            "hits": 1006,
+            "n": 2000,
+            "p": 0.503,
+            "low": 0.48110219120282177,
+            "high": 0.5248863060915752
+          },
+          "first": {
+            "hits": 222,
+            "n": 2000,
+            "p": 0.111,
+            "low": 0.09797131125099574,
+            "high": 0.12552020624220334
+          },
+          "publicPlace": 5.343458193,
+          "publicTop4": 0.3316525326610131,
+          "publicFirst": 0.025899610359844144,
+          "placeError": -0.8229581929999998,
+          "top4Error": 0.17134746733898693,
+          "firstError": 0.08510038964015586,
+          "scoredFights": 33404,
+          "unscoredFights": 0,
+          "stages": [
+            {
+              "id": "2-1",
+              "n": 2000,
+              "meanScore": -5.010833305142224,
+              "meanPredictedPlace": 5.010833305142224,
+              "meanHp": 100,
+              "meanHpCountingEliminated": 100
+            },
+            {
+              "id": "3-2",
+              "n": 2000,
+              "meanScore": -5.135682235842814,
+              "meanPredictedPlace": 5.135682235842814,
+              "meanHp": 75.0135,
+              "meanHpCountingEliminated": 75.0135
+            },
+            {
+              "id": "4-2",
+              "n": 1998,
+              "meanScore": -5.672323479713502,
+              "meanPredictedPlace": 5.672323479713502,
+              "meanHp": 42.186686686686684,
+              "meanHpCountingEliminated": 42.1445
+            },
+            {
+              "id": "5-1",
+              "n": 1639,
+              "meanScore": -5.762476594133946,
+              "meanPredictedPlace": 5.762476594133946,
+              "meanHp": 17.434411226357536,
+              "meanHpCountingEliminated": 14.2875
+            }
+          ],
+          "runtimeMs": 465277
+        },
+        {
+          "compId": "s19-da-jinx19-1115",
+          "compName": "Ionic Spark · 징크스",
+          "set": "19",
+          "split": "validation",
+          "trials": 2000,
+          "meanPlace": 4.4915,
+          "placeSd": 2.273527600448266,
+          "top4": {
+            "hits": 1021,
+            "n": 2000,
+            "p": 0.5105,
+            "low": 0.4885922380698428,
+            "high": 0.5323675024605464
+          },
+          "first": {
+            "hits": 227,
+            "n": 2000,
+            "p": 0.1135,
+            "low": 0.10033251204887769,
+            "high": 0.12814941985631884
+          },
+          "publicPlace": 5.3215386927,
+          "publicTop4": 0.3268669169795578,
+          "publicFirst": 0.019816437213183144,
+          "placeError": -0.8300386926999996,
+          "top4Error": 0.18363308302044218,
+          "firstError": 0.09368356278681686,
+          "scoredFights": 33511,
+          "unscoredFights": 0,
+          "stages": [
+            {
+              "id": "2-1",
+              "n": 2000,
+              "meanScore": -4.974848779747902,
+              "meanPredictedPlace": 4.974848779747902,
+              "meanHp": 100,
+              "meanHpCountingEliminated": 100
+            },
+            {
+              "id": "3-2",
+              "n": 2000,
+              "meanScore": -4.898599820141619,
+              "meanPredictedPlace": 4.898599820141619,
+              "meanHp": 75.4305,
+              "meanHpCountingEliminated": 75.4305
+            },
+            {
+              "id": "4-2",
+              "n": 1999,
+              "meanScore": -6.134274989504331,
+              "meanPredictedPlace": 6.134274989504331,
+              "meanHp": 42.46423211605803,
+              "meanHpCountingEliminated": 42.443
+            },
+            {
+              "id": "5-1",
+              "n": 1614,
+              "meanScore": -6.455950549685699,
+              "meanPredictedPlace": 6.455950549685699,
+              "meanHp": 18.695167286245354,
+              "meanHpCountingEliminated": 15.087
+            }
+          ],
+          "runtimeMs": 609292
+        },
+        {
+          "compId": "s19-choreographer-ahri",
+          "compName": "안무가 · 아리",
+          "set": "19",
+          "split": "validation",
+          "trials": 2000,
+          "meanPlace": 4.549,
+          "placeSd": 2.2725754112900267,
+          "top4": {
+            "hits": 977,
+            "n": 2000,
+            "p": 0.4885,
+            "low": 0.46663537631097207,
+            "high": 0.5104087173938398
+          },
+          "first": {
+            "hits": 244,
+            "n": 2000,
+            "p": 0.122,
+            "low": 0.10837618216460665,
+            "high": 0.13707315874138115
+          },
+          "publicPlace": null,
+          "publicTop4": null,
+          "publicFirst": null,
+          "placeError": null,
+          "top4Error": null,
+          "firstError": null,
+          "scoredFights": 33336,
+          "unscoredFights": 0,
+          "stages": [
+            {
+              "id": "2-1",
+              "n": 2000,
+              "meanScore": -4.861629812124926,
+              "meanPredictedPlace": 4.861629812124926,
+              "meanHp": 100,
+              "meanHpCountingEliminated": 100
+            },
+            {
+              "id": "3-2",
+              "n": 2000,
+              "meanScore": -4.832140124718456,
+              "meanPredictedPlace": 4.832140124718456,
+              "meanHp": 75.2075,
+              "meanHpCountingEliminated": 75.2075
+            },
+            {
+              "id": "4-2",
+              "n": 1999,
+              "meanScore": -5.543223145223432,
+              "meanPredictedPlace": 5.543223145223432,
+              "meanHp": 41.798899449724864,
+              "meanHpCountingEliminated": 41.778
+            },
+            {
+              "id": "5-1",
+              "n": 1600,
+              "meanScore": -5.639158571469847,
+              "meanPredictedPlace": 5.639158571469847,
+              "meanHp": 17.83625,
+              "meanHpCountingEliminated": 14.269
+            }
+          ],
+          "runtimeMs": 602112
+        }
+      ],
+      "calibration": {
+        "n": 3,
+        "spearman": 0.5,
+        "mae": 0.6029438377000002
+      },
+      "validation": {
+        "n": 3,
+        "spearman": 0.5,
+        "mae": 0.6068344014999999
+      },
+      "allPublic": {
+        "n": 6,
+        "spearman": 0.6571428571428571,
+        "mae": 0.6048891196
       }
     }
   },
-  "sameFull": {
+  "sameEnsemble": {
     "rows": [
       {
         "compId": "da-brambleback18-12222be6",
@@ -2277,21 +3167,21 @@
         "set": "18",
         "split": "calibration",
         "trials": 2000,
-        "meanPlace": 4.4755,
-        "placeSd": 2.251532755702212,
+        "meanPlace": 4.4645,
+        "placeSd": 2.2223275523648613,
         "top4": {
-          "hits": 998,
+          "hits": 1018,
           "n": 2000,
-          "p": 0.499,
-          "low": 0.4771095100620487,
-          "high": 0.5208943241731523
+          "p": 0.509,
+          "low": 0.48709383524907524,
+          "high": 0.5308716566341156
         },
         "first": {
-          "hits": 247,
+          "hits": 224,
           "n": 2000,
-          "p": 0.1235,
-          "low": 0.10979804164363771,
-          "high": 0.13864554790954853
+          "p": 0.112,
+          "low": 0.09891553195479638,
+          "high": 0.12657215130320168
         },
         "publicPlace": null,
         "publicTop4": null,
@@ -2299,43 +3189,43 @@
         "placeError": null,
         "top4Error": null,
         "firstError": null,
-        "scoredFights": 33371,
+        "scoredFights": 33391,
         "unscoredFights": 0,
         "stages": [
           {
             "id": "2-1",
             "n": 2000,
-            "meanScore": -4.040661479428854,
-            "meanPredictedPlace": 4.040661479428854,
+            "meanScore": -4.619292665199576,
+            "meanPredictedPlace": 4.619292665199576,
             "meanHp": 100,
             "meanHpCountingEliminated": 100
           },
           {
             "id": "3-2",
             "n": 2000,
-            "meanScore": -3.688078563054591,
-            "meanPredictedPlace": 3.688078563054591,
-            "meanHp": 76.05,
-            "meanHpCountingEliminated": 76.05
+            "meanScore": -4.3678726349141055,
+            "meanPredictedPlace": 4.3678726349141055,
+            "meanHp": 76.0675,
+            "meanHpCountingEliminated": 76.0675
           },
           {
             "id": "4-2",
             "n": 1999,
-            "meanScore": -3.100892170303155,
-            "meanPredictedPlace": 3.100892170303155,
-            "meanHp": 42.59529764882441,
-            "meanHpCountingEliminated": 42.574
+            "meanScore": -4.864241643770789,
+            "meanPredictedPlace": 4.864241643770789,
+            "meanHp": 42.50625312656328,
+            "meanHpCountingEliminated": 42.485
           },
           {
             "id": "5-1",
-            "n": 1614,
-            "meanScore": -3.020474223081185,
-            "meanPredictedPlace": 3.020474223081185,
-            "meanHp": 18.630731102850064,
-            "meanHpCountingEliminated": 15.035
+            "n": 1625,
+            "meanScore": -4.6620069956333285,
+            "meanPredictedPlace": 4.6620069956333285,
+            "meanHp": 18.303384615384616,
+            "meanHpCountingEliminated": 14.8715
           }
         ],
-        "runtimeMs": 118784
+        "runtimeMs": 519906
       },
       {
         "compId": "da-18-ahri-21947260",
@@ -2343,65 +3233,65 @@
         "set": "18",
         "split": "calibration",
         "trials": 2000,
-        "meanPlace": 4.522,
-        "placeSd": 2.2399812499215166,
+        "meanPlace": 4.551,
+        "placeSd": 2.288099429657722,
         "top4": {
-          "hits": 999,
+          "hits": 982,
           "n": 2000,
-          "p": 0.4995,
-          "low": 0.47760851872748716,
-          "high": 0.5213933983901136
+          "p": 0.491,
+          "low": 0.4691283433658845,
+          "high": 0.5129061647509248
         },
         "first": {
-          "hits": 221,
+          "hits": 235,
           "n": 2000,
-          "p": 0.1105,
-          "low": 0.0974993322300773,
-          "high": 0.1249941023807223
+          "p": 0.1175,
+          "low": 0.1041148401165495,
+          "high": 0.1323517548478429
         },
         "publicPlace": 5.4559504249,
         "publicTop4": 0.3045356371490281,
         "publicFirst": 0.0367170626349892,
-        "placeError": -0.9339504248999999,
-        "top4Error": 0.1949643628509719,
-        "firstError": 0.07378293736501079,
-        "scoredFights": 33187,
+        "placeError": -0.9049504249,
+        "top4Error": 0.1864643628509719,
+        "firstError": 0.0807829373650108,
+        "scoredFights": 33136,
         "unscoredFights": 0,
         "stages": [
           {
             "id": "2-1",
             "n": 2000,
-            "meanScore": -3.857028403181529,
-            "meanPredictedPlace": 3.857028403181529,
+            "meanScore": -4.461972504016415,
+            "meanPredictedPlace": 4.461972504016415,
             "meanHp": 100,
             "meanHpCountingEliminated": 100
           },
           {
             "id": "3-2",
             "n": 2000,
-            "meanScore": -3.2783198440305954,
-            "meanPredictedPlace": 3.2783198440305954,
-            "meanHp": 75.123,
-            "meanHpCountingEliminated": 75.123
+            "meanScore": -3.834738444630005,
+            "meanPredictedPlace": 3.834738444630005,
+            "meanHp": 75.106,
+            "meanHpCountingEliminated": 75.106
           },
           {
             "id": "4-2",
-            "n": 1997,
-            "meanScore": -2.523808007555896,
-            "meanPredictedPlace": 2.523808007555896,
-            "meanHp": 41.654481722583874,
-            "meanHpCountingEliminated": 41.592
+            "n": 1998,
+            "meanScore": -3.5792504662784212,
+            "meanPredictedPlace": 3.5792504662784212,
+            "meanHp": 41.6036036036036,
+            "meanHpCountingEliminated": 41.562
           },
           {
             "id": "5-1",
-            "n": 1585,
-            "meanScore": -2.7539390803269965,
-            "meanPredictedPlace": 2.7539390803269965,
-            "meanHp": 18.381072555205048,
-            "meanHpCountingEliminated": 14.567
+            "n": 1562,
+            "meanScore": -3.329243692100954,
+            "meanPredictedPlace": 3.329243692100954,
+            "meanHp": 18.467349551856593,
+            "meanHpCountingEliminated": 14.423
           }
         ],
-        "runtimeMs": 113625
+        "runtimeMs": 500490
       },
       {
         "compId": "da-18-alune",
@@ -2409,14 +3299,14 @@
         "set": "18",
         "split": "validation",
         "trials": 2000,
-        "meanPlace": 4.463,
-        "placeSd": 2.277198059019013,
+        "meanPlace": 4.513,
+        "placeSd": 2.27614388824608,
         "top4": {
-          "hits": 1031,
+          "hits": 1000,
           "n": 2000,
-          "p": 0.5155,
-          "low": 0.4935883355952405,
-          "high": 0.5373522337591435
+          "p": 0.5,
+          "low": 0.4781075492434439,
+          "high": 0.5218924507565561
         },
         "first": {
           "hits": 235,
@@ -2428,46 +3318,46 @@
         "publicPlace": 3.5664183348,
         "publicTop4": 0.647735708982925,
         "publicFirst": 0.29398663697104677,
-        "placeError": 0.8965816652000003,
-        "top4Error": -0.13223570898292503,
+        "placeError": 0.9465816652000001,
+        "top4Error": -0.14773570898292498,
         "firstError": -0.17648663697104677,
-        "scoredFights": 32969,
+        "scoredFights": 32873,
         "unscoredFights": 0,
         "stages": [
           {
             "id": "2-1",
             "n": 2000,
-            "meanScore": -3.8930555921933854,
-            "meanPredictedPlace": 3.8930555921933854,
+            "meanScore": -4.522429902284339,
+            "meanPredictedPlace": 4.522429902284339,
             "meanHp": 100,
             "meanHpCountingEliminated": 100
           },
           {
             "id": "3-2",
             "n": 2000,
-            "meanScore": -3.3904788878070207,
-            "meanPredictedPlace": 3.3904788878070207,
-            "meanHp": 75.6165,
-            "meanHpCountingEliminated": 75.6165
+            "meanScore": -4.043707420162705,
+            "meanPredictedPlace": 4.043707420162705,
+            "meanHp": 75.6395,
+            "meanHpCountingEliminated": 75.6395
           },
           {
             "id": "4-2",
             "n": 1996,
-            "meanScore": -2.691415265089454,
-            "meanPredictedPlace": 2.691415265089454,
-            "meanHp": 42.22194388777555,
-            "meanHpCountingEliminated": 42.1375
+            "meanScore": -3.8165486821312467,
+            "meanPredictedPlace": 3.8165486821312467,
+            "meanHp": 42.104208416833664,
+            "meanHpCountingEliminated": 42.02
           },
           {
             "id": "5-1",
             "n": 1555,
-            "meanScore": -1.6891551305924424,
-            "meanPredictedPlace": 1.6891551305924424,
-            "meanHp": 17.97620578778135,
-            "meanHpCountingEliminated": 13.9765
+            "meanScore": -3.8246638267661424,
+            "meanPredictedPlace": 3.8246638267661424,
+            "meanHp": 17.645016077170418,
+            "meanHpCountingEliminated": 13.719
           }
         ],
-        "runtimeMs": 131513
+        "runtimeMs": 578575
       },
       {
         "compId": "s19-hyperpop-ziggs",
@@ -2475,65 +3365,65 @@
         "set": "19",
         "split": "validation",
         "trials": 2000,
-        "meanPlace": 4.588,
-        "placeSd": 2.2856631422849722,
+        "meanPlace": 4.5805,
+        "placeSd": 2.2879072861460203,
         "top4": {
-          "hits": 971,
+          "hits": 974,
           "n": 2000,
-          "p": 0.4855,
-          "low": 0.46364453750455,
-          "high": 0.5074110589058649
+          "p": 0.487,
+          "low": 0.4651398584807809,
+          "high": 0.5089099865768324
         },
         "first": {
-          "hits": 239,
+          "hits": 247,
           "n": 2000,
-          "p": 0.1195,
-          "low": 0.10600797418025931,
-          "high": 0.13445095231373103
+          "p": 0.1235,
+          "low": 0.10979804164363771,
+          "high": 0.13864554790954853
         },
         "publicPlace": 4.5968828466,
         "publicTop4": 0.5009810333551341,
         "publicFirst": 0.09352517985611511,
-        "placeError": -0.008882846599999716,
-        "top4Error": -0.015481033355134122,
-        "firstError": 0.025974820143884886,
-        "scoredFights": 35064,
+        "placeError": -0.0163828466,
+        "top4Error": -0.01398103335513412,
+        "firstError": 0.02997482014388489,
+        "scoredFights": 35067,
         "unscoredFights": 0,
         "stages": [
           {
             "id": "2-1",
             "n": 2000,
-            "meanScore": -5.15135076031825,
-            "meanPredictedPlace": 5.15135076031825,
+            "meanScore": -4.9480420848598445,
+            "meanPredictedPlace": 4.9480420848598445,
             "meanHp": 100,
             "meanHpCountingEliminated": 100
           },
           {
             "id": "3-2",
             "n": 2000,
-            "meanScore": -5.24901378702664,
-            "meanPredictedPlace": 5.24901378702664,
-            "meanHp": 75.95,
-            "meanHpCountingEliminated": 75.95
+            "meanScore": -5.111040595040472,
+            "meanPredictedPlace": 5.111040595040472,
+            "meanHp": 75.9965,
+            "meanHpCountingEliminated": 75.9965
           },
           {
             "id": "4-2",
             "n": 2000,
-            "meanScore": -5.975878927093118,
-            "meanPredictedPlace": 5.975878927093118,
-            "meanHp": 46.1575,
-            "meanHpCountingEliminated": 46.1575
+            "meanScore": -5.182430613918292,
+            "meanPredictedPlace": 5.182430613918292,
+            "meanHp": 46.206,
+            "meanHpCountingEliminated": 46.206
           },
           {
             "id": "5-1",
-            "n": 1796,
-            "meanScore": -6.0912476256383306,
-            "meanPredictedPlace": 6.0912476256383306,
-            "meanHp": 21.388084632516705,
-            "meanHpCountingEliminated": 19.2065
+            "n": 1805,
+            "meanScore": -5.002800720618781,
+            "meanPredictedPlace": 5.002800720618781,
+            "meanHp": 21.3590027700831,
+            "meanHpCountingEliminated": 19.2765
           }
         ],
-        "runtimeMs": 103238
+        "runtimeMs": 521897
       },
       {
         "compId": "s19-da-mel19-254",
@@ -2541,65 +3431,65 @@
         "set": "19",
         "split": "calibration",
         "trials": 2000,
-        "meanPlace": 4.443,
-        "placeSd": 2.2905787478277038,
+        "meanPlace": 4.433,
+        "placeSd": 2.28790537391736,
         "top4": {
-          "hits": 1031,
+          "hits": 1037,
           "n": 2000,
-          "p": 0.5155,
-          "low": 0.4935883355952405,
-          "high": 0.5373522337591435
+          "p": 0.5185,
+          "low": 0.4965870443342313,
+          "high": 0.5403420223145496
         },
         "first": {
-          "hits": 252,
+          "hits": 262,
           "n": 2000,
-          "p": 0.126,
-          "low": 0.11216933033102068,
-          "high": 0.141264673634163
+          "p": 0.131,
+          "low": 0.11691744721003297,
+          "high": 0.14649738557914563
         },
         "publicPlace": 4.4239228952,
         "publicTop4": 0.5371596762325239,
         "publicFirst": 0.08977189109639441,
-        "placeError": 0.019077104800000022,
-        "top4Error": -0.02165967623252396,
-        "firstError": 0.03622810890360559,
-        "scoredFights": 33866,
+        "placeError": 0.009077104800000235,
+        "top4Error": -0.01865967623252396,
+        "firstError": 0.04122810890360559,
+        "scoredFights": 33847,
         "unscoredFights": 0,
         "stages": [
           {
             "id": "2-1",
             "n": 2000,
-            "meanScore": -5.115131983228386,
-            "meanPredictedPlace": 5.115131983228386,
+            "meanScore": -4.908783722302429,
+            "meanPredictedPlace": 4.908783722302429,
             "meanHp": 100,
             "meanHpCountingEliminated": 100
           },
           {
             "id": "3-2",
             "n": 2000,
-            "meanScore": -5.188789489574089,
-            "meanPredictedPlace": 5.188789489574089,
-            "meanHp": 75.9955,
-            "meanHpCountingEliminated": 75.9955
+            "meanScore": -4.963274827880438,
+            "meanPredictedPlace": 4.963274827880438,
+            "meanHp": 76.047,
+            "meanHpCountingEliminated": 76.047
           },
           {
             "id": "4-2",
             "n": 2000,
-            "meanScore": -2.7410924534558867,
-            "meanPredictedPlace": 2.7410924534558867,
-            "meanHp": 44.0185,
-            "meanHpCountingEliminated": 44.0185
+            "meanScore": -5.027106994318943,
+            "meanPredictedPlace": 5.027106994318943,
+            "meanHp": 44.079,
+            "meanHpCountingEliminated": 44.079
           },
           {
             "id": "5-1",
-            "n": 1651,
-            "meanScore": -2.267150281452338,
-            "meanPredictedPlace": 2.267150281452338,
-            "meanHp": 19.23319200484555,
-            "meanHpCountingEliminated": 15.877
+            "n": 1662,
+            "meanScore": -4.812130221291079,
+            "meanPredictedPlace": 4.812130221291079,
+            "meanHp": 19.173285198555956,
+            "meanHpCountingEliminated": 15.933
           }
         ],
-        "runtimeMs": 107417
+        "runtimeMs": 459326
       },
       {
         "compId": "s19-classical-jhin",
@@ -2607,74 +3497,8 @@
         "set": "19",
         "split": "calibration",
         "trials": 2000,
-        "meanPlace": 4.4725,
-        "placeSd": 2.2457167564054,
-        "top4": {
-          "hits": 1008,
-          "n": 2000,
-          "p": 0.504,
-          "low": 0.48210057999957956,
-          "high": 0.5258840830596164
-        },
-        "first": {
-          "hits": 230,
-          "n": 2000,
-          "p": 0.115,
-          "low": 0.10175025909877684,
-          "high": 0.12972592145361814
-        },
-        "publicPlace": 5.343458193,
-        "publicTop4": 0.3316525326610131,
-        "publicFirst": 0.025899610359844144,
-        "placeError": -0.8709581929999999,
-        "top4Error": 0.17234746733898693,
-        "firstError": 0.08910038964015586,
-        "scoredFights": 33772,
-        "unscoredFights": 0,
-        "stages": [
-          {
-            "id": "2-1",
-            "n": 2000,
-            "meanScore": -5.069169821151734,
-            "meanPredictedPlace": 5.069169821151734,
-            "meanHp": 100,
-            "meanHpCountingEliminated": 100
-          },
-          {
-            "id": "3-2",
-            "n": 2000,
-            "meanScore": -5.354196299165956,
-            "meanPredictedPlace": 5.354196299165956,
-            "meanHp": 75.0895,
-            "meanHpCountingEliminated": 75.0895
-          },
-          {
-            "id": "4-2",
-            "n": 2000,
-            "meanScore": -2.4366495677188458,
-            "meanPredictedPlace": 2.4366495677188458,
-            "meanHp": 43.39,
-            "meanHpCountingEliminated": 43.39
-          },
-          {
-            "id": "5-1",
-            "n": 1667,
-            "meanScore": -2.4351098765832697,
-            "meanPredictedPlace": 2.4351098765832697,
-            "meanHp": 18.450509898020396,
-            "meanHpCountingEliminated": 15.3785
-          }
-        ],
-        "runtimeMs": 91666
-      },
-      {
-        "compId": "s19-da-jinx19-1115",
-        "compName": "Ionic Spark · 징크스",
-        "set": "19",
-        "split": "validation",
-        "trials": 2000,
-        "meanPlace": 4.4655,
-        "placeSd": 2.284471437772863,
+        "meanPlace": 4.482,
+        "placeSd": 2.240240165696538,
         "top4": {
           "hits": 1010,
           "n": 2000,
@@ -2683,55 +3507,121 @@
           "high": 0.5268817726172738
         },
         "first": {
-          "hits": 260,
+          "hits": 231,
           "n": 2000,
-          "p": 0.13,
-          "low": 0.11596724564616728,
-          "high": 0.14545142137821232
+          "p": 0.1155,
+          "low": 0.10222300962724137,
+          "high": 0.1302512538075531
         },
-        "publicPlace": 5.3215386927,
-        "publicTop4": 0.3268669169795578,
-        "publicFirst": 0.019816437213183144,
-        "placeError": -0.8560386927000003,
-        "top4Error": 0.17813308302044223,
-        "firstError": 0.11018356278681686,
-        "scoredFights": 33075,
+        "publicPlace": 5.343458193,
+        "publicTop4": 0.3316525326610131,
+        "publicFirst": 0.025899610359844144,
+        "placeError": -0.8614581929999998,
+        "top4Error": 0.17334746733898693,
+        "firstError": 0.08960038964015586,
+        "scoredFights": 33712,
         "unscoredFights": 0,
         "stages": [
           {
             "id": "2-1",
             "n": 2000,
-            "meanScore": -5.08879848358498,
-            "meanPredictedPlace": 5.08879848358498,
+            "meanScore": -5.009810241135641,
+            "meanPredictedPlace": 5.009810241135641,
             "meanHp": 100,
             "meanHpCountingEliminated": 100
           },
           {
             "id": "3-2",
             "n": 2000,
-            "meanScore": -5.401458817016753,
-            "meanPredictedPlace": 5.401458817016753,
-            "meanHp": 74.9845,
-            "meanHpCountingEliminated": 74.9845
+            "meanScore": -5.130678251541739,
+            "meanPredictedPlace": 5.130678251541739,
+            "meanHp": 75.0785,
+            "meanHpCountingEliminated": 75.0785
+          },
+          {
+            "id": "4-2",
+            "n": 2000,
+            "meanScore": -5.663925224802473,
+            "meanPredictedPlace": 5.663925224802473,
+            "meanHp": 43.349,
+            "meanHpCountingEliminated": 43.349
+          },
+          {
+            "id": "5-1",
+            "n": 1680,
+            "meanScore": -5.746722911000085,
+            "meanPredictedPlace": 5.746722911000085,
+            "meanHp": 17.93154761904762,
+            "meanHpCountingEliminated": 15.0625
+          }
+        ],
+        "runtimeMs": 381435
+      },
+      {
+        "compId": "s19-da-jinx19-1115",
+        "compName": "Ionic Spark · 징크스",
+        "set": "19",
+        "split": "validation",
+        "trials": 2000,
+        "meanPlace": 4.464,
+        "placeSd": 2.2925322244191255,
+        "top4": {
+          "hits": 1044,
+          "n": 2000,
+          "p": 0.522,
+          "low": 0.5000865341486851,
+          "high": 0.5438291126768924
+        },
+        "first": {
+          "hits": 238,
+          "n": 2000,
+          "p": 0.119,
+          "low": 0.1055345700125934,
+          "high": 0.13392627359899745
+        },
+        "publicPlace": 5.3215386927,
+        "publicTop4": 0.3268669169795578,
+        "publicFirst": 0.019816437213183144,
+        "placeError": -0.8575386926999995,
+        "top4Error": 0.19513308302044224,
+        "firstError": 0.09918356278681685,
+        "scoredFights": 33163,
+        "unscoredFights": 0,
+        "stages": [
+          {
+            "id": "2-1",
+            "n": 2000,
+            "meanScore": -4.977357409947606,
+            "meanPredictedPlace": 4.977357409947606,
+            "meanHp": 100,
+            "meanHpCountingEliminated": 100
+          },
+          {
+            "id": "3-2",
+            "n": 2000,
+            "meanScore": -4.912387840500226,
+            "meanPredictedPlace": 4.912387840500226,
+            "meanHp": 75.061,
+            "meanHpCountingEliminated": 75.061
           },
           {
             "id": "4-2",
             "n": 1998,
-            "meanScore": -3.420979393694861,
-            "meanPredictedPlace": 3.420979393694861,
-            "meanHp": 40.86086086086086,
-            "meanHpCountingEliminated": 40.82
+            "meanScore": -6.104203677057409,
+            "meanPredictedPlace": 6.104203677057409,
+            "meanHp": 40.84034034034034,
+            "meanHpCountingEliminated": 40.7995
           },
           {
             "id": "5-1",
-            "n": 1561,
-            "meanScore": -3.429308326453559,
-            "meanPredictedPlace": 3.429308326453559,
-            "meanHp": 18.267777065983346,
-            "meanHpCountingEliminated": 14.258
+            "n": 1553,
+            "meanScore": -6.424104469238275,
+            "meanPredictedPlace": 6.424104469238275,
+            "meanHp": 18.596909207984545,
+            "meanHpCountingEliminated": 14.4405
           }
         ],
-        "runtimeMs": 101194
+        "runtimeMs": 437174
       },
       {
         "compId": "s19-choreographer-ahri",
@@ -2739,21 +3629,21 @@
         "set": "19",
         "split": "validation",
         "trials": 2000,
-        "meanPlace": 4.5845,
-        "placeSd": 2.249635470470726,
+        "meanPlace": 4.559,
+        "placeSd": 2.2504486219418656,
         "top4": {
-          "hits": 977,
+          "hits": 982,
           "n": 2000,
-          "p": 0.4885,
-          "low": 0.46663537631097207,
-          "high": 0.5104087173938398
+          "p": 0.491,
+          "low": 0.4691283433658845,
+          "high": 0.5129061647509248
         },
         "first": {
-          "hits": 221,
+          "hits": 234,
           "n": 2000,
-          "p": 0.1105,
-          "low": 0.0974993322300773,
-          "high": 0.1249941023807223
+          "p": 0.117,
+          "low": 0.1036417591593104,
+          "high": 0.13182675292268253
         },
         "publicPlace": null,
         "publicTop4": null,
@@ -2761,59 +3651,59 @@
         "placeError": null,
         "top4Error": null,
         "firstError": null,
-        "scoredFights": 32936,
+        "scoredFights": 32951,
         "unscoredFights": 0,
         "stages": [
           {
             "id": "2-1",
             "n": 2000,
-            "meanScore": -4.996853204034222,
-            "meanPredictedPlace": 4.996853204034222,
+            "meanScore": -4.859679717925807,
+            "meanPredictedPlace": 4.859679717925807,
             "meanHp": 100,
             "meanHpCountingEliminated": 100
           },
           {
             "id": "3-2",
             "n": 2000,
-            "meanScore": -5.353369629112568,
-            "meanPredictedPlace": 5.353369629112568,
-            "meanHp": 75.308,
-            "meanHpCountingEliminated": 75.308
+            "meanScore": -4.839460172638002,
+            "meanPredictedPlace": 4.839460172638002,
+            "meanHp": 75.2445,
+            "meanHpCountingEliminated": 75.2445
           },
           {
             "id": "4-2",
             "n": 2000,
-            "meanScore": -2.928992096992834,
-            "meanPredictedPlace": 2.928992096992834,
-            "meanHp": 40.4065,
-            "meanHpCountingEliminated": 40.4065
+            "meanScore": -5.529432552410295,
+            "meanPredictedPlace": 5.529432552410295,
+            "meanHp": 40.377,
+            "meanHpCountingEliminated": 40.377
           },
           {
             "id": "5-1",
-            "n": 1558,
-            "meanScore": -2.869769882945507,
-            "meanPredictedPlace": 2.869769882945507,
-            "meanHp": 17.062901155327342,
-            "meanHpCountingEliminated": 13.292
+            "n": 1560,
+            "meanScore": -5.586518316318782,
+            "meanPredictedPlace": 5.586518316318782,
+            "meanHp": 16.79294871794872,
+            "meanHpCountingEliminated": 13.0985
           }
         ],
-        "runtimeMs": 114274
+        "runtimeMs": 441248
       }
     ],
     "calibration": {
       "n": 3,
       "spearman": 1,
-      "mae": 0.6079952408999999
+      "mae": 0.5918285742333333
     },
     "validation": {
       "n": 3,
-      "spearman": 0.5,
-      "mae": 0.5871677348333334
+      "spearman": -0.5,
+      "mae": 0.6068344014999999
     },
     "allPublic": {
       "n": 6,
-      "spearman": 0.6,
-      "mae": 0.5975814878666666
+      "spearman": 0.2,
+      "mae": 0.5993314878666666
     }
   },
   "stagesFullMeta": [
@@ -2825,34 +3715,34 @@
         {
           "id": "2-1",
           "n": 2000,
-          "meanScore": -4.040328557766679,
-          "meanPredictedPlace": 4.040328557766679,
+          "meanScore": -4.618571905474656,
+          "meanPredictedPlace": 4.618571905474656,
           "meanHp": 100,
           "meanHpCountingEliminated": 100
         },
         {
           "id": "3-2",
           "n": 2000,
-          "meanScore": -3.6865884559744706,
-          "meanPredictedPlace": 3.6865884559744706,
-          "meanHp": 75.6925,
-          "meanHpCountingEliminated": 75.6925
+          "meanScore": -4.363135314025704,
+          "meanPredictedPlace": 4.363135314025704,
+          "meanHp": 75.9095,
+          "meanHpCountingEliminated": 75.9095
         },
         {
           "id": "4-2",
           "n": 1999,
-          "meanScore": -3.168240359155352,
-          "meanPredictedPlace": 3.168240359155352,
-          "meanHp": 41.585792896448226,
-          "meanHpCountingEliminated": 41.565
+          "meanScore": -4.891956844705042,
+          "meanPredictedPlace": 4.891956844705042,
+          "meanHp": 42.306153076538266,
+          "meanHpCountingEliminated": 42.285
         },
         {
           "id": "5-1",
-          "n": 1571,
-          "meanScore": -3.1311776226363066,
-          "meanPredictedPlace": 3.1311776226363066,
-          "meanHp": 16.323360916613623,
-          "meanHpCountingEliminated": 12.822
+          "n": 1605,
+          "meanScore": -4.70659948327778,
+          "meanPredictedPlace": 4.70659948327778,
+          "meanHp": 17.613084112149533,
+          "meanHpCountingEliminated": 14.1345
         }
       ]
     },
@@ -2864,34 +3754,34 @@
         {
           "id": "2-1",
           "n": 2000,
-          "meanScore": -3.859895525360405,
-          "meanPredictedPlace": 3.859895525360405,
+          "meanScore": -4.464586172499216,
+          "meanPredictedPlace": 4.464586172499216,
           "meanHp": 100,
           "meanHpCountingEliminated": 100
         },
         {
           "id": "3-2",
           "n": 2000,
-          "meanScore": -3.2677067998364273,
-          "meanPredictedPlace": 3.2677067998364273,
-          "meanHp": 75.268,
-          "meanHpCountingEliminated": 75.268
+          "meanScore": -3.8188806535300457,
+          "meanPredictedPlace": 3.8188806535300457,
+          "meanHp": 75.145,
+          "meanHpCountingEliminated": 75.145
         },
         {
           "id": "4-2",
-          "n": 1997,
-          "meanScore": -2.532930510799152,
-          "meanPredictedPlace": 2.532930510799152,
-          "meanHp": 42.48572859288933,
-          "meanHpCountingEliminated": 42.422
+          "n": 1998,
+          "meanScore": -3.594368578172344,
+          "meanPredictedPlace": 3.594368578172344,
+          "meanHp": 42.048548548548546,
+          "meanHpCountingEliminated": 42.0065
         },
         {
           "id": "5-1",
-          "n": 1582,
-          "meanScore": -2.902725067778553,
-          "meanPredictedPlace": 2.902725067778553,
-          "meanHp": 17.630847029077117,
-          "meanHpCountingEliminated": 13.946
+          "n": 1558,
+          "meanScore": -3.385388415520634,
+          "meanPredictedPlace": 3.385388415520634,
+          "meanHp": 18.398587933247754,
+          "meanHpCountingEliminated": 14.3325
         }
       ]
     },
@@ -2903,34 +3793,34 @@
         {
           "id": "2-1",
           "n": 2000,
-          "meanScore": -3.894848128374893,
-          "meanPredictedPlace": 3.894848128374893,
+          "meanScore": -4.519715468557681,
+          "meanPredictedPlace": 4.519715468557681,
           "meanHp": 100,
           "meanHpCountingEliminated": 100
         },
         {
           "id": "3-2",
           "n": 2000,
-          "meanScore": -3.394327628306108,
-          "meanPredictedPlace": 3.394327628306108,
-          "meanHp": 75.6395,
-          "meanHpCountingEliminated": 75.6395
+          "meanScore": -4.041795320920266,
+          "meanPredictedPlace": 4.041795320920266,
+          "meanHp": 75.641,
+          "meanHpCountingEliminated": 75.641
         },
         {
           "id": "4-2",
           "n": 1996,
-          "meanScore": -2.694411814812135,
-          "meanPredictedPlace": 2.694411814812135,
-          "meanHp": 42.083667334669336,
-          "meanHpCountingEliminated": 41.9995
+          "meanScore": -3.830611788871506,
+          "meanPredictedPlace": 3.830611788871506,
+          "meanHp": 41.97294589178357,
+          "meanHpCountingEliminated": 41.889
         },
         {
           "id": "5-1",
-          "n": 1556,
-          "meanScore": -1.6641139243077905,
-          "meanPredictedPlace": 1.6641139243077905,
-          "meanHp": 19.051413881748072,
-          "meanHpCountingEliminated": 14.822
+          "n": 1559,
+          "meanScore": -3.812924126543976,
+          "meanPredictedPlace": 3.812924126543976,
+          "meanHp": 18.14175753688262,
+          "meanHpCountingEliminated": 14.1415
         }
       ]
     },
@@ -2942,34 +3832,34 @@
         {
           "id": "2-1",
           "n": 2000,
-          "meanScore": -5.155056186342588,
-          "meanPredictedPlace": 5.155056186342588,
+          "meanScore": -4.764187724683271,
+          "meanPredictedPlace": 4.764187724683271,
           "meanHp": 100,
           "meanHpCountingEliminated": 100
         },
         {
           "id": "3-2",
           "n": 2000,
-          "meanScore": -5.266230411825612,
-          "meanPredictedPlace": 5.266230411825612,
-          "meanHp": 75.337,
-          "meanHpCountingEliminated": 75.337
+          "meanScore": -4.617345349106019,
+          "meanPredictedPlace": 4.617345349106019,
+          "meanHp": 75.27,
+          "meanHpCountingEliminated": 75.27
         },
         {
           "id": "4-2",
           "n": 2000,
-          "meanScore": -6.345987053521493,
-          "meanPredictedPlace": 6.345987053521493,
-          "meanHp": 39.3065,
-          "meanHpCountingEliminated": 39.3065
+          "meanScore": -4.613538498579216,
+          "meanPredictedPlace": 4.613538498579216,
+          "meanHp": 42.115,
+          "meanHpCountingEliminated": 42.115
         },
         {
           "id": "5-1",
-          "n": 1416,
-          "meanScore": -5.131546569407265,
-          "meanPredictedPlace": 5.131546569407265,
-          "meanHp": 13.045197740112995,
-          "meanHpCountingEliminated": 9.236
+          "n": 1622,
+          "meanScore": -4.453303456362284,
+          "meanPredictedPlace": 4.453303456362284,
+          "meanHp": 18.482120838471022,
+          "meanHpCountingEliminated": 14.989
         }
       ]
     },
@@ -2981,34 +3871,34 @@
         {
           "id": "2-1",
           "n": 2000,
-          "meanScore": -5.114978831863235,
-          "meanPredictedPlace": 5.114978831863235,
+          "meanScore": -4.762283281288378,
+          "meanPredictedPlace": 4.762283281288378,
           "meanHp": 100,
           "meanHpCountingEliminated": 100
         },
         {
           "id": "3-2",
           "n": 2000,
-          "meanScore": -5.189398612587791,
-          "meanPredictedPlace": 5.189398612587791,
-          "meanHp": 75.413,
-          "meanHpCountingEliminated": 75.413
+          "meanScore": -4.5969197944628375,
+          "meanPredictedPlace": 4.5969197944628375,
+          "meanHp": 75.3535,
+          "meanHpCountingEliminated": 75.3535
         },
         {
           "id": "4-2",
           "n": 1998,
-          "meanScore": -2.721739507619102,
-          "meanPredictedPlace": 2.721739507619102,
-          "meanHp": 41.35885885885886,
-          "meanHpCountingEliminated": 41.3175
+          "meanScore": -4.651507232339607,
+          "meanPredictedPlace": 4.651507232339607,
+          "meanHp": 42.83933933933934,
+          "meanHpCountingEliminated": 42.7965
         },
         {
           "id": "5-1",
-          "n": 1622,
-          "meanScore": -2.2433306421909176,
-          "meanPredictedPlace": 2.2433306421909176,
-          "meanHp": 18.520961775585697,
-          "meanHpCountingEliminated": 15.0205
+          "n": 1629,
+          "meanScore": -4.574642849559078,
+          "meanPredictedPlace": 4.574642849559078,
+          "meanHp": 18.82136279926335,
+          "meanHpCountingEliminated": 15.33
         }
       ]
     },
@@ -3020,34 +3910,34 @@
         {
           "id": "2-1",
           "n": 2000,
-          "meanScore": -5.070578588575709,
-          "meanPredictedPlace": 5.070578588575709,
+          "meanScore": -4.772382806883986,
+          "meanPredictedPlace": 4.772382806883986,
           "meanHp": 100,
           "meanHpCountingEliminated": 100
         },
         {
           "id": "3-2",
           "n": 2000,
-          "meanScore": -5.3583723435305926,
-          "meanPredictedPlace": 5.3583723435305926,
-          "meanHp": 75.012,
-          "meanHpCountingEliminated": 75.012
+          "meanScore": -4.681317662169479,
+          "meanPredictedPlace": 4.681317662169479,
+          "meanHp": 75.024,
+          "meanHpCountingEliminated": 75.024
         },
         {
           "id": "4-2",
-          "n": 1999,
-          "meanScore": -2.4511955746541676,
-          "meanPredictedPlace": 2.4511955746541676,
-          "meanHp": 42.55627813906953,
-          "meanHpCountingEliminated": 42.535
+          "n": 1998,
+          "meanScore": -5.528271508721084,
+          "meanPredictedPlace": 5.528271508721084,
+          "meanHp": 42.23573573573574,
+          "meanHpCountingEliminated": 42.1935
         },
         {
           "id": "5-1",
-          "n": 1676,
-          "meanScore": -2.5083397760526855,
-          "meanPredictedPlace": 2.5083397760526855,
-          "meanHp": 19.042959427207638,
-          "meanHpCountingEliminated": 15.958
+          "n": 1641,
+          "meanScore": -5.629906000297123,
+          "meanPredictedPlace": 5.629906000297123,
+          "meanHp": 17.50517976843388,
+          "meanHpCountingEliminated": 14.363
         }
       ]
     },
@@ -3059,34 +3949,34 @@
         {
           "id": "2-1",
           "n": 2000,
-          "meanScore": -5.089097488118564,
-          "meanPredictedPlace": 5.089097488118564,
+          "meanScore": -4.7267225361928045,
+          "meanPredictedPlace": 4.7267225361928045,
           "meanHp": 100,
           "meanHpCountingEliminated": 100
         },
         {
           "id": "3-2",
           "n": 2000,
-          "meanScore": -5.403855719073446,
-          "meanPredictedPlace": 5.403855719073446,
-          "meanHp": 75.39,
-          "meanHpCountingEliminated": 75.39
+          "meanScore": -4.535902684584767,
+          "meanPredictedPlace": 4.535902684584767,
+          "meanHp": 75.443,
+          "meanHpCountingEliminated": 75.443
         },
         {
           "id": "4-2",
           "n": 1999,
-          "meanScore": -3.4329345952138364,
-          "meanPredictedPlace": 3.4329345952138364,
-          "meanHp": 42.8104052026013,
-          "meanHpCountingEliminated": 42.789
+          "meanScore": -6.081258150520991,
+          "meanPredictedPlace": 6.081258150520991,
+          "meanHp": 42.47423711855928,
+          "meanHpCountingEliminated": 42.453
         },
         {
           "id": "5-1",
-          "n": 1625,
-          "meanScore": -3.4366085272705824,
-          "meanPredictedPlace": 3.4366085272705824,
-          "meanHp": 18.550153846153847,
-          "meanHpCountingEliminated": 15.072
+          "n": 1617,
+          "meanScore": -6.436087718322389,
+          "meanPredictedPlace": 6.436087718322389,
+          "meanHp": 18.591218305504018,
+          "meanHpCountingEliminated": 15.031
         }
       ]
     },
@@ -3098,60 +3988,368 @@
         {
           "id": "2-1",
           "n": 2000,
-          "meanScore": -4.9959306225463225,
-          "meanPredictedPlace": 4.9959306225463225,
+          "meanScore": -4.731923074892131,
+          "meanPredictedPlace": 4.731923074892131,
           "meanHp": 100,
           "meanHpCountingEliminated": 100
         },
         {
           "id": "3-2",
           "n": 2000,
-          "meanScore": -5.35438404981171,
-          "meanPredictedPlace": 5.35438404981171,
-          "meanHp": 75.366,
-          "meanHpCountingEliminated": 75.366
+          "meanScore": -4.6547863215745835,
+          "meanPredictedPlace": 4.6547863215745835,
+          "meanHp": 75.165,
+          "meanHpCountingEliminated": 75.165
         },
         {
           "id": "4-2",
-          "n": 2000,
-          "meanScore": -2.92874598722642,
-          "meanPredictedPlace": 2.92874598722642,
-          "meanHp": 42.6965,
-          "meanHpCountingEliminated": 42.6965
+          "n": 1999,
+          "meanScore": -5.489420854679285,
+          "meanPredictedPlace": 5.489420854679285,
+          "meanHp": 41.69534767383692,
+          "meanHpCountingEliminated": 41.6745
         },
         {
           "id": "5-1",
-          "n": 1624,
-          "meanScore": -2.880554198801171,
-          "meanPredictedPlace": 2.880554198801171,
-          "meanHp": 19.072660098522167,
-          "meanHpCountingEliminated": 15.487
+          "n": 1597,
+          "meanScore": -5.560218174856906,
+          "meanPredictedPlace": 5.560218174856906,
+          "meanHp": 17.81402629931121,
+          "meanHpCountingEliminated": 14.2245
         }
       ]
     }
   ],
+  "stagesEnsembleMeta": [
+    {
+      "compId": "da-brambleback18-12222be6",
+      "compName": "덩굴정령 · 파수꾼 · 조약돌",
+      "split": "calibration",
+      "stages": [
+        {
+          "id": "2-1",
+          "n": 2000,
+          "meanScore": -4.618571905474656,
+          "meanPredictedPlace": 4.618571905474656,
+          "meanHp": 100,
+          "meanHpCountingEliminated": 100
+        },
+        {
+          "id": "3-2",
+          "n": 2000,
+          "meanScore": -4.363135314025704,
+          "meanPredictedPlace": 4.363135314025704,
+          "meanHp": 75.9095,
+          "meanHpCountingEliminated": 75.9095
+        },
+        {
+          "id": "4-2",
+          "n": 1999,
+          "meanScore": -4.891956844705042,
+          "meanPredictedPlace": 4.891956844705042,
+          "meanHp": 42.306153076538266,
+          "meanHpCountingEliminated": 42.285
+        },
+        {
+          "id": "5-1",
+          "n": 1605,
+          "meanScore": -4.70659948327778,
+          "meanPredictedPlace": 4.70659948327778,
+          "meanHp": 17.613084112149533,
+          "meanHpCountingEliminated": 14.1345
+        }
+      ]
+    },
+    {
+      "compId": "da-18-ahri-21947260",
+      "compName": "아리 · 세트 · 라칸",
+      "split": "calibration",
+      "stages": [
+        {
+          "id": "2-1",
+          "n": 2000,
+          "meanScore": -4.464586172499216,
+          "meanPredictedPlace": 4.464586172499216,
+          "meanHp": 100,
+          "meanHpCountingEliminated": 100
+        },
+        {
+          "id": "3-2",
+          "n": 2000,
+          "meanScore": -3.8188806535300457,
+          "meanPredictedPlace": 3.8188806535300457,
+          "meanHp": 75.145,
+          "meanHpCountingEliminated": 75.145
+        },
+        {
+          "id": "4-2",
+          "n": 1998,
+          "meanScore": -3.594368578172344,
+          "meanPredictedPlace": 3.594368578172344,
+          "meanHp": 42.048548548548546,
+          "meanHpCountingEliminated": 42.0065
+        },
+        {
+          "id": "5-1",
+          "n": 1558,
+          "meanScore": -3.385388415520634,
+          "meanPredictedPlace": 3.385388415520634,
+          "meanHp": 18.398587933247754,
+          "meanHpCountingEliminated": 14.3325
+        }
+      ]
+    },
+    {
+      "compId": "da-18-alune",
+      "compName": "선봉대 알룬",
+      "split": "validation",
+      "stages": [
+        {
+          "id": "2-1",
+          "n": 2000,
+          "meanScore": -4.519715468557681,
+          "meanPredictedPlace": 4.519715468557681,
+          "meanHp": 100,
+          "meanHpCountingEliminated": 100
+        },
+        {
+          "id": "3-2",
+          "n": 2000,
+          "meanScore": -4.041795320920266,
+          "meanPredictedPlace": 4.041795320920266,
+          "meanHp": 75.641,
+          "meanHpCountingEliminated": 75.641
+        },
+        {
+          "id": "4-2",
+          "n": 1996,
+          "meanScore": -3.830611788871506,
+          "meanPredictedPlace": 3.830611788871506,
+          "meanHp": 41.97294589178357,
+          "meanHpCountingEliminated": 41.889
+        },
+        {
+          "id": "5-1",
+          "n": 1559,
+          "meanScore": -3.812924126543976,
+          "meanPredictedPlace": 3.812924126543976,
+          "meanHp": 18.14175753688262,
+          "meanHpCountingEliminated": 14.1415
+        }
+      ]
+    },
+    {
+      "compId": "s19-hyperpop-ziggs",
+      "compName": "하이퍼팝 · 직스",
+      "split": "validation",
+      "stages": [
+        {
+          "id": "2-1",
+          "n": 2000,
+          "meanScore": -4.948177151964332,
+          "meanPredictedPlace": 4.948177151964332,
+          "meanHp": 100,
+          "meanHpCountingEliminated": 100
+        },
+        {
+          "id": "3-2",
+          "n": 2000,
+          "meanScore": -5.143786050902653,
+          "meanPredictedPlace": 5.143786050902653,
+          "meanHp": 75.2775,
+          "meanHpCountingEliminated": 75.2775
+        },
+        {
+          "id": "4-2",
+          "n": 2000,
+          "meanScore": -5.118661291587205,
+          "meanPredictedPlace": 5.118661291587205,
+          "meanHp": 41.964,
+          "meanHpCountingEliminated": 41.964
+        },
+        {
+          "id": "5-1",
+          "n": 1619,
+          "meanScore": -4.881684505235598,
+          "meanPredictedPlace": 4.881684505235598,
+          "meanHp": 18.49660284126004,
+          "meanHpCountingEliminated": 14.973
+        }
+      ]
+    },
+    {
+      "compId": "s19-da-mel19-254",
+      "compName": "락 · 멜",
+      "split": "calibration",
+      "stages": [
+        {
+          "id": "2-1",
+          "n": 2000,
+          "meanScore": -4.905198432015329,
+          "meanPredictedPlace": 4.905198432015329,
+          "meanHp": 100,
+          "meanHpCountingEliminated": 100
+        },
+        {
+          "id": "3-2",
+          "n": 2000,
+          "meanScore": -4.960051473320645,
+          "meanPredictedPlace": 4.960051473320645,
+          "meanHp": 75.399,
+          "meanHpCountingEliminated": 75.399
+        },
+        {
+          "id": "4-2",
+          "n": 1998,
+          "meanScore": -5.02095853317562,
+          "meanPredictedPlace": 5.02095853317562,
+          "meanHp": 42.886886886886884,
+          "meanHpCountingEliminated": 42.844
+        },
+        {
+          "id": "5-1",
+          "n": 1634,
+          "meanScore": -4.7803213138992495,
+          "meanPredictedPlace": 4.7803213138992495,
+          "meanHp": 18.766217870257037,
+          "meanHpCountingEliminated": 15.332
+        }
+      ]
+    },
+    {
+      "compId": "s19-classical-jhin",
+      "compName": "클래식 · 진",
+      "split": "calibration",
+      "stages": [
+        {
+          "id": "2-1",
+          "n": 2000,
+          "meanScore": -5.010833305142224,
+          "meanPredictedPlace": 5.010833305142224,
+          "meanHp": 100,
+          "meanHpCountingEliminated": 100
+        },
+        {
+          "id": "3-2",
+          "n": 2000,
+          "meanScore": -5.135682235842814,
+          "meanPredictedPlace": 5.135682235842814,
+          "meanHp": 75.0135,
+          "meanHpCountingEliminated": 75.0135
+        },
+        {
+          "id": "4-2",
+          "n": 1998,
+          "meanScore": -5.672323479713502,
+          "meanPredictedPlace": 5.672323479713502,
+          "meanHp": 42.186686686686684,
+          "meanHpCountingEliminated": 42.1445
+        },
+        {
+          "id": "5-1",
+          "n": 1639,
+          "meanScore": -5.762476594133946,
+          "meanPredictedPlace": 5.762476594133946,
+          "meanHp": 17.434411226357536,
+          "meanHpCountingEliminated": 14.2875
+        }
+      ]
+    },
+    {
+      "compId": "s19-da-jinx19-1115",
+      "compName": "Ionic Spark · 징크스",
+      "split": "validation",
+      "stages": [
+        {
+          "id": "2-1",
+          "n": 2000,
+          "meanScore": -4.974848779747902,
+          "meanPredictedPlace": 4.974848779747902,
+          "meanHp": 100,
+          "meanHpCountingEliminated": 100
+        },
+        {
+          "id": "3-2",
+          "n": 2000,
+          "meanScore": -4.898599820141619,
+          "meanPredictedPlace": 4.898599820141619,
+          "meanHp": 75.4305,
+          "meanHpCountingEliminated": 75.4305
+        },
+        {
+          "id": "4-2",
+          "n": 1999,
+          "meanScore": -6.134274989504331,
+          "meanPredictedPlace": 6.134274989504331,
+          "meanHp": 42.46423211605803,
+          "meanHpCountingEliminated": 42.443
+        },
+        {
+          "id": "5-1",
+          "n": 1614,
+          "meanScore": -6.455950549685699,
+          "meanPredictedPlace": 6.455950549685699,
+          "meanHp": 18.695167286245354,
+          "meanHpCountingEliminated": 15.087
+        }
+      ]
+    },
+    {
+      "compId": "s19-choreographer-ahri",
+      "compName": "안무가 · 아리",
+      "split": "validation",
+      "stages": [
+        {
+          "id": "2-1",
+          "n": 2000,
+          "meanScore": -4.861629812124926,
+          "meanPredictedPlace": 4.861629812124926,
+          "meanHp": 100,
+          "meanHpCountingEliminated": 100
+        },
+        {
+          "id": "3-2",
+          "n": 2000,
+          "meanScore": -4.832140124718456,
+          "meanPredictedPlace": 4.832140124718456,
+          "meanHp": 75.2075,
+          "meanHpCountingEliminated": 75.2075
+        },
+        {
+          "id": "4-2",
+          "n": 1999,
+          "meanScore": -5.543223145223432,
+          "meanPredictedPlace": 5.543223145223432,
+          "meanHp": 41.798899449724864,
+          "meanHpCountingEliminated": 41.778
+        },
+        {
+          "id": "5-1",
+          "n": 1600,
+          "meanScore": -5.639158571469847,
+          "meanPredictedPlace": 5.639158571469847,
+          "meanHp": 17.83625,
+          "meanHpCountingEliminated": 14.269
+        }
+      ]
+    }
+  ],
+  "publicSource": {
+    "readOn": "2026-12-05",
+    "zone": "KST",
+    "page": "https://tactics.tools/team-compositions",
+    "set18": "https://api.tft.tools/team-compositions/1/16230",
+    "set19": "https://api.tft.tools/team-compositions/1/16240"
+  },
   "notes": [
-    "Comp match requires stage 4 or later and at least 7 shared units with one published comp of the same set. The largest overlap wins, then the larger sample. Rows are not blended. Stages 2 and 3 never match, even when the units overlap.",
-    "Shrinkage and the pair minimum were chosen on the calibration half of the 55 set-19 rows only. The objective is that half's mean absolute place error under main effects plus pairs, with each row removed from its own pair pool. A tie keeps the larger shrinkage, then the larger minimum.",
+    "Comp match blends continuously via alpha = clip((overlap - overlapFloor)/(8 - overlapFloor), 0, 1) * clip((stageProgress - 3.5)/(4.5 - 3.5), 0, 1). overlapFloor is chosen on the calibration half only. Stages up to 3.5 have alpha = 0.",
+    "Shrinkage, the pair minimum, and the non-positive Ridge penalty were chosen by leave-one-out cross-validation on the calibration half of the 55 set-19 rows only, with each row removed from its own pair pool.",
+    "Every regression predictor is sign-aligned so positive means a stronger board (lower place), and slopes are constrained non-positive (<= 0) to prevent collinear sign inversion.",
     "A validation row, and a validation deck in the lobby, is removed from the comp-match lookup. Pair totals for that board also drop a comp with the same unit set.",
-    "Level 4, 5, 6, and 7 on set 19 use MetaTFT early_options unit and pair averages. Those averages are the final place of games that fielded the board, not a round win rate. The win field is unlabeled and unused. Levels 1–3 have no early table, so they use final-board star and pair rates. That is an assumption. Level 8 and above use final star rates.",
-    "Set 18 has no early_options table, so every set-18 stage uses final-board rates. That is an assumption.",
-    "Star rates exist for set 19 and set 18 in the tactics.tools feeds. They are used when the board is not on a level 4–7 early table. The early tables are not split by star, so a two-star and a one-star share that level's unit average. No star multiplier was invented. Unit cost has no extra term: it is already inside the published unit place.",
-    "A completed item adds the published unit+item place when that pair exists, and nothing when it does not. There is no separate bonus for the count of items. Two items on one unit add a residual only when that exact pair is published and the sample meets the minimum. The expected place for that residual also subtracts the unit's own delta, so the pair does not copy the unit.",
-    "Unit–unit and unit–trait residuals use the same formula: pair place minus the place implied by the two shrunk main effects, then shrunk toward 0. No triple is built.",
-    "Trait count is the number of fielded units with that trait. The tactics and MetaTFT suffix is the breakpoint index, not the unit count. An emblem is not added.",
-    "Augments are excluded. Cluster augment ids were empty, the augment endpoint returned HTTP 500, and letter tiers are not places. The shop does not choose a combat augment.",
-    "Set 19 regression weights are applied to set 18 deltas. The two sets are never in the same lobby: each measurement binds one roster. The eight-deck list contains both because those are the stored measurement decks.",
-    "The logistic score is the negation of the predicted place. An unknown unit adds nothing. An empty board predicts the fitted intercept, not a coin flip."
+    "Set 19 levels 4–7 center MetaTFT early_options unit and pair averages around each level's own published weighted mean, and ramp smoothly from early (1.0 in stage 2) to final star-tier tables (0.0 at stage 4.0+) so reroll decks at level 6–7 in stage 4+ receive full 3-star credit without a 4-2 table cliff.",
+    "Unit star lift and unit+item lift are centered on each unit's shrunk baseline adjusted by the published table-mean offset, preventing multi-item triple-counting of base unit placement.",
+    "Ensemble score blends w * z(stat) + (1 - w) * z(pseudo) on calibration-standardized scores (w chosen on calibration grid 0..1 step 0.1), falling back to z(pseudo) when stat score is null.",
+    "Augments are excluded. Set 18 and Set 19 are never in the same lobby."
   ],
-  "statAssumptions": [
-    "Pairing is a seeded shuffle. An odd count fights a ghost copy of a random other alive board. A ghost loss deals no damage. At three players the highest life faces the ghost. Tied life uses the pairing seed. The wiki states this; it is not a set-19 patch note. Unofficial repeat-avoidance is not implemented.",
-    "Player damage uses the set-19 stage bases for stages 1–7 plus one per unit currently on the winner's board. Unit deaths are not simulated, so that count is an upper bound. Stage 8 is not in the cited table and these rounds stop at stage 7.",
-    "2-1 does not move health. 3-2 and 4-2 do, even though the round list marks them as augment. That is an assumption.",
-    "A board score exists only when health, attack damage, a set-19 role, and a classified item are all present. Otherwise the win chance is empty and the match seed flips a coin. The coin does not depend on the scale. Set 18 has no published role in this model, and Locke and Shyvana have no health.",
-    "The score weights were fit on set-19 level-8 boards. Using them on earlier, smaller boards is an assumption.",
-    "Eliminated players stop shopping. Same-round deaths use the wiki order: least-negative life, then life before the round, then the place seed. If the round list ends with several players alive, the same order assigns the remaining places.",
-    "Same-deck means the other seven seats play this deck. It is not used to choose the scale."
-  ],
-  "generatedAt": "2026-12-05T07:29:04.185Z"
+  "generatedAt": "2026-12-05T12:32:37.893Z"
 }

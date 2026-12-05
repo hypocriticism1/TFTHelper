@@ -5,7 +5,7 @@ import { champion as seasonUnit, champions, currentGuide, emblemHolderOnBoard, s
 import "../data/seasons/index.ts";
 import { EMBLEM_HOLDER_SOURCE, emblemHolder } from "../data/emblemHolders.ts";
 import { HOLDERS, TRAIT_SIDE, UNIT_ITEMS } from "../data/snapshot.ts";
-import { HALF_THREE, HALF_TWO, SHOP_ODDS, catalogAgreesWithPool, deckRoll, formatRollCount, levelFromBoard, rollStats } from "../data/shop.ts";
+import { HALF_THREE, HALF_TWO, SHOP_ODDS, catalogAgreesWithPool, deckRoll, formatRollCount, levelFromBoard, poolChampionCount, rollStats } from "../data/shop.ts";
 import { balanceReport, scoreBoard } from "./balance.ts";
 import { carryFallbackIds, fallbackItems, finalBoardGear, itemAdvice, placeExtraItem, storedTankItems, tankItemUnit } from "./gear.ts";
 import { buildRoute, isTankUnit, pickHolder } from "./plan.ts";
@@ -20,7 +20,7 @@ import { combatSplit, completedBoard, itemFit, pairCall, searchHpWeight, spearma
 import { COMBAT_WEIGHT_SEED, leastSquares, publicPlaceFit, scaledBody, unitKey } from "./combatWeights.ts";
 import { eliminationOrder, liveScore, LOBBY_SCALE_GRID, LOBBY_START_HP, pairAlive, playerDamage, winProbability } from "./lobbyHealth.ts";
 import { PSEUDO_PUBLIC } from "../data/pseudoPublic.ts";
-import { LATE_STAGE, lobbyExcludeKey, MATCH_MIN_UNITS, MIN_PAIR_GAMES, PSEUDO_FIT, pseudoPlace, shrunkDelta, SHRINK_GRID } from "./pseudoScore.ts";
+import { ensemblePlace, LATE_STAGE, lobbyExcludeKey, MATCH_MIN_UNITS, MIN_PAIR_GAMES, PSEUDO_FIT, pseudoPlace, shrunkDelta, SHRINK_GRID } from "./pseudoScore.ts";
 
 function assert(condition: unknown, message: string): void {
   if (!condition) throw new Error(message);
@@ -1438,7 +1438,7 @@ assert(spearman([1, 2, 3], [3, 2, 1]) === -1 && spearman([1, 2, 3], [1, 2, 3]) =
   assert(placeFit.placePerUnit.hp != null && placeFit.placePerUnit.hp < 0, "health weight points toward a better place");
 }
 assert(LOBBY_START_HP === 100, "a lobby starts at 100 life");
-assert(LOBBY_SCALE_GRID.length === 6 && LOBBY_SCALE_GRID[0] === 0.25 && LOBBY_SCALE_GRID[5] === 8, "the scale grid is fixed before the lobby is measured");
+assert(LOBBY_SCALE_GRID.length === 10 && LOBBY_SCALE_GRID[0] === 0.25 && LOBBY_SCALE_GRID[5] === 8 && LOBBY_SCALE_GRID[9] === 32, "the scale grid extends past 8 before the lobby is measured");
 assert(playerDamage(2, 3) === 5, "stage 2 with three survivors is 5 damage");
 assert(playerDamage(7, 8) === 25, "stage 7 with eight survivors");
 assert(playerDamage(1, 0) === 1, "a loss is at least 1 damage");
@@ -1533,4 +1533,30 @@ assert(winProbability(null, 1, 1) === null, "a missing score has no win chance")
   }
   assert(lobbyExcludeKey("s19-hyperpop-ziggs", ["DA_Ziggs19"]) != null, "a validation deck is removed from comp match");
   assert(lobbyExcludeKey("s19-classical-jhin", ["DA_Jhin19"]) === null, "a calibration deck may match its own comp");
+  assert((PSEUDO_FIT.main.unit ?? 0) <= 0 && (PSEUDO_FIT.main.item ?? 0) <= 0 && (PSEUDO_FIT.main.trait ?? 0) <= 0, "main slopes stay non-positive");
+  assert(
+    (PSEUDO_FIT.pairs.unit ?? 0) <= 0 &&
+      (PSEUDO_FIT.pairs.item ?? 0) <= 0 &&
+      (PSEUDO_FIT.pairs.trait ?? 0) <= 0 &&
+      (PSEUDO_FIT.pairs.pair ?? 0) <= 0,
+    "pair slopes stay non-positive",
+  );
+  assert(PSEUDO_FIT.ensemble.w >= 0 && PSEUDO_FIT.ensemble.w <= 1, "ensemble weight stays in [0, 1]");
+  const ensFallback = ensemblePlace(null, { set: "18", level: 8, stage: 5, units: [{ id: "DA_18_Ahri", star: 2, itemIds: ["DA_BlueBuff"] }], traits: [] });
+  assert(Number.isFinite(ensFallback.score), "ensemble falls back cleanly when stat score is null");
+  const earlyAluneBis = rankComps({
+    units: [{ championId: "DA_Karma18", stars: 1 }],
+    items: { DA_JeweledGauntlet: 1, DA_SpearOfShojin: 1, DA_ArchangelsStaff: 1 },
+    stage: "2-1",
+    boardCount: 4,
+  });
+  assert(earlyAluneBis[0]?.comp.pattern === "item-holder", "3 completed carry items at 2-1 stay ahead of a 1-star reroll");
+  const aluneVariant = COMPS.find((comp) => comp.id === "da-18-alune-99635e95");
+  if (aluneVariant) {
+    assert(pickHolder(aluneVariant, new Set()) !== null, "dynamic evidenceHolders backs pickHolder on non-snapshot comps");
+  }
+  assert(poolChampionCount(5) === 10, "set 18 keeps 10 5-cost pool champions");
+  selectGuide("15");
+  assert(poolChampionCount(5) === champions().filter((unit) => unit.cost === 5).length, "set 15 uses its own 5-cost pool size");
+  selectGuide("18");
 }

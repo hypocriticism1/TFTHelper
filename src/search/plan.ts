@@ -47,7 +47,7 @@ function holderSort(a: HolderCandidate, b: HolderCandidate): number {
 /** A 1–3 cost unit whose own item table shows all three carry items in the top 12. */
 export function pickHolder(comp: Comp, owned: ReadonlySet<string>): HolderCandidate | null {
   if (comp.pattern !== "item-holder") return null;
-  const list = holders()[comp.id] ?? [];
+  const list = evidenceHolders(comp);
   if (list.length === 0) return null;
   const ownedHits = list.filter((holder) => owned.has(holder.championId)).slice().sort(holderSort);
   if (ownedHits[0]) return ownedHits[0];

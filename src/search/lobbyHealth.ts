@@ -32,8 +32,8 @@ import { predictPlace, publicPlaceFit, roleFeatures, scaledBody, unitKey, type P
 
 export const LOBBY_START_HP = 100;
 
-/** Predeclared scale grid. The search keeps the value with the smallest squared place error. A tie keeps the larger scale. */
-export const LOBBY_SCALE_GRID = [0.25, 0.5, 1, 2, 4, 8] as const;
+/** Predeclared scale grid expanded past 8 so calibration selection is not clipped at the boundary. */
+export const LOBBY_SCALE_GRID = [0.25, 0.5, 1, 2, 4, 8, 12, 16, 24, 32] as const;
 
 const STAGE_DAMAGE: Readonly<Record<number, number>> = { 1: 0, 2: 2, 3: 6, 4: 7, 5: 10, 6: 12, 7: 17 };
 

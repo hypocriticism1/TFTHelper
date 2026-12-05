@@ -156,9 +156,9 @@ function printCell(label: string, row: Cell) {
 }
 
 function scoreMode(): LobbyScoreMode {
-  const score = arg("score") ?? "full";
-  if (score !== "stat" && score !== "main" && score !== "pairs" && score !== "full") {
-    throw new Error("--score must be stat, main, pairs, or full");
+  const score = arg("score") ?? "ensemble";
+  if (score !== "stat" && score !== "main" && score !== "pairs" && score !== "full" && score !== "ensemble") {
+    throw new Error("--score must be stat, main, pairs, full, or ensemble");
   }
   return score;
 }

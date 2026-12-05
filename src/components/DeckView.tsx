@@ -2,9 +2,9 @@ import type { ReactNode } from "react";
 import { artifacts, champion, emblems, itemOf, traitOf } from "../data/guide.ts";
 import { deckRoll, formatRollCount } from "../data/shop.ts";
 import type { Comp, Star } from "../data/types.ts";
-import { scoreBoard } from "../search/balance.ts";
-import { finalBoardGear, itemAdvice, knownItemName } from "../search/gear.ts";
-import { buildRoute, isTankUnit, pickHolder, type PlannedUnit } from "../search/plan.ts";
+import { balanceReport } from "../search/balance.ts";
+import { adviceLabel, finalBoardGear, itemAdvice, knownItemName, type CraftStep } from "../search/gear.ts";
+import { buildRoute, isTankUnit, pickHolder, whyHere, type PlannedUnit } from "../search/plan.ts";
 import { Playbook } from "./Playbook.tsx";
 import { Pips } from "./Pips.tsx";
 import { Portrait } from "./Portrait.tsx";
@@ -35,7 +35,8 @@ export function DeckView({
   });
   const advice = itemAdvice(comp, itemCounts, pickHolder(comp, new Set(ownedIds))?.championId ?? null);
   const useless = [...advice.spareComponents, ...advice.spareCompleted];
-  const board = scoreBoard(comp);
+  const report = balanceReport(comp);
+  const board = report.board;
   const gear = finalBoardGear(comp, itemCounts);
 
   return (
@@ -57,12 +58,20 @@ export function DeckView({
       <h4>필요 아이템</h4>
       <ItemStrip ids={[...comp.carryItems, ...comp.tankItems, ...neededArtifacts.map((row) => row.itemId)]} />
 
+      {advice.crafts.length > 0 && (
+        <>
+          <h4>지금 조합 가능한 아이템</h4>
+          <CraftStrip steps={advice.crafts} />
+        </>
+      )}
+
       <h4>안 쓰는 아이템</h4>
       {useless.length === 0 ? <p>없음</p> : <ItemStrip ids={useless} />}
 
       <h4>피해와 수비</h4>
       <p>
-        {board.damage.toFixed(1)} : {board.tank.toFixed(1)} · {board.ratio.toFixed(2)}
+        {board.damage.toFixed(1)} : {board.tank.toFixed(1)} · 비율 {board.ratio.toFixed(2)}
+        {report.reference.ratio > 0 ? ` (메타 상위 평균 ${report.reference.ratio.toFixed(2)})` : ""}
       </p>
 
       <h4 className="route-title">빌드업</h4>
@@ -70,10 +79,11 @@ export function DeckView({
         {route.map((step) => (
           <li key={step.stage}>
             <div className="route-stage">{step.stage}</div>
+            <p className="muted">{step.note}</p>
             {step.sells.length > 0 && <p className="sells">판매 {step.sells.map((id) => champion(id).name).join(", ")}</p>}
             <div className="route-units">
               {step.units.map((unit) => (
-                <RouteUnit key={unit.championId} unit={unit} gear={step.items.find((row) => row.championId === unit.championId)?.itemIds ?? []} />
+                <RouteUnit key={unit.championId} comp={comp} unit={unit} gear={step.items.find((row) => row.championId === unit.championId)?.itemIds ?? []} />
               ))}
             </div>
           </li>
@@ -129,7 +139,7 @@ function DeckUnit({
   const roll = deckRoll(comp, id, boardCount, owned);
   return (
     <div className="deck-unit">
-      <TipButton unit={planned} label={`${unit.name}, ${unit.cost}코스트, ${stars}성`}>
+      <TipButton comp={comp} unit={planned} label={`${unit.name}, ${unit.cost}코스트, ${stars}성`}>
         <span className="slot-art">
           <Portrait src={unit.icon} alt={unit.name} />
         </span>
@@ -163,11 +173,11 @@ function DeckUnit({
   );
 }
 
-function RouteUnit({ unit, gear }: { unit: PlannedUnit; gear: readonly string[] }) {
+function RouteUnit({ comp, unit, gear }: { comp: Comp; unit: PlannedUnit; gear: readonly string[] }) {
   const champ = champion(unit.championId);
   return (
     <div className="deck-unit">
-      <TipButton unit={unit} label={`${champ.name}, ${champ.cost}코스트, ${unit.stars}성`}>
+      <TipButton comp={comp} unit={unit} label={`${champ.name}, ${champ.cost}코스트, ${unit.stars}성`}>
         <span className="slot-art">
           <Portrait src={champ.icon} alt={champ.name} />
         </span>
@@ -184,7 +194,7 @@ function RouteUnit({ unit, gear }: { unit: PlannedUnit; gear: readonly string[] 
   );
 }
 
-function TipButton({ unit, label, children }: { unit: PlannedUnit; label: string; children: ReactNode }) {
+function TipButton({ comp, unit, label, children }: { comp: Comp; unit: PlannedUnit; label: string; children: ReactNode }) {
   const champ = champion(unit.championId);
   return (
     <div className={`slot slot--hex cost-${champ.cost} deck-slot`}>
@@ -197,6 +207,7 @@ function TipButton({ unit, label, children }: { unit: PlannedUnit; label: string
           {champ.cost}코스트 · {unit.stars}성
         </span>
         <span>{champ.traits.map((id) => traitOf(id).name).join(" · ")}</span>
+        <span>{whyHere(comp, unit)}</span>
       </span>
     </div>
   );
@@ -212,6 +223,25 @@ function itemFace(id: string): { name: string; icon: string } {
     const row = Object.values(artifacts()).flat().find((artifact) => artifact.itemId === id);
     return { name: row?.name ?? knownItemName(id), icon: row?.icon ?? "" };
   }
+}
+
+function CraftStrip({ steps }: { steps: readonly CraftStep[] }) {
+  return (
+    <ul className="stat-strip">
+      {steps.map((step) => {
+        const face = itemFace(step.itemId);
+        return (
+          <li key={step.itemId}>
+            <Portrait src={face.icon} alt={face.name} />
+            <div>
+              <span>{face.name}</span>
+              <small>{adviceLabel(step)}</small>
+            </div>
+          </li>
+        );
+      })}
+    </ul>
+  );
 }
 
 function ItemStrip({ ids }: { ids: readonly string[] }) {
