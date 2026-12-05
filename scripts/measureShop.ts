@@ -4,8 +4,10 @@
  *   node --experimental-strip-types scripts/measureShop.ts --stream eval --trials 3000 --out scripts/results/eval-before.json
  *
  * Streams are disjoint: eval, tune, holdout. The stored-path replay seed is none of these.
- * Pass --contest to remove the labeled middle hold (3 copies) of each final-board unit.
- * That hold is an assumption, not a published contest rate. Leave it off for the main comparison.
+ * The default is a solo lobby: this player has the pool, which is the old contest-off measurement.
+ * --contest solo is that default. --contest meta draws the other seven by published game counts.
+ * --contest fixed --same N locks N of them to this deck and draws the rest from the other decks.
+ * The old flag that removed 3 copies of each final unit is not a lobby and is rejected.
  */
 import { writeFileSync } from "node:fs";
 import { BEST_ACTIONS } from "../src/data/bestActions.ts";
@@ -15,6 +17,7 @@ import "../src/data/seasons/index.ts";
 import {
   measureTrials,
   withRoster,
+  type LobbyMeasure,
   type MeasureStream,
   type RoundAction,
   type TrialMetrics,
@@ -258,10 +261,25 @@ function actionsFor(compId: string): readonly RoundAction[] {
   return actions;
 }
 
-function runDeck(compId: MeasureDeckId, indexes: readonly number[], stream: MeasureStream, contest: boolean): DeckSummary {
+function contestMode(): LobbyMeasure | undefined {
+  const index = process.argv.indexOf("--contest");
+  if (index < 0) return undefined;
+  const value = process.argv[index + 1];
+  if (value !== "solo" && value !== "meta" && value !== "fixed") {
+    throw new Error("--contest takes solo, meta, or fixed. Removing 3 copies at the start is not a lobby. Omit the flag for solo.");
+  }
+  if (value === "solo") return { mode: "solo" };
+  const same = value === "fixed" ? Number(arg("same") ?? "0") : undefined;
+  if (value === "fixed" && (!Number.isInteger(same) || (same ?? -1) < 0 || (same ?? 8) > 7)) {
+    throw new Error("--same must be an integer from 0 to 7");
+  }
+  return { mode: value, same };
+}
+
+function runDeck(compId: MeasureDeckId, indexes: readonly number[], stream: MeasureStream, lobby: LobbyMeasure | undefined): DeckSummary {
   const comp = findComp(compId);
   const started = Date.now();
-  const rows = measureTrials(comp, actionsFor(compId), indexes, stream, { contest });
+  const rows = measureTrials(comp, actionsFor(compId), indexes, stream, lobby ? { lobby } : undefined);
   return summarize(compId, comp.name, rows, Date.now() - started, flag("diagnose"));
 }
 
@@ -299,7 +317,7 @@ else if (parts != null) throw new Error("--reforge-parts must be on or off");
 const stream = streamOf(arg("stream"));
 const trials = Number(arg("trials") ?? (stream === "eval" ? 3000 : stream === "holdout" ? 1000 : 400));
 if (!Number.isInteger(trials) || trials < 1) throw new Error("--trials must be a positive integer");
-const contest = flag("contest");
+const lobby = contestMode();
 const requested = arg("deck");
 const deckIds = (requested ? requested.split(",") : [...MEASURE_DECKS]) as MeasureDeckId[];
 for (const id of deckIds) {
@@ -311,11 +329,11 @@ const summaries: DeckSummary[] = [];
 
 const set18 = deckIds.filter((id) => !isSet19(id));
 const set19 = deckIds.filter((id) => isSet19(id));
-for (const id of set18) summaries.push(runDeck(id, indexes, stream, contest));
+for (const id of set18) summaries.push(runDeck(id, indexes, stream, lobby));
 if (set19.length > 0) {
   selectGuide("19");
   withRoster(set19Roster(BEST_ACTIONS_19), () => {
-    for (const id of set19) summaries.push(runDeck(id, indexes, stream, contest));
+    for (const id of set19) summaries.push(runDeck(id, indexes, stream, lobby));
   });
   selectGuide("18");
 }
@@ -331,10 +349,14 @@ const report = {
   rules: rulesName,
   ruleFlags: rules,
   trials,
-  contest,
-  contestNote: contest
-    ? "Each final-board unit loses 3 pool copies at the start, the shop panel's middle labeled what-if. This is not a published contest rate. The same removal is used whenever --contest is set."
-    : "Contest is off. Other players' copies are not removed.",
+  lobby: lobby?.mode ?? "solo",
+  same: lobby?.mode === "fixed" ? (lobby.same ?? 0) : null,
+  lobbyNote:
+    (lobby?.mode ?? "solo") === "solo"
+      ? "Solo. This player has the pool. The other seven do not buy. This is the previous contest-off measurement."
+      : lobby?.mode === "meta"
+        ? "Eight players share the pool. The other seven are drawn with replacement by published game counts of the stored decks in this set."
+        : `Eight players share the pool. ${lobby?.same ?? 0} of the other seven play this deck. The rest are drawn from the other stored decks by published game counts.`,
   seed: "mulberry32((fnv32(stream + NUL + compId) + index * 997) >>> 0), index 0..trials-1. Not the stored-path replay seed.",
   gold: "Gold paid for units, XP buys, and 2-gold rerolls, up to the first round the deadline gate held. Income is not subtracted. The free shop each round is not a reroll.",
   rounds: "Rounds from 2-1 through the first round the deadline gate held, among trials that still hold that gate at the guide stage.",
@@ -346,4 +368,4 @@ const report = {
 const out = arg("out");
 if (out) writeFileSync(out, `${JSON.stringify(report, null, 2)}\n`);
 printTable(ordered);
-console.log(`total ${(report.runtimeMs / 1000).toFixed(2)}s ${stream} trials ${trials} contest ${contest ? "on" : "off"} rules ${rulesName}`);
+console.log(`total ${(report.runtimeMs / 1000).toFixed(2)}s ${stream} trials ${trials} lobby ${report.lobby} same ${report.same ?? "—"} rules ${rulesName}`);

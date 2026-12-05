@@ -1,8 +1,8 @@
 import { ENEMY_HOLDS } from "../data/shop.ts";
 
 /**
- * Copies removed from the pool for the contested measurement.
- * This is the middle value of the shop panel's labeled what-if (0, 3, 6 other copies).
+ * Middle value of the shop panel's labeled what-if (0, 3, 6 other copies).
+ * The lobby simulation does not remove this many copies. Other players buy and sell instead.
  * It is not a published count of what other players hold. The omitted list still names that count as unpublished.
  */
 export const CONTEST_COPIES = ENEMY_HOLDS[1];

@@ -630,6 +630,33 @@ assert(OMITTED.some((row) => row.id === "contest"), "enemy copy count stays unpu
 const pool: Record<string, number> = { a: 10, b: 2 };
 holdOut(pool, ["a", "a", "b", "missing"], 3);
 assert(pool.a === 7 && pool.b === 0 && pool.missing == null, "contest hold does not invent copies");
+const { assignRivals } = await import("./lobbyAssign.ts");
+const { BEST_ACTIONS: LOBBY_ACTIONS } = await import("../data/bestActions.ts");
+const lobbyWeights = [
+  { id: "a", games: 1 },
+  { id: "b", games: 1 },
+  { id: "c", games: 8 },
+];
+assert(assignRivals("solo", "a", 0, lobbyWeights, () => 0).length === 0, "solo lobby has no rivals");
+const noSame = assignRivals("fixed", "a", 0, lobbyWeights, () => 0);
+assert(noSame.length === 7 && noSame.every((id) => id !== "a"), "zero same-deck rivals stay on other decks");
+const threeSame = assignRivals("fixed", "a", 3, lobbyWeights, () => 0);
+assert(threeSame.filter((id) => id === "a").length === 3 && threeSame.slice(3).every((id) => id === "b"), "three rivals lock to the deck and the rest take the first other weight");
+const metaDraw = assignRivals("meta", "a", 0, lobbyWeights, () => 0.99);
+assert(metaDraw.length === 7 && metaDraw.every((id) => id === "c"), "meta draw follows the game weights");
+{
+  const bramble = COMPS.find((comp) => comp.id === "da-brambleback18-12222be6");
+  const actions = LOBBY_ACTIONS["da-brambleback18-12222be6"];
+  if (!bramble || !actions) throw new Error("bramble lobby fixture");
+  const seeds = [0, 1];
+  const alone = measureTrials(bramble, actions, seeds, "holdout");
+  const shared = measureTrials(bramble, actions, seeds, "holdout", { lobby: { mode: "fixed", same: 1 } });
+  const repeat = measureTrials(bramble, actions, seeds, "holdout", { lobby: { mode: "fixed", same: 1 } });
+  assert(alone.length === 2 && shared.length === 2, "lobby replays the holdout seeds");
+  assert(JSON.stringify(shared) === JSON.stringify(repeat), "a fixed lobby repeats on the same seeds");
+  const zero = measureTrials(bramble, actions, seeds, "holdout", { lobby: { mode: "solo" } });
+  assert(JSON.stringify(zero) === JSON.stringify(alone), "contest solo matches the single-player pool");
+}
 assert(protectedGold(7, 8, 20) === 0 && protectedGold(8, 8, 20) === 20, "min gold waits for the guide level");
 assert(blocksNextLevel("save", false, 10, 4, 8) && !blocksNextLevel("save", true, 10, 4, 8) && !blocksNextLevel("reroll", false, 10, 4, 8), "save keeps the next level");
 assert(keptCopies(true, 9, false) === 9 && keptCopies(false, 1, true) === 9 && keptCopies(false, 1, false) === 3, "copies kept");
