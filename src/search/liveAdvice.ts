@@ -11,11 +11,10 @@ import {
   traitOf,
   unitItems,
 } from "../data/guide.ts";
-import { PSEUDO_PUBLIC, type Rate } from "../data/pseudoPublic.ts";
 import type { Comp, StageId, Star } from "../data/types.ts";
 import { liveScore, winProbability, type LiveBoard } from "./lobbyHealth.ts";
 import { buildRoute, isTankUnit, pickHolder } from "./plan.ts";
-import { ensemblePlace, shrunkDelta, type ScoreBoard, type ScoreSet } from "./pseudoScore.ts";
+import { ensemblePlace, type ScoreBoard, type ScoreSet } from "./pseudoScore.ts";
 
 export type FieldUnit = {
   championId: string;
@@ -176,6 +175,14 @@ function assignGearToField(
   const emblemIds = new Set(emblems().map((e) => e.id));
   const artifactIds = new Set(Object.values(artifacts()).flat().map((a) => a.itemId));
 
+  type PendingItem = {
+    itemId: string;
+    kind: "emblem" | "completed" | "artifact";
+    priority: number;
+    subOrder: number;
+  };
+  const queue: PendingItem[] = [];
+
   for (const [itemId, count] of Object.entries(itemCounts)) {
     if (count <= 0) continue;
     let kind: "component" | "completed" | "emblem" | "artifact" | "skip" = "skip";
@@ -190,59 +197,56 @@ function assignGearToField(
     }
     if (kind === "component" || kind === "skip") continue;
 
+    const carryIdx = comp.carryItems.indexOf(itemId);
+    const tankIdx = comp.tankItems.indexOf(itemId);
+    const priority = kind === "emblem" ? 0 : carryIdx >= 0 ? 1 : tankIdx >= 0 ? 2 : 3;
+    const subOrder = carryIdx >= 0 ? carryIdx : tankIdx >= 0 ? tankIdx : 99;
     for (let copy = 0; copy < count; copy += 1) {
-      if (kind === "emblem") {
-        const holder = emblemHolderOnBoard(itemId, ids);
-        const target = (holder && canTake(holder.unitId) ? holder.unitId : null) ?? damageOrder.find(canTake) ?? tankOrder.find(canTake);
-        if (target) give(target, itemId);
-        continue;
-      }
-      const side = itemSide()[itemId];
-      const isTankItem = side === "tank" || comp.tankItems.includes(itemId);
-      const order = isTankItem ? tankOrder : damageOrder;
-      let bestTarget: string | null = null;
-      let bestStat = -1;
-      for (const candidate of order) {
-        if (!canTake(candidate)) continue;
-        const stat = (unitItems()[candidate] ?? []).find((r) => r.itemId === itemId);
-        const score =
-          (candidate === comp.carryId && comp.carryItems.includes(itemId) ? 1_000_000 : 0) +
-          (candidate === comp.tankId && comp.tankItems.includes(itemId) ? 900_000 : 0) +
-          (candidate === holderId && comp.carryItems.includes(itemId) ? 800_000 : 0) +
-          (stat?.count ?? 0);
-        if (score > bestStat) {
-          bestStat = score;
-          bestTarget = candidate;
-        }
-      }
-      const chosen = bestTarget ?? order.find(canTake);
-      if (chosen) give(chosen, itemId);
+      queue.push({ itemId, kind, priority, subOrder });
     }
   }
-  return gear;
-}
 
-function starRatePlace(table: Readonly<Record<string, Rate>>, id: string, star: Star, n0: number, fallback: number): number {
-  const r = table[`${id}@${star}`];
-  if (!r || r[0] <= 0) return fallback;
-  return fallback - shrunkDelta(r[1] / r[0], r[0], n0, fallback);
-}
+  queue.sort((a, b) => a.priority - b.priority || a.subOrder - b.subOrder || a.itemId.localeCompare(b.itemId));
 
-/**
- * Published star-tier differential when `liveScore` is null (e.g. Set 18 or unitemized boards),
- * comparing each fielded unit's star row against its 2-star row in PSEUDO_PUBLIC so 1★→2★→3★
- * upgrades always reflect their published placement lift without inventing multipliers.
- */
-function publishedStarSupplement(set: ScoreSet, units: readonly FieldUnit[]): number {
-  const src = set === "19" ? PSEUDO_PUBLIC.s19 : PSEUDO_PUBLIC.s18;
-  const base = src.baseline;
-  let sum = 0;
-  for (const unit of units) {
-    const p2 = starRatePlace(src.stars, unit.championId, 2, 600, base);
-    const pCur = starRatePlace(src.stars, unit.championId, unit.stars, 600, p2);
-    sum += (p2 - pCur) * 0.22;
+  for (const entry of queue) {
+    const { itemId, kind, priority } = entry;
+    if (kind === "emblem") {
+      const holder = emblemHolderOnBoard(itemId, ids);
+      const target = (holder && canTake(holder.unitId) ? holder.unitId : null) ?? damageOrder.find(canTake) ?? tankOrder.find(canTake);
+      if (target) give(target, itemId);
+      continue;
+    }
+    const side = itemSide()[itemId];
+    const isTankItem = side === "tank" || comp.tankItems.includes(itemId);
+    const order = isTankItem ? tankOrder : damageOrder;
+    let bestTarget: string | null = null;
+    let bestStat = -Infinity;
+    for (const candidate of order) {
+      if (!canTake(candidate)) continue;
+      const stat = (unitItems()[candidate] ?? []).find((r) => r.itemId === itemId);
+      const alreadyHasSame = (gear.get(candidate) ?? []).includes(itemId);
+      const roleAligned = isTankItem ? isTankUnit(candidate) : !isTankUnit(candidate) || candidate === comp.carryId || candidate === holderId;
+      const avoidMismatch =
+        priority === 3 &&
+        ((isTankItem && (candidate === comp.carryId || candidate === holderId)) ||
+          (!isTankItem && candidate === comp.tankId));
+      const score =
+        (candidate === comp.carryId && comp.carryItems.includes(itemId) ? 1_000_000 : 0) +
+        (candidate === comp.tankId && comp.tankItems.includes(itemId) ? 900_000 : 0) +
+        (candidate === holderId && comp.carryItems.includes(itemId) ? 800_000 : 0) +
+        (roleAligned ? 50_000 : 0) -
+        (avoidMismatch ? 100_000 : 0) -
+        (alreadyHasSame ? 20_000 : 0) +
+        (stat?.count ?? 0);
+      if (score > bestStat) {
+        bestStat = score;
+        bestTarget = candidate;
+      }
+    }
+    const chosen = bestTarget ?? order.find(canTake);
+    if (chosen) give(chosen, itemId);
   }
-  return sum;
+  return gear;
 }
 
 /**
@@ -285,8 +289,7 @@ export function evaluateFieldAtStage(
     };
     const stat = liveScore(liveBoard);
     const ens = ensemblePlace(stat, scoreBoard, null);
-    const starSupp = stat == null ? publishedStarSupplement(set, unique) : 0;
-    const place = Math.min(7.8, Math.max(1.2, ens.place - starSupp + slotPenalty));
+    const place = Math.min(7.8, Math.max(1.2, ens.place + slotPenalty));
     return { place, score: -place, activeTraits: active };
   }
 

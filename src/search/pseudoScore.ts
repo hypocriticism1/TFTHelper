@@ -1,8 +1,9 @@
-import { CHAMPIONS, TRAITS } from "../data/catalog.ts";
+import { CHAMPIONS, ITEMS, TRAITS } from "../data/catalog.ts";
 import { COMPS } from "../data/comps.ts";
 import { COMBAT_ROWS, type CombatPublicRow } from "../data/combatRows.ts";
 import { PSEUDO_PUBLIC, type PseudoSet, type Rate } from "../data/pseudoPublic.ts";
 import { SET19 } from "../data/seasons/set19.ts";
+import { ITEM_SIDE, TRAIT_SIDE } from "../data/snapshot.ts";
 import { COMBAT_DECK_IDS, combatSplit, spearman } from "./combatScore.ts";
 import { predictPlace, publicPlaceFit, rowFeatures, unitKey } from "./combatWeights.ts";
 
@@ -59,6 +60,26 @@ const BREAKS: Record<ScoreSet, Map<string, readonly number[]>> = {
 const CHAMPS: Record<ScoreSet, Map<string, readonly string[]>> = {
   "19": new Map(SET19.champions.map((unit) => [unit.id, unit.traits])),
   "18": new Map(CHAMPIONS.map((unit) => [unit.id, unit.traits])),
+};
+
+const CHAMPS_COST: Record<ScoreSet, Map<string, number>> = {
+  "19": new Map(SET19.champions.map((unit) => [unit.id, unit.cost])),
+  "18": new Map(CHAMPIONS.map((unit) => [unit.id, unit.cost])),
+};
+
+const COMPLETED_ITEMS: Record<ScoreSet, ReadonlySet<string>> = {
+  "19": new Set(SET19.items.filter((item) => item.kind !== "component").map((item) => item.id)),
+  "18": new Set(ITEMS.filter((item) => item.kind !== "component").map((item) => item.id)),
+};
+
+const ITEM_SIDES: Record<ScoreSet, Readonly<Record<string, string>>> = {
+  "19": SET19.itemSide,
+  "18": ITEM_SIDE,
+};
+
+const TRAIT_SIDES: Record<ScoreSet, Readonly<Record<string, string>>> = {
+  "19": SET19.traitSide,
+  "18": TRAIT_SIDE,
 };
 
 const SETS: Record<ScoreSet, PseudoSet> = { "19": PSEUDO_PUBLIC.s19, "18": PSEUDO_PUBLIC.s18 };
@@ -271,12 +292,14 @@ function boardEffects(board: ScoreBoard, n0: number, minGames: number, excludeKe
   const finalUnitDelta = new Map<string, number | null>();
   const earlyUnitDelta = new Map<string, number | null>();
   let unit = 0;
-  let itemSum = 0;
-  let itemCount = 0;
+  const itemEffects: number[] = [];
   let pairSum = 0;
   let pairCount = 0;
 
   const itemSlotBonus = Math.max(0, baseline - means.items);
+  const completedSet = COMPLETED_ITEMS[board.set];
+  const sideTable = ITEM_SIDES[board.set];
+  const traitSideTable = TRAIT_SIDES[board.set];
 
   for (const held of seen) {
     const baseRate = table.units[held.id];
@@ -298,13 +321,25 @@ function boardEffects(board: ScoreBoard, n0: number, minGames: number, excludeKe
     finalUnitDelta.set(held.id, (baseline - uStarBase) + (starLift ?? 0));
     earlyUnitDelta.set(held.id, earlyLift);
 
+    const unitTraits = CHAMPS[board.set].get(held.id) ?? [];
+    const unitHasTank = unitTraits.some((t) => traitSideTable[t] === "tank");
+    const unitHasDamage = unitTraits.some((t) => traitSideTable[t] === "damage");
+
     const itemDelta = new Map<string, number | null>();
     for (const itemId of held.itemIds) {
       const effectItem = deltaOf(table.items[`${held.id}|${itemId}`], n0, uItemBase);
       itemDelta.set(itemId, effectItem);
       if (effectItem != null) {
-        itemSum += effectItem;
-        itemCount += 1;
+        itemEffects.push(effectItem);
+      } else if (
+        itemId !== "DA_ThiefsGloves" &&
+        (completedSet.has(itemId) || itemId.includes("Artifact") || itemId.includes("Radiant"))
+      ) {
+        const iSide = sideTable[itemId];
+        const roleMismatch =
+          (iSide === "tank" && !unitHasTank && unitHasDamage) ||
+          (iSide === "damage" && !unitHasDamage && unitHasTank);
+        itemEffects.push(roleMismatch ? -0.02 : 0.004);
       }
     }
     const uniqueItems = [...new Set(held.itemIds)].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
@@ -398,10 +433,62 @@ function boardEffects(board: ScoreBoard, n0: number, minGames: number, excludeKe
     }
   }
 
-  const slots = Math.min(itemCount, 5);
-  const item = itemCount > 0 ? (itemSum / itemCount) * Math.sqrt(slots / 5) + (slots / 5) * itemSlotBonus : 0;
+  const itemCount = itemEffects.length;
+  const itemSum = itemEffects.reduce((sum, v) => sum + v, 0);
+  const coreSlots = Math.min(itemCount, 5);
+  const extraSlots = Math.min(Math.max(0, itemCount - 5), 4);
+  // Keep extra-slot bonus conservative (item slope ~ -10, so +0.012 ~= -0.12 places per spare completed item)
+  const item =
+    itemCount > 0
+      ? (itemSum / itemCount) * Math.sqrt(coreSlots / 5) +
+        (coreSlots / 5) * itemSlotBonus +
+        extraSlots * 0.012
+      : 0;
   const pair = pairCount > 0 ? pairSum / Math.sqrt(pairCount) : 0;
   return { unit, item, trait, pair, table: earlyMix >= 0.5 ? "early" : "final" };
+}
+
+/**
+ * Published star-tier placement differential for 3–4 cost core units still at 1★ (vs 2★ standard)
+ * and 3★ upgrades (vs 2★), using shrunk `PSEUDO_PUBLIC` star tables.
+ * In `COMBAT_ROWS`, finished Level-8 boards already have 2★ 3–4 cost cores (so their differential is 0),
+ * whereas unupgraded 1★ 4-cost pivot boards in live games must not receive full 2★ comp placement.
+ */
+function coreStarDifferential(board: ScoreBoard): number {
+  const progress = stageProgress(board.stage, board.roundId);
+  if (progress < 3.0) return 0;
+  const stageScale = progress >= 4.0 ? 1.0 : 0.4 + 0.6 * (progress - 3.0);
+  const table = SETS[board.set];
+  const means = TABLE_MEANS[board.set];
+  const costs = CHAMPS_COST[board.set];
+  const seen = [...new Map(board.units.map((unit) => [unit.id, unit])).values()];
+  const starShrink = 1000;
+  let liftPlaces = 0;
+  for (const held of seen) {
+    if (held.star === 2) continue;
+    const cost = costs.get(held.id) ?? 1;
+    const itemized = held.itemIds.length > 0;
+    // Unitemized 1–2 cost and 5-cost splash units are routinely 1★ on finished boards
+    if (held.star === 1 && !itemized && (cost < 3 || cost >= 5)) continue;
+    const baseRate = table.units[held.id];
+    const uShrunk =
+      baseRate && baseRate[0] > 0
+        ? means.units - shrunkDelta(baseRate[1] / baseRate[0], baseRate[0], starShrink, means.units)
+        : means.units;
+    const uStarBase = uShrunk + (means.stars - means.units);
+    const dTwo = deltaOf(table.stars[`${held.id}@2`], starShrink, uStarBase) ?? 0;
+    const dCur = deltaOf(table.stars[`${held.id}@${held.star}`], starShrink, uStarBase);
+    if (dCur == null) continue;
+    const diff = dCur - dTwo;
+    const weight =
+      held.star >= 3
+        ? itemized ? 0.38 : 0.18
+        : itemized
+          ? cost >= 4 ? 0.36 : cost === 3 ? 0.26 : 0.16
+          : cost === 4 ? 0.12 : 0.07;
+    liftPlaces += diff * weight * stageScale;
+  }
+  return liftPlaces;
 }
 
 function traitsFromUnits(ids: readonly string[], set: ScoreSet): ScoreTrait[] {
@@ -502,8 +589,9 @@ function columns(rows: readonly CombatPublicRow[], n0: number, minGames: number,
   const trait: number[] = [];
   const pair: number[] = [];
   for (const row of rows) {
-    const effects = boardEffects(rowBoard(row), n0, minGames, unitKey(row.units.map((u) => u.id)));
-    y.push(row.place);
+    const rb = rowBoard(row);
+    const effects = boardEffects(rb, n0, minGames, unitKey(row.units.map((u) => u.id)));
+    y.push(row.place + coreStarDifferential(rb));
     unit.push(effects.unit);
     item.push(effects.item);
     trait.push(effects.trait);
@@ -537,20 +625,33 @@ export function matchedBlend(
   const progress = stageProgress(board.stage, board.roundId);
   const stageRamp = clip01((progress - STAGE_RAMP_START) / (STAGE_RAMP_END - STAGE_RAMP_START));
   if (stageRamp <= 0) return null;
-  const present = new Set(board.units.map((unit) => unit.id));
-  let best: { n: number; sum: number; overlap: number } | null = null;
+  const byId = new Map(board.units.map((unit) => [unit.id, unit]));
+  let best: { n: number; sum: number; overlap: number; units: ReadonlySet<string> } | null = null;
   for (const comp of compBySet[board.set]) {
     if (excludeKey != null && comp.key === excludeKey) continue;
     let overlap = 0;
-    for (const id of comp.units) if (present.has(id)) overlap += 1;
+    for (const id of comp.units) if (byId.has(id)) overlap += 1;
     if (overlap <= overlapFloor) continue;
     if (!best || overlap > best.overlap || (overlap === best.overlap && comp.n > best.n)) {
-      best = { n: comp.n, sum: comp.sum, overlap };
+      best = { n: comp.n, sum: comp.sum, overlap, units: comp.units };
     }
   }
   if (!best) return null;
+  const costs = CHAMPS_COST[board.set];
+  let starWeightSum = 0;
+  let starReadySum = 0;
+  for (const id of best.units) {
+    const held = byId.get(id);
+    if (!held) continue;
+    const cost = costs.get(id) ?? 1;
+    const w = cost >= 4 ? 2.5 : cost === 3 ? 1.5 : 1.0;
+    const ready = held.star >= 2 ? 1.0 : cost >= 4 ? 0.45 : cost === 3 ? 0.65 : 0.75;
+    starWeightSum += w;
+    starReadySum += w * ready;
+  }
+  const starReadiness = starWeightSum > 0 ? starReadySum / starWeightSum : 1;
   const overlapRamp = clip01((best.overlap - overlapFloor) / (8 - overlapFloor));
-  const alpha = overlapRamp * stageRamp;
+  const alpha = overlapRamp * stageRamp * starReadiness;
   if (alpha <= 0) return null;
   const baseline = SETS[board.set].baseline;
   const weight = best.n / (best.n + n0);
@@ -569,10 +670,14 @@ function predictRow(
 ): number {
   const board = rowBoard(row);
   const key = unitKey(row.units.map((unit) => unit.id));
-  const reg = apply(weights, boardEffects(board, n0, minGames, key), withPairs);
+  const starLift = coreStarDifferential(board);
+  const reg = apply(weights, boardEffects(board, n0, minGames, key), withPairs) - starLift;
   if (match) {
     const blended = matchedBlend(board, n0, overlapFloor, key);
-    if (blended != null) return (1 - blended.alpha) * reg + blended.alpha * blended.place;
+    if (blended != null) {
+      const compTarget = blended.place - starLift;
+      return (1 - blended.alpha) * reg + blended.alpha * compTarget;
+    }
   }
   return reg;
 }
@@ -862,11 +967,13 @@ export function pseudoPlace(board: ScoreBoard, mode: ScoreMode, excludeKey: stri
   const minGames = PSEUDO_FIT.minPairGames;
   const withPairs = mode !== "main";
   const effects = boardEffects(board, n0, minGames, excludeKey);
-  const reg = apply(mode === "main" ? MAIN_WEIGHTS : PAIR_WEIGHTS, effects, withPairs);
+  const starLift = coreStarDifferential(board);
+  const reg = apply(mode === "main" ? MAIN_WEIGHTS : PAIR_WEIGHTS, effects, withPairs) - starLift;
   if (mode === "full") {
     const blended = matchedBlend(board, n0, PSEUDO_FIT.overlapFloor, excludeKey);
     if (blended != null) {
-      const place = (1 - blended.alpha) * reg + blended.alpha * blended.place;
+      const compTarget = blended.place - starLift;
+      const place = (1 - blended.alpha) * reg + blended.alpha * compTarget;
       return { place, score: -place, matched: true, alpha: blended.alpha, table: effects.table };
     }
   }

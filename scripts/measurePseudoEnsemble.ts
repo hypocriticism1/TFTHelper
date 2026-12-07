@@ -53,6 +53,8 @@ type Cell = {
     meanPredictedPlace: number | null;
     meanHp: number | null;
     meanHpCountingEliminated: number | null;
+    meanTwoStars: number | null;
+    carryTwoStarRate: number | null;
   }[];
   runtimeMs: number;
 };
@@ -95,9 +97,14 @@ function summarize(id: MeasureDeckId, rows: readonly LobbyHealthTrial[], runtime
     stages: STAGE_MARKS.map((stageId) => {
       const snaps = rows.flatMap((row) => row.stages.filter((stage) => stage.id === stageId));
       const scored = snaps.flatMap((stage) => (stage.score == null ? [] : [stage.score]));
+      const aliveSnaps = snaps.filter((stage) => stage.score != null);
       const meanScore = scored.length === 0 ? null : scored.reduce((sum, v) => sum + v, 0) / scored.length;
       const meanHp = snaps.length === 0 ? null : snaps.reduce((sum, s) => sum + s.hp, 0) / snaps.length;
       const reachedHp = snaps.reduce((sum, s) => sum + s.hp, 0);
+      const meanTwoStars =
+        aliveSnaps.length === 0 ? null : aliveSnaps.reduce((sum, s) => sum + s.twoStarCount, 0) / aliveSnaps.length;
+      const carryTwoStarRate =
+        aliveSnaps.length === 0 ? null : aliveSnaps.filter((s) => s.carryTwoStar).length / aliveSnaps.length;
       return {
         id: stageId,
         n: snaps.length,
@@ -105,6 +112,8 @@ function summarize(id: MeasureDeckId, rows: readonly LobbyHealthTrial[], runtime
         meanPredictedPlace: meanScore == null ? null : -meanScore,
         meanHp,
         meanHpCountingEliminated: n === 0 ? null : reachedHp / n,
+        meanTwoStars,
+        carryTwoStarRate,
       };
     }),
     runtimeMs,

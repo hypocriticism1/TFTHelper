@@ -1600,4 +1600,36 @@ assert(winProbability(null, 1, 1) === null, "a missing score has no win chance")
     assert(midReport.upgrades.every((u) => u.deltaScore > 0), "every suggested upgrade improves combat score");
     assert(midReport.upgrades.some((u) => u.kind === "craft"), "held rod + gloves recommends crafting jeweled gauntlet");
   }
+
+  selectGuide("19");
+  const melComp = SET19.comps.find((comp) => comp.id === "s19-da-mel19-254");
+  assert(melComp != null, "set 19 mel comp");
+  if (melComp) {
+    const mel1Star = melComp.units.map((championId) => ({ championId, stars: 1 as const }));
+    const mel2Star = melComp.units.map((championId) => ({ championId, stars: 2 as const }));
+    const core5Bag = {
+      DA_VoidStaff: 1,
+      DA_Morellonomicon: 1,
+      DA_SpearOfShojin: 1,
+      DA_GargoyleStoneplate: 1,
+      DA_SunfireCape: 1,
+    };
+    const spare7Bag = {
+      ...core5Bag,
+      DA_WarmogsArmor: 1,
+      DA_GiantSlayer: 1,
+    };
+    const rep1Star5 = liveCombatReport(mel1Star, [], core5Bag, "5-1", melComp);
+    const rep1Star7 = liveCombatReport(mel1Star, [], spare7Bag, "5-1", melComp);
+    const rep2Star7 = liveCombatReport(mel2Star, [], spare7Bag, "5-1", melComp);
+    assert(
+      rep1Star5.predictedPlace != null &&
+        rep1Star7.predictedPlace != null &&
+        rep2Star7.predictedPlace != null &&
+        rep1Star7.predictedPlace < rep1Star5.predictedPlace &&
+        rep2Star7.predictedPlace < rep1Star7.predictedPlace - 0.5,
+      "spare completed items and 1★->2★ core upgrades both improve 5-1 matched board score",
+    );
+  }
+  selectGuide("18");
 }
