@@ -29,11 +29,11 @@ export const BEST_ACTIONS: Readonly<Record<string, readonly RoundAction[]>> = {
     },
     {
       "stage": "3-1",
-      "action": "save"
+      "action": "level"
     },
     {
       "stage": "3-2",
-      "action": "level"
+      "action": "save"
     },
     {
       "stage": "3-3",
@@ -45,7 +45,7 @@ export const BEST_ACTIONS: Readonly<Record<string, readonly RoundAction[]>> = {
     },
     {
       "stage": "3-6",
-      "action": "save"
+      "action": "level"
     },
     {
       "stage": "3-7",
@@ -53,7 +53,7 @@ export const BEST_ACTIONS: Readonly<Record<string, readonly RoundAction[]>> = {
     },
     {
       "stage": "4-1",
-      "action": "level"
+      "action": "save"
     },
     {
       "stage": "4-2",
@@ -87,15 +87,15 @@ export const BEST_ACTIONS: Readonly<Record<string, readonly RoundAction[]>> = {
     },
     {
       "stage": "3-1",
-      "action": "save"
-    },
-    {
-      "stage": "3-2",
       "action": "level"
     },
     {
-      "stage": "3-3",
+      "stage": "3-2",
       "action": "save"
+    },
+    {
+      "stage": "3-3",
+      "action": "level"
     },
     {
       "stage": "3-5",
@@ -103,7 +103,7 @@ export const BEST_ACTIONS: Readonly<Record<string, readonly RoundAction[]>> = {
     },
     {
       "stage": "3-6",
-      "action": "save"
+      "action": "level"
     },
     {
       "stage": "3-7",
@@ -111,7 +111,7 @@ export const BEST_ACTIONS: Readonly<Record<string, readonly RoundAction[]>> = {
     },
     {
       "stage": "4-1",
-      "action": "level"
+      "action": "save"
     },
     {
       "stage": "4-2",
@@ -121,7 +121,7 @@ export const BEST_ACTIONS: Readonly<Record<string, readonly RoundAction[]>> = {
   "da-18-alune": [
     {
       "stage": "2-1",
-      "action": "reroll"
+      "action": "save"
     },
     {
       "stage": "2-2",
@@ -133,7 +133,7 @@ export const BEST_ACTIONS: Readonly<Record<string, readonly RoundAction[]>> = {
     },
     {
       "stage": "2-5",
-      "action": "reroll"
+      "action": "save"
     },
     {
       "stage": "2-6",
@@ -149,7 +149,7 @@ export const BEST_ACTIONS: Readonly<Record<string, readonly RoundAction[]>> = {
     },
     {
       "stage": "3-2",
-      "action": "level"
+      "action": "split"
     },
     {
       "stage": "3-3",
@@ -185,7 +185,7 @@ export const BEST_ACTIONS: Readonly<Record<string, readonly RoundAction[]>> = {
     },
     {
       "stage": "4-6",
-      "action": "save"
+      "action": "level"
     },
     {
       "stage": "4-7",

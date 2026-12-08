@@ -1669,5 +1669,59 @@ assert(winProbability(null, 1, 1) === null, "a missing score has no win chance")
       "spare completed items and 1★->2★ core upgrades both improve 5-1 matched board score",
     );
   }
+
+  // Board-size (4..9) and early 1★->2★ monotonicity in ensemblePlace
+  const jhinComp19 = SET19.comps.find((comp) => comp.id === "s19-classical-jhin");
+  if (jhinComp19) {
+    const unitPool = [...jhinComp19.units, "DA_Swain19"];
+    for (const [stageNum, roundId] of [
+      [3, "3-2"],
+      [4, "4-2"],
+    ] as const) {
+      let prevScore = -Infinity;
+      for (const n of [4, 5, 6, 7, 8, 9]) {
+        const units = unitPool.slice(0, n).map((id, idx) => ({
+          id,
+          star: (stageNum >= 4 && idx < 4 ? 2 : 1) as 1 | 2,
+          itemIds: id === "DA_KSante19" ? ["DA_GargoyleStoneplate"] : [],
+        }));
+        const st = liveScore({ units, activeTraits: 2, level: n });
+        const ens = ensemblePlace(st, { set: "19", level: n, stage: stageNum, roundId, units, traits: [] });
+        assert(ens.score > prevScore, `ensemblePlace score strictly increases from ${n - 1} to ${n} fielded units at ${roundId}`);
+        prevScore = ens.score;
+      }
+    }
+    let prevStarScore = -Infinity;
+    for (const twoStars of [0, 2, 4, 6]) {
+      const units = unitPool.slice(0, 6).map((id, idx) => ({
+        id,
+        star: (idx < twoStars ? 2 : 1) as 1 | 2,
+        itemIds: id === "DA_KSante19" ? ["DA_GargoyleStoneplate"] : [],
+      }));
+      const st = liveScore({ units, activeTraits: 2, level: 6 });
+      const ens = ensemblePlace(st, { set: "19", level: 6, stage: 2, roundId: "2-5", units, traits: [] });
+      assert(ens.score > prevStarScore, `early 2-5 1★->2★ upgrade (${twoStars}x2★) strictly improves ensemblePlace score`);
+      prevStarScore = ens.score;
+    }
+  }
+
+  for (const [compId, rows] of Object.entries(BEST_ACTIONS)) {
+    const comp = COMPS.find((c) => c.id === compId);
+    if (comp?.pattern === "item-holder") {
+      assert(
+        rows.every((r) => !r.stage.startsWith("2-") || r.action !== "reroll"),
+        `${compId} item-holder schedule avoids Stage-2 rerolling`,
+      );
+    }
+  }
+  for (const [compId, rows] of Object.entries(BEST_ACTIONS_19)) {
+    const comp = SET19.comps.find((c) => c.id === compId);
+    if (comp?.pattern === "item-holder") {
+      assert(
+        rows.every((r) => !r.stage.startsWith("2-") || r.action !== "reroll"),
+        `${compId} item-holder schedule avoids Stage-2 rerolling`,
+      );
+    }
+  }
   selectGuide("18");
 }

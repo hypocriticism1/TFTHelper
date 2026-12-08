@@ -289,7 +289,7 @@ export function evaluateFieldAtStage(
     };
     const stat = liveScore(liveBoard);
     const ens = ensemblePlace(stat, scoreBoard, null);
-    const place = Math.min(7.8, Math.max(1.2, ens.place + slotPenalty));
+    const place = Math.min(7.8, Math.max(1.2, ens.place));
     return { place, score: -place, activeTraits: active };
   }
 

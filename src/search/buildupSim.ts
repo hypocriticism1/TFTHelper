@@ -2373,9 +2373,11 @@ function splitRound(state: SimState, rng: () => number, comp: Comp, guide: Guide
       return;
     }
   }
-  const levelFloor = leveledNaturally ? 0 : goldForOneLevel(state.level, state.xp, state.cheaper);
+  const capLevel = Math.max(guide.level, comp.units.length);
+  const wantsNextLevel = !leveledNaturally && (state.level < capLevel || boardReady(state, comp, guide));
+  const levelFloor = wantsNextLevel ? goldForOneLevel(state.level, state.xp, state.cheaper) : Math.max(hold, 10);
   rerollRound(state, rng, comp, guide, Math.max(levelFloor, hold), stage, got);
-  if (!leveledNaturally) buyOneLevel(state, protectedGold(state.level, guide.level, guide.minGold));
+  if (wantsNextLevel) buyOneLevel(state, protectedGold(state.level, guide.level, guide.minGold));
 }
 
 function applyLateStageShop(
@@ -2399,9 +2401,23 @@ function applyLateStageShop(
     return "save";
   }
 
-  const coresDone = boardReady(state, comp, guide);
   const inDanger = lobbyHp !== undefined && lobbyHp <= 35;
   const critical = lobbyHp !== undefined && lobbyHp <= 20;
+
+  if (lobbyHp !== undefined && state.level < guide.level) {
+    const lvGold = goldForOneLevel(state.level, state.xp, state.cheaper);
+    if (!leveledNaturally && lvGold > 0 && state.gold >= lvGold + minHold()) {
+      buyOneLevel(state, minHold());
+      if (inDanger || stageNum >= 5 || state.gold >= minHold() + 14) {
+        rerollRound(state, rng, comp, guide, Math.max(minHold(), critical ? 0 : 10), stage, got);
+        return "split";
+      }
+      buyShop(state, rollShop(state, rng), comp, guide, "level", minHold());
+      return "level";
+    }
+  }
+
+  const coresDone = boardReady(state, comp, guide);
 
   if (!coresDone) {
     if (critical) {
@@ -2412,7 +2428,7 @@ function applyLateStageShop(
       rerollRound(state, rng, comp, guide, Math.max(minHold(), 10), stage, got);
       return "reroll";
     }
-    if (stageNum >= 5 && state.gold >= 36) {
+    if ((stageNum >= 5 && state.gold >= 36) || (lobbyHp !== undefined && stageNum >= 4 && state.gold >= Math.max(minHold(), 20) + 12)) {
       const floor = Math.max(minHold(), stageNum >= 6 ? 10 : 20);
       rerollRound(state, rng, comp, guide, floor, stage, got);
       return "reroll";
@@ -2472,8 +2488,13 @@ function applyShopAction(
   state.shopStage = stage;
   const hold = () => protectedGold(state.level, guide.level, guide.minGold);
   if (action === "level") {
-    if (!leveledNaturally) buyOneLevel(state, hold());
-    buyShop(state, rollShop(state, rng), comp, guide, "level", hold());
+    const capLevel = Math.max(guide.level, comp.units.length);
+    if (state.level >= capLevel && !boardReady(state, comp, guide)) {
+      buyShop(state, rollShop(state, rng), comp, guide, "save", Math.max(hold(), interestFloor(state.gold)));
+    } else {
+      if (!leveledNaturally) buyOneLevel(state, hold());
+      buyShop(state, rollShop(state, rng), comp, guide, "level", hold());
+    }
   } else if (action === "split") splitRound(state, rng, comp, guide, leveledNaturally, stage, got);
   else if (action === "reroll") rerollRound(state, rng, comp, guide, hold(), stage, got);
   else buyShop(state, rollShop(state, rng), comp, guide, "save", hold());
@@ -3297,11 +3318,22 @@ function stepSeat(
   if (step.kind === "augment") offerAugment(grantCtx);
   if (step.kind === "carousel" && step.stage >= 2 && step.stage <= 4) giveCarousel(state, comp, rng);
   else if (step.kind !== "carousel") {
-    const useLatePolicy = index > unitAt && index >= FOUR_FIVE_INDEX && !seat.actionAt.has(step.id);
+    const useLatePolicy = index > unitAt && (lobbyHp !== undefined || index >= FOUR_FIVE_INDEX) && !seat.actionAt.has(step.id);
     if (useLatePolicy) {
       applyLateStageShop(state, leveledNaturally, step.kind, step.stage, lobbyHp, rng, comp, guide, step.id, seat.granted);
     } else {
-      const action = playedAction(comp.id, step.id, seat.actionAt.get(step.id) ?? "save");
+      let action = playedAction(comp.id, step.id, seat.actionAt.get(step.id) ?? "save");
+      if (lobbyHp !== undefined && action === "save" && step.kind !== "creep" && comp.pattern === "item-holder") {
+        const targetLevel = step.id === "2-5" ? 5 : step.id === "3-2" ? 6 : step.id === "3-5" ? 7 : 0;
+        if (targetLevel > 0 && state.level === targetLevel - 1 && !leveledNaturally) {
+          const lvGold = goldForOneLevel(state.level, state.xp, state.cheaper);
+          const winPush = state.winStreak >= 2 && state.gold - lvGold >= (step.id === "2-5" ? 10 : 20);
+          const hpSave =
+            (step.id === "3-2" && lobbyHp <= 74 && state.gold - lvGold >= 20) ||
+            (step.id === "3-5" && lobbyHp <= 60 && state.gold - lvGold >= 20);
+          if (winPush || hpSave) action = "level";
+        }
+      }
       applyShopAction(state, leveledNaturally, action, rng, comp, guide, step.id, seat.granted);
     }
     remember(state, comp, guide);
@@ -3579,6 +3611,7 @@ function playHealthLobby(
   same: number,
   scale: number,
   scoreMode: LobbyScoreMode,
+  rivalActions?: Readonly<Record<string, readonly RoundAction[]>>,
 ): LobbyHealthTrial {
   const pool = { ...initialPool };
   const weights = storedDecks().map((row) => ({ id: row.id, games: row.games }));
@@ -3591,7 +3624,7 @@ function playHealthLobby(
       makeSeat(
         rival,
         guideFor(id),
-        storedActions(id),
+        rivalActions?.[id] ?? storedActions(id),
         freshState(pool),
         mulberry32(hashSeed(`lobby-rival\0${trialSeed}\0${slot}`)),
         false,
@@ -3728,11 +3761,12 @@ export function measureLobbyHealth(
   same: number,
   scale: number,
   scoreMode: LobbyScoreMode = "stat",
+  rivalActions?: Readonly<Record<string, readonly RoundAction[]>>,
 ): LobbyHealthTrial[] {
   const guide = guideFor(comp.id);
   if (!actionsCover(comp.id, actions)) throw new Error(`${comp.id} actions do not cover ${guide.stage}`);
   if (!(scale > 0) || !Number.isFinite(scale)) throw new Error("lobby scale must be positive");
-  return indexes.map((index) => playHealthLobby(comp, guide, actions, lobbyHealthSeed(comp.id, index), mode, same, scale, scoreMode));
+  return indexes.map((index) => playHealthLobby(comp, guide, actions, lobbyHealthSeed(comp.id, index), mode, same, scale, scoreMode, rivalActions));
 }
 
 

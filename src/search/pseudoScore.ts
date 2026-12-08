@@ -3,9 +3,11 @@ import { COMPS } from "../data/comps.ts";
 import { COMBAT_ROWS, type CombatPublicRow } from "../data/combatRows.ts";
 import { PSEUDO_PUBLIC, type PseudoSet, type Rate } from "../data/pseudoPublic.ts";
 import { SET19 } from "../data/seasons/set19.ts";
+import { SET19_STATS } from "../data/set19Stats.ts";
 import { ITEM_SIDE, TRAIT_SIDE } from "../data/snapshot.ts";
+import { UNIT_BODIES } from "../data/unitBodies.ts";
 import { COMBAT_DECK_IDS, combatSplit, spearman } from "./combatScore.ts";
-import { predictPlace, publicPlaceFit, rowFeatures, unitKey } from "./combatWeights.ts";
+import { predictPlace, publicPlaceFit, rowFeatures, scaledBody, unitKey } from "./combatWeights.ts";
 
 /**
  * Board score from published average place, for the health lobby only.
@@ -956,6 +958,74 @@ export const PSEUDO_FIT = {
   },
 };
 
+const EARLY_HP_FACTOR: Readonly<Record<1 | 2 | 3, number>> = { 1: 1, 2: 1.8, 3: 3.24 };
+
+function computeSlotScale(): {
+  oneStarSlot: number;
+  finishedSlot: number;
+  hpSlope: number;
+  calExtraFactor: number;
+} {
+  const hpSlope = SPLIT.statFit.scorePerUnit.hp ?? 0;
+  let baseHpSum = 0;
+  let scaledHpSum = 0;
+  let count = 0;
+  for (const row of SPLIT.calibration) {
+    for (const unit of row.units) {
+      const baseHp = SET19_STATS[unit.id]?.hp ?? null;
+      const actualHp = scaledBody(baseHp, unit.star, "hp");
+      if (baseHp != null && actualHp != null) {
+        baseHpSum += baseHp;
+        scaledHpSum += actualHp;
+        count += 1;
+      }
+    }
+  }
+  if (count === 0 || hpSlope <= 0) {
+    return { oneStarSlot: 0, finishedSlot: 0, hpSlope: 0, calExtraFactor: 0 };
+  }
+  const oneStarSlot = (baseHpSum / count) * hpSlope;
+  const finishedSlot = (scaledHpSum / count) * hpSlope;
+  const calExtraFactor = oneStarSlot > 0 ? Math.max(0, finishedSlot / oneStarSlot - 1) : 0;
+  return { oneStarSlot, finishedSlot, hpSlope, calExtraFactor };
+}
+
+const SLOT_SCALE = computeSlotScale();
+
+function expectedFieldUnits(stage: number, roundId?: string): number {
+  if (!roundId && stage >= LATE_STAGE) return 8;
+  const progress = stageProgress(stage, roundId);
+  return 4 + 4 * clip01((progress - 2) / (15 / 7));
+}
+
+/**
+ * Calibration-derived fielded unit-count differential and Stages 2–3 body/early-unit lift.
+ * Evaluates to 0 on all 8-unit Stage-4+ boards (preserving 100% of `COMBAT_ROWS` predictions).
+ */
+function boardSizeAndEarlyLift(board: ScoreBoard, effects: Effects): number {
+  const seen = [...new Map(board.units.map((unit) => [unit.id, unit])).values()];
+  if (seen.length === 0 || SLOT_SCALE.oneStarSlot <= 0) return 0;
+  const progress = stageProgress(board.stage, board.roundId);
+  const slotRamp = !board.roundId && board.stage >= LATE_STAGE ? 1 : clip01((progress - 2) / 2);
+  const perSlot = SLOT_SCALE.oneStarSlot + (SLOT_SCALE.finishedSlot - SLOT_SCALE.oneStarSlot) * slotRamp;
+  const expectedUnits = expectedFieldUnits(board.stage, board.roundId);
+  const slotLift = (seen.length - expectedUnits) * perSlot;
+
+  const earlyWeight = !board.roundId && board.stage >= LATE_STAGE ? 0 : clip01(LATE_STAGE - progress);
+  if (earlyWeight <= 0) return slotLift;
+
+  const expectedExtraFactor = SLOT_SCALE.calExtraFactor * slotRamp;
+  let starBodyLift = -expectedUnits * expectedExtraFactor * SLOT_SCALE.oneStarSlot;
+  for (const held of seen) {
+    const baseHp = SET19_STATS[held.id]?.hp ?? UNIT_BODIES[held.id]?.hp ?? null;
+    const unitOneStarPlace = baseHp != null && baseHp > 0 ? baseHp * SLOT_SCALE.hpSlope : SLOT_SCALE.oneStarSlot;
+    starBodyLift += (EARLY_HP_FACTOR[held.star] - 1) * unitOneStarPlace;
+  }
+  const pairSlopeMag = Math.abs(PAIR_WEIGHTS[4] ?? 0);
+  const earlyUnitLift = pairSlopeMag * effects.unit;
+  return slotLift + earlyWeight * (starBodyLift + earlyUnitLift);
+}
+
 /** Validation decks do not look up their own published unit set. Calibration decks may. */
 export function lobbyExcludeKey(compId: string, units: readonly string[]): string | null {
   if (!DECK_SPLIT.validation.includes(compId)) return null;
@@ -967,7 +1037,7 @@ export function pseudoPlace(board: ScoreBoard, mode: ScoreMode, excludeKey: stri
   const minGames = PSEUDO_FIT.minPairGames;
   const withPairs = mode !== "main";
   const effects = boardEffects(board, n0, minGames, excludeKey);
-  const starLift = coreStarDifferential(board);
+  const starLift = coreStarDifferential(board) + boardSizeAndEarlyLift(board, effects);
   const reg = apply(mode === "main" ? MAIN_WEIGHTS : PAIR_WEIGHTS, effects, withPairs) - starLift;
   if (mode === "full") {
     const blended = matchedBlend(board, n0, PSEUDO_FIT.overlapFloor, excludeKey);
@@ -982,11 +1052,16 @@ export function pseudoPlace(board: ScoreBoard, mode: ScoreMode, excludeKey: stri
 
 /**
  * Standardized ensemble of locked stat score and full pseudo-score using calibration-selected `w`.
- * Falls back cleanly to the pseudo-score when a board has no complete stat score (e.g. Set 18 or missing body/role).
+ * Because `statFit` was fit on 8-unit Stage-5 boards, its blend weight ramps in only on >=8-unit Stage-4+ boards
+ * (reaching full `ENSEMBLE.w` at Stage 5+, preserving all 55 `COMBAT_ROWS` predictions while preventing early-board OLS extrapolation).
  */
 export function ensemblePlace(statScore: number | null, board: ScoreBoard, excludeKey: string | null = null): PlaceCall {
   const pseudo = pseudoPlace(board, "full", excludeKey);
-  const place = ENSEMBLE.blendPlace(statScore, pseudo.score, ENSEMBLE.w);
+  const uniqueUnits = new Set(board.units.map((u) => u.id)).size;
+  const progress = stageProgress(board.stage, board.roundId);
+  const stageCoverage = !board.roundId && board.stage >= LATE_STAGE ? 1 : clip01(progress - LATE_STAGE);
+  const unitCoverage = uniqueUnits >= 8 ? 1 : 0;
+  const place = ENSEMBLE.blendPlace(statScore, pseudo.score, ENSEMBLE.w * stageCoverage * unitCoverage);
   return {
     place,
     score: -place,
@@ -1002,7 +1077,8 @@ export const PSEUDO_NOTES = [
   "Every regression predictor is sign-aligned so positive means a stronger board (lower place), and slopes are constrained non-positive (<= 0) to prevent collinear sign inversion.",
   "A validation row, and a validation deck in the lobby, is removed from the comp-match lookup. Pair totals for that board also drop a comp with the same unit set.",
   "Set 19 levels 4–7 center MetaTFT early_options unit and pair averages around each level's own published weighted mean, and ramp smoothly from early (1.0 in stage 2) to final star-tier tables (0.0 at stage 4.0+) so reroll decks at level 6–7 in stage 4+ receive full 3-star credit without a 4-2 table cliff.",
+  "Fielded unit-slot differentials and Stages 2–3 star-HP lifts are derived from calibration mean unit HP times the locked calibration HP slope (vanishing on all 8-unit Stage-4+ boards).",
   "Unit star lift and unit+item lift are centered on each unit's shrunk baseline adjusted by the published table-mean offset, preventing multi-item triple-counting of base unit placement.",
-  "Ensemble score blends w * z(stat) + (1 - w) * z(pseudo) on calibration-standardized scores (w chosen on calibration grid 0..1 step 0.1), falling back to z(pseudo) when stat score is null.",
+  "Ensemble score blends w * z(stat) + (1 - w) * z(pseudo) on >=8-unit Stage-4+ boards (full w at Stage 5+), falling back to z(pseudo) when stat score is null or <8 units.",
   "Augments are excluded. Set 18 and Set 19 are never in the same lobby.",
 ] as const;
