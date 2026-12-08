@@ -111,5 +111,6 @@ node --experimental-strip-types scripts/measurePseudoEnsemble.ts --ensemble-only
    - `src/search/fieldStrength.ts`: 로스터 바인딩 시 기물별 공/방 측면 가중치·특성 인덱스 사전 컴파일 및 `fieldScore` / `traitCounts` 무할당(`Int32Array` 스크래치 버퍼) 전환, `compTraits` 캐싱, `milestoneBoardOkWithScore` 추가.
    - `src/search/buildupSim.ts`: 입력(`owned`, `completed`, `kept`, `level`, `unlockedStage`, `comp`, `guide`, 로스터/플래그) 자기검증형 `WeakMap` 보드 캐시(`fieldBoard` + `shopBoardInfo`), `computeFieldBoard`·`equipItems`·`randomOfCost` 내부 루프 할당 제거, `champSides`·`unlocksFor` 캐싱.
    - `scripts/measurePseudoEnsemble.ts`: `--ensemble-only`, `--mode=...`, `--trials=...`, `--fit-trials=...`, `--scale=...`, `--with-same`/`--no-same`, `--skip-holdout`, `--out=...`, `--write`/`--no-write`, `--help` CLI 옵션 추가 (부분 실행 시 `scripts/results/lobby/pseudo.json` 덮어쓰기 자동 방지).
-2. **세트 19 정적 아이템 홀더 추천(`pickHolder`) 보강 검토**:
-   - `src/search/plan.ts`의 `evidenceHolders`는 세트 18 기준 `count >= 800` 표본 게이트를 사용해 세트 19 초반 스냅샷에서는 `pickHolder`가 `null`을 반환함(실전 보드 배정은 `bestHolder`/`assignGearToField`가 수행 중). 시즌 전체 게임 수 비례 임계값 적용 여부 검토 가능.
+2. **[완료] 시즌 표본 비례 정적 아이템 홀더 추천(`pickHolder` / `holderSampleGates`) 보강**:
+   - `src/search/plan.ts`: 세트 18 기물당 평균 아이템 표본 수 대비 활성 시즌의 `unitItems()` 기물당 표본 비율로 `minCount`(`800` 상한, `20` 하한) 및 1~2코 우선 게이트 `earlyMinCount`(`3000` 상한, `50` 하한)를 비례 스케일링(`holderSampleGates`: 세트 18 `800 / 3000` 무변경, 세트 19 `20 / 50`).
+   - 미보유 상태의 세트 19 해금 전용 기물(`SET19_UNLOCKS`)이 상점에서 등장하지 않음에도 정적 임시 홀더·앞라인·필러로 추천되지 않도록 `isRollableTemp` 필터를 적용하되, 이미 보유(`owned.has(id)`)한 해금 기물은 정상적으로 홀더 인식하도록 처리해 세트 19 `item-holder` 24개 전 덱(`0/24 → 24/24`) 정적 홀더 커버리지 확보 및 `selfcheck.ts` 불변식 추가.

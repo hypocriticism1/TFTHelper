@@ -8,7 +8,7 @@ import { HOLDERS, TRAIT_SIDE, UNIT_ITEMS } from "../data/snapshot.ts";
 import { HALF_THREE, HALF_TWO, SHOP_ODDS, catalogAgreesWithPool, deckRoll, formatRollCount, levelFromBoard, poolChampionCount, rollStats } from "../data/shop.ts";
 import { balanceReport, scoreBoard } from "./balance.ts";
 import { carryFallbackIds, fallbackItems, finalBoardGear, itemAdvice, placeExtraItem, storedTankItems, tankItemUnit } from "./gear.ts";
-import { buildRoute, isTankUnit, pickHolder } from "./plan.ts";
+import { buildRoute, holderSampleGates, isTankUnit, pickHolder } from "./plan.ts";
 import { HOLDOUT_RULES, holdoutCard } from "../data/holdoutCards.ts";
 import { formatRate, playbookFor, playbookText } from "./playbook.ts";
 import { chaseClosed, rankComps, rerollClosed, scoreComp } from "./recommend.ts";
@@ -1601,7 +1601,45 @@ assert(winProbability(null, 1, 1) === null, "a missing score has no win chance")
     assert(midReport.upgrades.some((u) => u.kind === "craft"), "held rod + gloves recommends crafting jeweled gauntlet");
   }
 
+  const s18Gates = holderSampleGates();
+  assert(s18Gates.minCount === 800 && s18Gates.earlyMinCount === 3000, "set 18 keeps 800 and 3000 holder sample gates");
+
   selectGuide("19");
+  const s19Gates = holderSampleGates();
+  assert(
+    s19Gates.minCount >= 20 && s19Gates.minCount < 800 && s19Gates.earlyMinCount >= 50 && s19Gates.earlyMinCount < 3000,
+    "set 19 scales holder sample gates proportionally to its published item sample volume",
+  );
+  for (const comp of SET19.comps) {
+    const holder = pickHolder(comp, new Set());
+    if (comp.pattern === "reroll") {
+      assert(holder === null, `${comp.id} reroll stays without a holder`);
+    } else {
+      assert(holder !== null, `${comp.id} item-holder comp finds a Set 19 holder`);
+      if (holder) {
+        assert(!comp.units.includes(holder.championId), `${comp.id} holder is off the final board`);
+        assert(!unlocks.has(holder.championId), `${comp.id} unowned holder is shop-rollable`);
+        assert(holder.cost <= 3 && holder.traitShare >= 1 && holder.items.length === 3, `${comp.id} holder stats`);
+        for (const row of holder.items) {
+          assert(row.rank <= 12 && row.count >= s19Gates.minCount, `${comp.id} holder item ${row.itemId} rank/count`);
+        }
+      }
+    }
+    const route = buildRoute(comp, []);
+    for (const step of route) {
+      for (const unit of step.units) {
+        if (unit.temporary) {
+          assert(!unlocks.has(unit.championId), `${comp.id} ${step.stage} unowned temp ${unit.championId} is not unlock-gated`);
+        }
+      }
+    }
+  }
+  const jinx19 = SET19.comps.find((comp) => comp.id === "s19-da-jinx19-1115");
+  if (jinx19) {
+    const ownedTris = pickHolder(jinx19, new Set(["DA_Tristana19"]));
+    assert(ownedTris?.championId === "DA_Tristana19", "an already-owned Set 19 unlock unit can still be chosen as holder");
+  }
+
   const melComp = SET19.comps.find((comp) => comp.id === "s19-da-mel19-254");
   assert(melComp != null, "set 19 mel comp");
   if (melComp) {

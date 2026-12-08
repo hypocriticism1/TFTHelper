@@ -1,5 +1,6 @@
-import { champion, champions, holders, traitSide, unitItems } from "../data/guide.ts";
-import type { HolderCandidate, ItemStat } from "../data/snapshot.ts";
+import { champion, champions, guideId, holders, traitSide, unitItems } from "../data/guide.ts";
+import { SET19_UNLOCKS } from "../data/set19Guides.ts";
+import { UNIT_ITEMS, type HolderCandidate, type ItemStat } from "../data/snapshot.ts";
 import type { Comp, Star } from "../data/types.ts";
 
 export type UnitRole = "carry" | "holder" | "tank" | "core" | "front" | "unit";
@@ -32,6 +33,52 @@ const STAGES: readonly { stage: string; level: number; slots: number }[] = [
   { stage: "5-1", level: 8, slots: 8 },
 ];
 
+const SET18_BASE_MIN_COUNT = 800;
+const SET18_EARLY_MIN_COUNT = 3000;
+const MIN_HOLDER_GAMES_FLOOR = 20;
+const MIN_EARLY_HOLDER_GAMES_FLOOR = 50;
+const UNLOCK_EXCLUDED_19: ReadonlySet<string> = new Set(SET19_UNLOCKS);
+
+function meanUnitItemGames(table: Readonly<Record<string, readonly ItemStat[]>>): number {
+  const entries = Object.values(table).filter((rows) => rows.length > 0);
+  if (entries.length === 0) return 0;
+  let total = 0;
+  for (const rows of entries) {
+    for (const row of rows) total += row.count;
+  }
+  return total / entries.length;
+}
+
+const SET18_PER_UNIT_GAMES = meanUnitItemGames(UNIT_ITEMS);
+const gatesBySeason = new Map<string, { minCount: number; earlyMinCount: number }>();
+
+/**
+ * Scale Set 18's 800 / 3,000 item-table sample gates proportionally to the active season's
+ * per-unit published item sample volume (capped at 800 / 3,000 and floored at 20 / 50 games).
+ */
+export function holderSampleGates(): { minCount: number; earlyMinCount: number } {
+  const id = guideId();
+  const cached = gatesBySeason.get(id);
+  if (cached) return cached;
+  const perUnit = meanUnitItemGames(unitItems());
+  const scale = SET18_PER_UNIT_GAMES > 0 && perUnit > 0 ? Math.min(1, perUnit / SET18_PER_UNIT_GAMES) : 1;
+  const gates = {
+    minCount: Math.max(MIN_HOLDER_GAMES_FLOOR, Math.min(SET18_BASE_MIN_COUNT, Math.round(SET18_BASE_MIN_COUNT * scale))),
+    earlyMinCount: Math.max(
+      MIN_EARLY_HOLDER_GAMES_FLOOR,
+      Math.min(SET18_EARLY_MIN_COUNT, Math.round(SET18_EARLY_MIN_COUNT * scale)),
+    ),
+  };
+  gatesBySeason.set(id, gates);
+  return gates;
+}
+
+function isRollableTemp(id: string, owned: ReadonlySet<string>): boolean {
+  if (owned.has(id)) return true;
+  if (guideId() === "19" && UNLOCK_EXCLUDED_19.has(id)) return false;
+  return true;
+}
+
 export function patternLabel(pattern: Comp["pattern"]): string {
   return pattern === "reroll" ? "리롤 · 처음부터 3성" : "아이템 홀더 · 나중에 팔고 고코스트 캐리에게 넘김";
 }
@@ -47,13 +94,14 @@ function holderSort(a: HolderCandidate, b: HolderCandidate): number {
 /** A 1–3 cost unit whose own item table shows all three carry items in the top 12. */
 export function pickHolder(comp: Comp, owned: ReadonlySet<string>): HolderCandidate | null {
   if (comp.pattern !== "item-holder") return null;
-  const list = evidenceHolders(comp);
+  const list = evidenceHolders(comp, owned);
   if (list.length === 0) return null;
   const ownedHits = list.filter((holder) => owned.has(holder.championId)).slice().sort(holderSort);
   if (ownedHits[0]) return ownedHits[0];
+  const { earlyMinCount } = holderSampleGates();
   const bestWorst = Math.min(...list.map((holder) => holder.worstRank));
   const pool = list.filter((holder) => holder.worstRank <= bestWorst + 2);
-  const early = pool.filter((holder) => holder.cost <= 2 && holder.minCount >= 3000);
+  const early = pool.filter((holder) => holder.cost <= 2 && holder.minCount >= earlyMinCount);
   const ranked = (early.length > 0 ? early : pool).slice().sort(holderSort);
   return ranked[0] ?? null;
 }
@@ -68,7 +116,14 @@ export function pickFrontTemp(comp: Comp, owned: ReadonlySet<string>, banned: Re
   const tankTraits = new Set(champion(comp.tankId).traits.filter((trait) => traitSide()[trait] === "tank"));
   const ranked = championPool().filter((id) => {
     const unit = champion(id);
-    return unit.cost <= 2 && !comp.units.includes(id) && !banned.has(id) && isTankUnit(id) && sharedTraits(comp, id) > 0;
+    return (
+      unit.cost <= 2 &&
+      !comp.units.includes(id) &&
+      !banned.has(id) &&
+      isRollableTemp(id, owned) &&
+      isTankUnit(id) &&
+      sharedTraits(comp, id) > 0
+    );
   });
   ranked.sort((a, b) => {
     const aTank = champion(a).traits.some((trait) => tankTraits.has(trait)) ? 1 : 0;
@@ -133,20 +188,21 @@ function tempCap(stage: string): number {
 /**
  * Item holders already stored for this comp, or the same rule applied to the unit item table:
  * a 1–3 cost unit who is not on the final board, shares a trait, and has all three carry items
- * inside the stored ranks.
+ * inside the stored ranks above the season-proportional sample threshold.
  */
-function evidenceHolders(comp: Comp): HolderCandidate[] {
+function evidenceHolders(comp: Comp, owned: ReadonlySet<string> = new Set()): HolderCandidate[] {
   if (comp.pattern !== "item-holder") return [];
   const stored = holders()[comp.id];
   if (stored && stored.length > 0) return [...stored];
+  const { minCount } = holderSampleGates();
   const found: HolderCandidate[] = [];
   for (const [id, rows] of Object.entries(unitItems())) {
-    if (comp.units.includes(id) || !champions().some((unit) => unit.id === id)) continue;
+    if (comp.units.includes(id) || !isRollableTemp(id, owned) || !champions().some((unit) => unit.id === id)) continue;
     const unit = champion(id);
     if (unit.cost > 3) continue;
     const hits: ItemStat[] = [];
     for (const itemId of comp.carryItems) {
-      const row = rows.find((stat) => stat.itemId === itemId && stat.rank <= 12 && stat.count >= 800);
+      const row = rows.find((stat) => stat.itemId === itemId && stat.rank <= 12 && stat.count >= minCount);
       if (!row) break;
       hits.push(row);
     }
@@ -167,15 +223,20 @@ function evidenceHolders(comp: Comp): HolderCandidate[] {
 }
 
 /** A unit whose item table shows at least two of the three carry items. Used only to keep 2-1 from stopping at a pair. */
-function partialFillers(comp: Comp, holders: readonly HolderCandidate[]): { championId: string; hits: number; traitShare: number }[] {
+function partialFillers(
+  comp: Comp,
+  holders: readonly HolderCandidate[],
+  owned: ReadonlySet<string>,
+): { championId: string; hits: number; traitShare: number }[] {
   const taken = new Set(holders.map((holder) => holder.championId));
+  const { minCount } = holderSampleGates();
   const found: { championId: string; hits: number; traitShare: number }[] = [];
   for (const [id, rows] of Object.entries(unitItems())) {
-    if (taken.has(id) || comp.units.includes(id) || !champions().some((unit) => unit.id === id)) continue;
+    if (taken.has(id) || comp.units.includes(id) || !isRollableTemp(id, owned) || !champions().some((unit) => unit.id === id)) continue;
     if (champion(id).cost > 3) continue;
     const traitShare = sharedTraits(comp, id);
     if (traitShare <= 0) continue;
-    const hits = comp.carryItems.filter((itemId) => rows.some((stat) => stat.itemId === itemId && stat.rank <= 12 && stat.count >= 800)).length;
+    const hits = comp.carryItems.filter((itemId) => rows.some((stat) => stat.itemId === itemId && stat.rank <= 12 && stat.count >= minCount)).length;
     if (hits < 2) continue;
     found.push({ championId: id, hits, traitShare });
   }
@@ -194,7 +255,7 @@ function activeHolder(comp: Comp, owned: ReadonlySet<string>, level: number, hol
 
 export function buildRoute(comp: Comp, ownedIds: readonly string[]): StageStep[] {
   const owned = new Set(ownedIds);
-  const holders = evidenceHolders(comp);
+  const holders = evidenceHolders(comp, owned);
   const frontId = pickFrontTemp(comp, owned, new Set(holders.map((holder) => holder.championId)));
   const steps: StageStep[] = [];
   let previousTemps: string[] = [];
@@ -234,7 +295,7 @@ export function buildRoute(comp: Comp, ownedIds: readonly string[]): StageStep[]
       }
     }
     if (target > ids.length) {
-      const fillers = partialFillers(comp, holders)
+      const fillers = partialFillers(comp, holders, owned)
         .filter((row) => canPlay(row.championId, column.level, owned) && !ids.includes(row.championId))
         .sort((a, b) => Number(owned.has(b.championId)) - Number(owned.has(a.championId)) || b.hits - a.hits || b.traitShare - a.traitShare || champion(a.championId).cost - champion(b.championId).cost || a.championId.localeCompare(b.championId));
       for (const filler of fillers) {
@@ -243,11 +304,20 @@ export function buildRoute(comp: Comp, ownedIds: readonly string[]): StageStep[]
       }
     }
     if (target > ids.length) {
-      const bodies = champions().filter((unit) => !ids.includes(unit.id) && !comp.units.includes(unit.id) && canPlay(unit.id, column.level, owned) && sharedTraits(comp, unit.id) > 0).sort((a, b) => {
-        const own = Number(owned.has(b.id)) - Number(owned.has(a.id));
-        const documented = Number(Boolean(unitItems()[b.id])) - Number(Boolean(unitItems()[a.id]));
-        return own || documented || sharedTraits(comp, b.id) - sharedTraits(comp, a.id) || a.cost - b.cost || a.id.localeCompare(b.id);
-      });
+      const bodies = champions()
+        .filter(
+          (unit) =>
+            !ids.includes(unit.id) &&
+            !comp.units.includes(unit.id) &&
+            isRollableTemp(unit.id, owned) &&
+            canPlay(unit.id, column.level, owned) &&
+            sharedTraits(comp, unit.id) > 0,
+        )
+        .sort((a, b) => {
+          const own = Number(owned.has(b.id)) - Number(owned.has(a.id));
+          const documented = Number(Boolean(unitItems()[b.id])) - Number(Boolean(unitItems()[a.id]));
+          return own || documented || sharedTraits(comp, b.id) - sharedTraits(comp, a.id) || a.cost - b.cost || a.id.localeCompare(b.id);
+        });
       for (const unit of bodies) {
         if (ids.length >= target || offBoard() >= cap) break;
         ids.push(unit.id);
