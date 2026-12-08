@@ -21,10 +21,23 @@ export type FieldScore = {
   activeTraits: readonly string[];
 };
 
-let byId = new Map<string, { id: string; cost: number; traits: readonly string[] }>(CHAMPIONS.map((unit) => [unit.id, unit]));
-let traitById = new Map<string, { id: string; breakpoints: readonly number[] }>(TRAITS.map((trait) => [trait.id, trait]));
-let traitSides: Readonly<Record<string, "damage" | "tank">> = TRAIT_SIDE;
+type CompiledTrait = { id: string; minBp: number };
+type CompiledChamp = {
+  id: string;
+  cost: number;
+  traits: readonly string[];
+  traitIndices: readonly number[];
+  hasDamage: boolean;
+  hasTank: boolean;
+  sideCount: number;
+};
+
+let byId = new Map<string, CompiledChamp>();
+let compiledTraits: CompiledTrait[] = [];
 let itemSides: Readonly<Record<string, "damage" | "tank">> = ITEM_SIDE;
+let scratchCounts = new Int32Array(64);
+let scratchOrder = new Int32Array(64);
+let compTraitCache = new Map<string, Set<string>>();
 
 /** Point the board check at one set. The default is the Set 18 catalog. */
 export function bindField(next: {
@@ -33,15 +46,59 @@ export function bindField(next: {
   traitSide: Readonly<Record<string, "damage" | "tank">>;
   itemSide: Readonly<Record<string, "damage" | "tank">>;
 }) {
-  byId = new Map(next.champions.map((unit) => [unit.id, unit]));
-  traitById = new Map(next.traits.map((trait) => [trait.id, trait]));
-  traitSides = next.traitSide;
+  const traitIndexById = new Map<string, number>();
+  const nextTraits: CompiledTrait[] = [];
+  for (const trait of next.traits) {
+    let minBp = Infinity;
+    for (const point of trait.breakpoints) {
+      if (point < minBp) minBp = point;
+    }
+    traitIndexById.set(trait.id, nextTraits.length);
+    nextTraits.push({ id: trait.id, minBp });
+  }
+  const nextChamps = new Map<string, CompiledChamp>();
+  for (const unit of next.champions) {
+    let hasDamage = false;
+    let hasTank = false;
+    const traitIndices: number[] = [];
+    for (const trait of unit.traits) {
+      let idx = traitIndexById.get(trait);
+      if (idx === undefined) {
+        idx = nextTraits.length;
+        traitIndexById.set(trait, idx);
+        nextTraits.push({ id: trait, minBp: Infinity });
+      }
+      traitIndices.push(idx);
+      const side = next.traitSide[trait];
+      if (side === "damage") hasDamage = true;
+      else if (side === "tank") hasTank = true;
+    }
+    const sideCount = (hasDamage ? 1 : 0) + (hasTank ? 1 : 0);
+    nextChamps.set(unit.id, {
+      id: unit.id,
+      cost: unit.cost,
+      traits: unit.traits,
+      traitIndices,
+      hasDamage,
+      hasTank,
+      sideCount,
+    });
+  }
+  byId = nextChamps;
+  compiledTraits = nextTraits;
   itemSides = next.itemSide;
+  compTraitCache = new Map();
+  if (nextTraits.length > scratchCounts.length) {
+    scratchCounts = new Int32Array(nextTraits.length + 16);
+    scratchOrder = new Int32Array(nextTraits.length + 16);
+  }
 }
 
 export function resetField() {
   bindField({ champions: CHAMPIONS, traits: TRAITS, traitSide: TRAIT_SIDE, itemSide: ITEM_SIDE });
 }
+
+resetField();
 
 export function starFactor(copies: number): number {
   if (copies >= 9) return 3;
@@ -51,41 +108,70 @@ export function starFactor(copies: number): number {
 
 /** Fielded units per trait. Copies do not matter. Emblems are not added. */
 export function traitCounts(units: readonly { championId: string; copies: number }[]): { id: string; count: number }[] {
-  const counts = new Map<string, number>();
-  for (const unit of units) {
+  let seenLen = 0;
+  for (let u = 0; u < units.length; u += 1) {
+    const unit = units[u]!;
+    if (unit.copies <= 0) continue;
     const champ = byId.get(unit.championId);
-    if (!champ || unit.copies <= 0) continue;
-    for (const trait of champ.traits) counts.set(trait, (counts.get(trait) ?? 0) + 1);
+    if (!champ) continue;
+    const tIdx = champ.traitIndices;
+    for (let i = 0; i < tIdx.length; i += 1) {
+      const idx = tIdx[i]!;
+      const prev = scratchCounts[idx]!;
+      if (prev === 0) {
+        scratchOrder[seenLen] = idx;
+        seenLen += 1;
+      }
+      scratchCounts[idx] = prev + 1;
+    }
   }
-  return [...counts].map(([id, count]) => ({ id, count }));
+  const out = new Array<{ id: string; count: number }>(seenLen);
+  for (let i = 0; i < seenLen; i += 1) {
+    const idx = scratchOrder[i]!;
+    const count = scratchCounts[idx]!;
+    scratchCounts[idx] = 0;
+    out[i] = { id: compiledTraits[idx]!.id, count };
+  }
+  return out;
 }
 
 export function fieldScore(units: readonly { championId: string; copies: number }[], itemIds: readonly string[]): FieldScore {
   let damage = 0;
   let tank = 0;
-  const counts = new Map<string, number>();
-  for (const unit of units) {
+  let seenLen = 0;
+  for (let u = 0; u < units.length; u += 1) {
+    const unit = units[u]!;
+    if (unit.copies <= 0) continue;
     const champ = byId.get(unit.championId);
-    if (!champ || unit.copies <= 0) continue;
-    for (const trait of champ.traits) counts.set(trait, (counts.get(trait) ?? 0) + 1);
-    const sides = new Set(
-      champ.traits.map((trait) => traitSides[trait]).filter((side): side is "damage" | "tank" => side === "damage" || side === "tank"),
-    );
-    if (sides.size === 0) continue;
+    if (!champ) continue;
+    const tIdx = champ.traitIndices;
+    for (let i = 0; i < tIdx.length; i += 1) {
+      const idx = tIdx[i]!;
+      const prev = scratchCounts[idx]!;
+      if (prev === 0) {
+        scratchOrder[seenLen] = idx;
+        seenLen += 1;
+      }
+      scratchCounts[idx] = prev + 1;
+    }
+    if (champ.sideCount === 0) continue;
     const weight = champ.cost * starFactor(unit.copies);
-    const share = weight / sides.size;
-    if (sides.has("damage")) damage += share;
-    if (sides.has("tank")) tank += share;
+    const share = weight / champ.sideCount;
+    if (champ.hasDamage) damage += share;
+    if (champ.hasTank) tank += share;
   }
-  for (const id of itemIds) {
-    const side = itemSides[id];
+  for (let i = 0; i < itemIds.length; i += 1) {
+    const side = itemSides[itemIds[i]!];
     if (side === "damage") damage += 1;
     else if (side === "tank") tank += 1;
   }
   const activeTraits: string[] = [];
-  for (const [trait, count] of counts) {
-    const def = traitById.get(trait);
-    if (def?.breakpoints.some((point) => count >= point)) activeTraits.push(trait);
+  for (let i = 0; i < seenLen; i += 1) {
+    const idx = scratchOrder[i]!;
+    const count = scratchCounts[idx]!;
+    scratchCounts[idx] = 0;
+    const def = compiledTraits[idx]!;
+    if (count >= def.minBp) activeTraits.push(def.id);
   }
   return {
     damage,
@@ -102,13 +188,44 @@ export function boardIsStrong(score: FieldScore): boolean {
 }
 
 function compTraits(comp: Comp): Set<string> {
+  const cached = compTraitCache.get(comp.id);
+  if (cached) return cached;
   const traits = new Set<string>();
   for (const id of comp.units) {
     const champ = byId.get(id);
     if (!champ) continue;
     for (const trait of champ.traits) traits.add(trait);
   }
+  compTraitCache.set(comp.id, traits);
   return traits;
+}
+
+export function milestoneBoardOkWithScore(
+  comp: Comp,
+  units: readonly { championId: string; copies: number }[],
+  score: FieldScore,
+  slots: number,
+): boolean {
+  if (units.length < slots || slots <= 0) return false;
+  if (!boardIsStrong(score)) return false;
+  const traits = compTraits(comp);
+  let sharers = 0;
+  for (let u = 0; u < units.length; u += 1) {
+    const champ = byId.get(units[u]!.championId);
+    if (champ) {
+      for (let i = 0; i < champ.traits.length; i += 1) {
+        if (traits.has(champ.traits[i]!)) {
+          sharers += 1;
+          break;
+        }
+      }
+    }
+  }
+  if (sharers < 2) return false;
+  for (let i = 0; i < score.activeTraits.length; i += 1) {
+    if (traits.has(score.activeTraits[i]!)) return true;
+  }
+  return false;
 }
 
 /**
@@ -123,14 +240,5 @@ export function milestoneBoardOk(
   slots: number,
 ): boolean {
   if (units.length < slots || slots <= 0) return false;
-  const score = fieldScore(units, itemIds);
-  if (!boardIsStrong(score)) return false;
-  const traits = compTraits(comp);
-  let sharers = 0;
-  for (const unit of units) {
-    const champ = byId.get(unit.championId);
-    if (champ?.traits.some((trait) => traits.has(trait))) sharers += 1;
-  }
-  if (sharers < 2) return false;
-  return score.activeTraits.some((trait) => traits.has(trait));
+  return milestoneBoardOkWithScore(comp, units, fieldScore(units, itemIds), slots);
 }

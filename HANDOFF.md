@@ -102,12 +102,14 @@ npm run check                                                      # selfcheck.t
 npm run build                                                      # tsc --noEmit && vite build
 node --experimental-strip-types scripts/traceBuildupExample.ts     # seed=420 락·멜 한 판 풀 리플레이 추적
 node --experimental-strip-types scripts/writePaths.ts              # buildupSim 변경 시 storedPaths 스냅샷 갱신
-node --experimental-strip-types scripts/measurePseudoEnsemble.ts   # 홀드아웃 8개 + 스케일 보정 + 2,000판 로비 측정
+node --experimental-strip-types scripts/measurePseudoEnsemble.ts   # 홀드아웃 8개 + 스케일 보정 + 2,000판 5-way 로비 측정 (전체)
+node --experimental-strip-types scripts/measurePseudoEnsemble.ts --ensemble-only --trials=500 --scale=2  # 빠른 실험용 (pseudo.json 미덮어씀)
 ```
 
-### 클라우드 전환 직전 보류해 둔 다음 작업 후보
-1. **시뮬레이션 연산 속도 최적화** *(로컬에서 클라우드로 먼저 전환하기 위해 의도적으로 보류함)*:
-   - `src/search/buildupSim.ts`의 `buyShop` / `offerValue`에서 상점 5칸 평가마다 반복 호출되는 `fieldBoard()` 결과를 실제 기물 매수가 발생하기 전까지 캐싱해 시뮬레이션 속도 약 2~3배 단축.
-   - `scripts/measurePseudoEnsemble.ts`에 빠른 실험용 CLI 옵션(예: `--ensemble-only`, `--trials=500`) 추가(기본 실행 시에는 기존 5-way 2,000판 전체 측정 유지).
+### 다음 작업 후보 진행 현황
+1. **[완료] 시뮬레이션 연산 속도 최적화 (~3.9~4.0배 단축, 홀드아웃 8개 체크섬 무변경 검증 완료)**:
+   - `src/search/fieldStrength.ts`: 로스터 바인딩 시 기물별 공/방 측면 가중치·특성 인덱스 사전 컴파일 및 `fieldScore` / `traitCounts` 무할당(`Int32Array` 스크래치 버퍼) 전환, `compTraits` 캐싱, `milestoneBoardOkWithScore` 추가.
+   - `src/search/buildupSim.ts`: 입력(`owned`, `completed`, `kept`, `level`, `unlockedStage`, `comp`, `guide`, 로스터/플래그) 자기검증형 `WeakMap` 보드 캐시(`fieldBoard` + `shopBoardInfo`), `computeFieldBoard`·`equipItems`·`randomOfCost` 내부 루프 할당 제거, `champSides`·`unlocksFor` 캐싱.
+   - `scripts/measurePseudoEnsemble.ts`: `--ensemble-only`, `--mode=...`, `--trials=...`, `--fit-trials=...`, `--scale=...`, `--with-same`/`--no-same`, `--skip-holdout`, `--out=...`, `--write`/`--no-write`, `--help` CLI 옵션 추가 (부분 실행 시 `scripts/results/lobby/pseudo.json` 덮어쓰기 자동 방지).
 2. **세트 19 정적 아이템 홀더 추천(`pickHolder`) 보강 검토**:
    - `src/search/plan.ts`의 `evidenceHolders`는 세트 18 기준 `count >= 800` 표본 게이트를 사용해 세트 19 초반 스냅샷에서는 `pickHolder`가 `null`을 반환함(실전 보드 배정은 `bestHolder`/`assignGearToField`가 수행 중). 시즌 전체 게임 수 비례 임계값 적용 여부 검토 가능.

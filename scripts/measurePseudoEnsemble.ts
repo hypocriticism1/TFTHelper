@@ -3,6 +3,8 @@
  * using mean-centered MSE scale selection and 8-deck solo holdout checksum verification.
  *
  *   node --experimental-strip-types scripts/measurePseudoEnsemble.ts
+ *   node --experimental-strip-types scripts/measurePseudoEnsemble.ts --ensemble-only --trials=500
+ *   node --experimental-strip-types scripts/measurePseudoEnsemble.ts --ensemble-only --trials=500 --scale=2 --skip-holdout
  */
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import os from "node:os";
@@ -196,8 +198,124 @@ if (!isMainThread) {
     }
   });
 } else {
+  const ALL_MODES = ["main", "pairs", "full", "ensemble"] as const;
+  type SimMode = (typeof ALL_MODES)[number];
+
+  function parsePositiveInt(raw: string, flag: string): number {
+    const num = Number(raw);
+    if (!Number.isInteger(num) || num <= 0) throw new Error(`${flag} expects a positive integer, got "${raw}"`);
+    return num;
+  }
+
+  function parseCli(argv: readonly string[]) {
+    let modes: SimMode[] = [...ALL_MODES];
+    let fitTrials = 400;
+    let reportTrials = 2000;
+    let fixedScale: number | null = null;
+    let sameFlag: boolean | null = null;
+    let skipHoldout = false;
+    let outPath: string | null = null;
+    let forceWrite = false;
+    let noWrite = false;
+    let help = false;
+
+    for (const arg of argv) {
+      if (arg === "--help" || arg === "-h") {
+        help = true;
+      } else if (arg === "--ensemble-only") {
+        modes = ["ensemble"];
+      } else if (arg.startsWith("--mode=")) {
+        const picked = arg
+          .slice("--mode=".length)
+          .split(",")
+          .map((s) => s.trim())
+          .filter(Boolean);
+        if (picked.length === 0) throw new Error("--mode requires at least one mode (main,pairs,full,ensemble)");
+        for (const m of picked) {
+          if (!(ALL_MODES as readonly string[]).includes(m)) {
+            throw new Error(`unknown --mode "${m}" (expected main, pairs, full, or ensemble)`);
+          }
+        }
+        modes = [...new Set(picked)] as SimMode[];
+      } else if (arg.startsWith("--trials=")) {
+        reportTrials = parsePositiveInt(arg.slice("--trials=".length), "--trials");
+      } else if (arg.startsWith("--fit-trials=")) {
+        fitTrials = parsePositiveInt(arg.slice("--fit-trials=".length), "--fit-trials");
+      } else if (arg.startsWith("--scale=")) {
+        const val = Number(arg.slice("--scale=".length));
+        if (!(val > 0) || !Number.isFinite(val)) throw new Error(`--scale expects a positive finite number`);
+        fixedScale = val;
+      } else if (arg === "--with-same") {
+        sameFlag = true;
+      } else if (arg === "--no-same") {
+        sameFlag = false;
+      } else if (arg === "--skip-holdout") {
+        skipHoldout = true;
+      } else if (arg.startsWith("--out=")) {
+        outPath = arg.slice("--out=".length).trim();
+        if (!outPath) throw new Error("--out requires a non-empty file path");
+      } else if (arg === "--write") {
+        forceWrite = true;
+      } else if (arg === "--no-write") {
+        noWrite = true;
+      } else {
+        throw new Error(`Unknown CLI argument "${arg}" (pass --help for usage)`);
+      }
+    }
+
+    const isFullCanonical =
+      modes.length === ALL_MODES.length &&
+      fitTrials === 400 &&
+      reportTrials === 2000 &&
+      fixedScale === null &&
+      sameFlag !== false &&
+      !skipHoldout;
+    const includeSame = sameFlag ?? (modes.length === ALL_MODES.length);
+    const shouldWrite = !noWrite && (outPath !== null || forceWrite || isFullCanonical);
+
+    return {
+      help,
+      modes,
+      fitTrials,
+      reportTrials,
+      reportStart: Math.max(400, fitTrials),
+      fixedScale,
+      includeSame,
+      skipHoldout,
+      isFullCanonical,
+      shouldWrite,
+      targetPath: outPath ?? "scripts/results/lobby/pseudo.json",
+    };
+  }
+
+  const cli = parseCli(process.argv.slice(2));
+  if (cli.help) {
+    console.log(
+      [
+        "Usage: node --experimental-strip-types scripts/measurePseudoEnsemble.ts [options]",
+        "",
+        "Options:",
+        "  (none)              Full 5-way comparison (8x3000 holdout + 400 fit + 2000 report) -> writes scripts/results/lobby/pseudo.json",
+        "  --ensemble-only     Run only ensemble mode (skips main/pairs/full and same-deck contest unless --with-same)",
+        "  --mode=m1[,m2...]   Run specific modes from: main, pairs, full, ensemble",
+        "  --trials=<N>        Number of report lobby games per deck (default: 2000, seeds start at 400)",
+        "  --fit-trials=<N>    Number of scale-calibration games per calibration deck (default: 400)",
+        "  --scale=<num>       Lock logistic scale directly and skip the 10-point scale calibration sweep",
+        "  --with-same         Include 8-same-deck contest run (sameEnsemble)",
+        "  --no-same           Skip 8-same-deck contest run",
+        "  --skip-holdout      Skip 8-deck x 3,000-trial solo holdout checksum check",
+        "  --out=<file>        Write JSON output to <file>",
+        "  --write             Force writing scripts/results/lobby/pseudo.json even on partial runs",
+        "  --no-write          Do not write any JSON file",
+      ].join("\n"),
+    );
+    process.exit(0);
+  }
+
   const concurrency = Math.max(2, Math.min(os.cpus().length, 16));
-  console.log(`Spawning ${concurrency} persistent workers...`);
+  console.log(
+    `Spawning ${concurrency} persistent workers (modes=${cli.modes.join(",")}, trials=${cli.reportTrials}, fit=${cli.fixedScale != null ? `fixed(${cli.fixedScale})` : cli.fitTrials})...`,
+  );
 
   const workers = Array.from(
     { length: concurrency },
@@ -209,6 +327,7 @@ if (!isMainThread) {
     items: readonly I[],
     extract: (msg: Record<string, unknown>) => R,
   ): Promise<R[]> {
+    if (items.length === 0) return [];
     const out = new Array<R>(items.length);
     let cursor = 0;
     await Promise.all(
@@ -244,42 +363,21 @@ if (!isMainThread) {
   }
 
   try {
-    // 1) Verify 8 solo holdout checksums
-    const holdouts = await runPool(
-      MEASURE_DECKS.map((id) => ({ kind: "holdout" as const, id, count: 3000 })),
-      (msg) => msg.result as { compId: string; unitHits: number; itemHits: number; checksum: string },
-    );
+    // 1) Verify 8 solo holdout checksums (unless --skip-holdout)
+    const holdouts = cli.skipHoldout
+      ? []
+      : await runPool(
+          MEASURE_DECKS.map((id) => ({ kind: "holdout" as const, id, count: 3000 })),
+          (msg) => msg.result as { compId: string; unitHits: number; itemHits: number; checksum: string },
+        );
     for (const h of holdouts) {
       console.log(`holdout ${h.compId}: unit=${h.unitHits}/3000 item=${h.itemHits}/3000 checksum=${h.checksum}`);
     }
 
-    // 2) Fit logistic scale via within-set mean-centered MSE on calibration seeds 0..399
-    const fitTrials = 400;
-    const reportTrials = 2000;
+    // 2) Fit logistic scale via within-set mean-centered MSE on calibration seeds 0..fitTrials-1 (or use --scale)
+    const { fitTrials, reportTrials, reportStart, modes } = cli;
     const split = combatSplit([...COMBAT_DECK_IDS]);
     const fitIds = split.calibration.filter((id): id is MeasureDeckId => publicBoard(id) != null);
-    const modes: ("main" | "pairs" | "full" | "ensemble")[] = ["main", "pairs", "full", "ensemble"];
-
-    const fitSpecs: { mode: (typeof modes)[number]; scale: number; id: MeasureDeckId }[] = [];
-    for (const mode of modes) {
-      for (const scale of LOBBY_SCALE_GRID) {
-        for (const id of fitIds) fitSpecs.push({ mode, scale, id });
-      }
-    }
-    const fitBatches = await runPool(
-      fitSpecs.map((j) => ({
-        kind: "lobby-batch" as const,
-        id: j.id,
-        lobbyMode: "meta" as const,
-        same: 0,
-        scale: j.scale,
-        start: 0,
-        count: fitTrials,
-        score: j.mode,
-      })),
-      (msg) => msg as { rows: LobbyHealthTrial[]; runtimeMs: number },
-    );
-    const fitCells = fitSpecs.map((j, idx) => summarize(j.id, fitBatches[idx]!.rows, fitBatches[idx]!.runtimeMs));
 
     const healthCommitted = JSON.parse(readFileSync("scripts/results/lobby/health.json", "utf8"));
     const scaleSearch: Record<string, { scale: number; mse: number; centeredMse: number }[]> = {
@@ -293,38 +391,67 @@ if (!isMainThread) {
     };
     const lockedScales: Record<string, number> = { stat: healthCommitted.scale };
 
-    for (const mode of modes) {
-      const rows: { scale: number; mse: number; centeredMse: number }[] = [];
-      for (const scale of LOBBY_SCALE_GRID) {
-        const cells = fitSpecs
-          .map((j, idx) => ({ j, cell: fitCells[idx]! }))
-          .filter((x) => x.j.mode === mode && x.j.scale === scale)
-          .map((x) => x.cell);
-        const mse = cells.reduce((sum, c) => sum + (c.placeError ?? 0) ** 2, 0) / cells.length;
-        const centeredMse = centeredPlaceMse(
-          cells.map((c) => ({
-            compId: c.compId,
-            set: c.set,
-            meanPlace: c.meanPlace,
-            publicPlace: c.publicPlace ?? 0,
-          })),
-        );
-        rows.push({ scale, mse, centeredMse });
+    if (cli.fixedScale != null) {
+      for (const mode of modes) {
+        lockedScales[mode] = cli.fixedScale;
+        scaleSearch[mode] = [];
+        console.log(`Fixed scale [${mode}] = ${cli.fixedScale} (--scale override)`);
       }
-      scaleSearch[mode] = rows;
-      const best = selectLobbyScale(rows);
-      lockedScales[mode] = best.scale;
-      console.log(
-        `Locked scale [${mode}] = ${best.scale} (centeredMSE=${best.centeredMse.toFixed(4)}, rawMSE=${best.mse.toFixed(4)})`,
+    } else {
+      const fitSpecs: { mode: SimMode; scale: number; id: MeasureDeckId }[] = [];
+      for (const mode of modes) {
+        for (const scale of LOBBY_SCALE_GRID) {
+          for (const id of fitIds) fitSpecs.push({ mode, scale, id });
+        }
+      }
+      const fitBatches = await runPool(
+        fitSpecs.map((j) => ({
+          kind: "lobby-batch" as const,
+          id: j.id,
+          lobbyMode: "meta" as const,
+          same: 0,
+          scale: j.scale,
+          start: 0,
+          count: fitTrials,
+          score: j.mode,
+        })),
+        (msg) => msg as { rows: LobbyHealthTrial[]; runtimeMs: number },
       );
+      const fitCells = fitSpecs.map((j, idx) => summarize(j.id, fitBatches[idx]!.rows, fitBatches[idx]!.runtimeMs));
+
+      for (const mode of modes) {
+        const rows: { scale: number; mse: number; centeredMse: number }[] = [];
+        for (const scale of LOBBY_SCALE_GRID) {
+          const cells = fitSpecs
+            .map((j, idx) => ({ j, cell: fitCells[idx]! }))
+            .filter((x) => x.j.mode === mode && x.j.scale === scale)
+            .map((x) => x.cell);
+          const mse = cells.reduce((sum, c) => sum + (c.placeError ?? 0) ** 2, 0) / cells.length;
+          const centeredMse = centeredPlaceMse(
+            cells.map((c) => ({
+              compId: c.compId,
+              set: c.set,
+              meanPlace: c.meanPlace,
+              publicPlace: c.publicPlace ?? 0,
+            })),
+          );
+          rows.push({ scale, mse, centeredMse });
+        }
+        scaleSearch[mode] = rows;
+        const best = selectLobbyScale(rows);
+        lockedScales[mode] = best.scale;
+        console.log(
+          `Locked scale [${mode}] = ${best.scale} (centeredMSE=${best.centeredMse.toFixed(4)}, rawMSE=${best.mse.toFixed(4)})`,
+        );
+      }
     }
 
-    // 3) Run 2,000 report games (seeds 400..2399) split into 500-trial slices so all workers finish evenly
-    const sliceSize = 500;
-    const slices = reportTrials / sliceSize;
+    // 3) Run report games (seeds reportStart..reportStart+reportTrials-1) split into worker-balanced slices
+    const targetSlice =
+      reportTrials >= 2000 ? 500 : Math.max(25, Math.min(250, Math.ceil(reportTrials / concurrency)));
     type ReportDeckKey = {
       tag: string;
-      mode: (typeof modes)[number];
+      mode: SimMode;
       lobbyMode: "meta" | "fixed";
       same: number;
       id: MeasureDeckId;
@@ -333,25 +460,39 @@ if (!isMainThread) {
     for (const mode of modes) {
       for (const id of MEASURE_DECKS) deckKeys.push({ tag: mode, mode, lobbyMode: "meta", same: 0, id });
     }
-    for (const id of MEASURE_DECKS) deckKeys.push({ tag: "sameEnsemble", mode: "ensemble", lobbyMode: "fixed", same: 7, id });
+    if (cli.includeSame) {
+      if (lockedScales.ensemble == null) {
+        lockedScales.ensemble = cli.fixedScale ?? lockedScales[modes[modes.length - 1]!] ?? 2;
+      }
+      for (const id of MEASURE_DECKS) {
+        deckKeys.push({ tag: "sameEnsemble", mode: "ensemble", lobbyMode: "fixed", same: 7, id });
+      }
+    }
 
-    const sliceJobs: { deckIdx: number; sliceIdx: number; spec: Omit<Extract<WorkerJob, { kind: "lobby-batch" }>, "jobId"> }[] = [];
+    const sliceJobs: {
+      deckIdx: number;
+      sliceIdx: number;
+      spec: Omit<Extract<WorkerJob, { kind: "lobby-batch" }>, "jobId">;
+    }[] = [];
     deckKeys.forEach((dk, deckIdx) => {
-      for (let s = 0; s < slices; s += 1) {
+      let sliceIdx = 0;
+      for (let offset = 0; offset < reportTrials; offset += targetSlice) {
+        const count = Math.min(targetSlice, reportTrials - offset);
         sliceJobs.push({
           deckIdx,
-          sliceIdx: s,
+          sliceIdx,
           spec: {
             kind: "lobby-batch",
             id: dk.id,
             lobbyMode: dk.lobbyMode,
             same: dk.same,
             scale: lockedScales[dk.mode]!,
-            start: fitTrials + s * sliceSize,
-            count: sliceSize,
+            start: reportStart + offset,
+            count,
             score: dk.mode,
           },
         });
+        sliceIdx += 1;
       }
     });
 
@@ -418,7 +559,8 @@ if (!isMainThread) {
       ensemble: PSEUDO_FIT.ensemble,
     };
 
-    const comparison = (["stat", "main", "pairs", "full", "ensemble"] as const).map((method) => {
+    const comparedMethods: ("stat" | SimMode)[] = ["stat", ...modes];
+    const comparison = comparedMethods.map((method) => {
       const rowVal =
         method === "stat"
           ? { spearman: PSEUDO_FIT.stat.validationSpearman, mae: PSEUDO_FIT.stat.validationMae }
@@ -436,6 +578,23 @@ if (!isMainThread) {
         lobbyMeanPlace: Object.fromEntries(lobbyMeta.rows.map((r) => [r.compId, r.meanPlace])),
       };
     });
+
+    if (!cli.isFullCanonical) {
+      const primary = modes.includes("ensemble") ? "ensemble" : modes[modes.length - 1]!;
+      const primaryMeta = metaByMode[primary];
+      if (primaryMeta) {
+        console.log(`\n--- [${primary}] Deck Summary (${reportTrials} games, seeds ${reportStart}-${reportStart + reportTrials - 1}) ---`);
+        for (const r of primaryMeta.rows) {
+          const s32 = r.stages.find((s) => s.id === "3-2");
+          const s42 = r.stages.find((s) => s.id === "4-2");
+          const s51 = r.stages.find((s) => s.id === "5-1");
+          const pub = r.publicPlace == null ? "n/a" : r.publicPlace.toFixed(2);
+          console.log(
+            `  ${r.compId.padEnd(28)} [${r.split.slice(0, 3)}] mean=${r.meanPlace.toFixed(2)} (pub=${pub}) top4=${(r.top4.p * 100).toFixed(1)}% | 2★ 3-2:${(s32?.meanTwoStars ?? 0).toFixed(2)} 4-2:${(s42?.meanTwoStars ?? 0).toFixed(2)} 5-1:${(s51?.meanTwoStars ?? 0).toFixed(2)} | 5-1 carry2★:${((s51?.carryTwoStarRate ?? 0) * 100).toFixed(1)}%`,
+          );
+        }
+      }
+    }
 
     const out = {
       flag: "--lobby",
@@ -481,7 +640,11 @@ if (!isMainThread) {
         search: scaleSearch,
       },
       split: healthCommitted.split,
-      trials: { fit: fitTrials, report: reportTrials, reportSeeds: `${fitTrials}-${fitTrials + reportTrials - 1}` },
+      trials: {
+        fit: cli.fixedScale != null ? 0 : fitTrials,
+        report: reportTrials,
+        reportSeeds: `${reportStart}-${reportStart + reportTrials - 1}`,
+      },
       holdoutChecksums: holdouts,
       comparison,
       meta: metaByMode,
@@ -491,13 +654,13 @@ if (!isMainThread) {
         validation: correlation(sameEnsembleRows.filter((r) => r.split === "validation")),
         allPublic: correlation(sameEnsembleRows),
       },
-      stagesFullMeta: metaByMode.full!.rows.map((r) => ({
+      stagesFullMeta: (metaByMode.full?.rows ?? []).map((r) => ({
         compId: r.compId,
         compName: r.compName,
         split: r.split,
         stages: r.stages,
       })),
-      stagesEnsembleMeta: metaByMode.ensemble!.rows.map((r) => ({
+      stagesEnsembleMeta: (metaByMode.ensemble?.rows ?? []).map((r) => ({
         compId: r.compId,
         compName: r.compName,
         split: r.split,
@@ -508,10 +671,13 @@ if (!isMainThread) {
       generatedAt: new Date().toISOString(),
     };
 
-    const outPath = "scripts/results/lobby/pseudo.json";
-    mkdirSync(dirname(outPath), { recursive: true });
-    writeFileSync(outPath, `${JSON.stringify(out, null, 2)}\n`);
-    console.log(`Wrote ${outPath}`);
+    if (cli.shouldWrite) {
+      mkdirSync(dirname(cli.targetPath), { recursive: true });
+      writeFileSync(cli.targetPath, `${JSON.stringify(out, null, 2)}\n`);
+      console.log(`Wrote ${cli.targetPath}`);
+    } else {
+      console.log(`Skipped writing ${cli.targetPath} (partial experiment run; pass --out=<file> or --write to save JSON)`);
+    }
     console.log(JSON.stringify(comparison, null, 2));
   } finally {
     await Promise.all(workers.map((w) => w.terminate()));
