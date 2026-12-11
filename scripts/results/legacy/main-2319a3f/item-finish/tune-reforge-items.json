@@ -1,0 +1,793 @@
+{
+  "stream": "tune",
+  "rules": "all",
+  "ruleFlags": {
+    "stagedCraft": true,
+    "itemGrants": true,
+    "coreCarousel": true,
+    "unlockShop": true,
+    "unlockPath": true,
+    "hyperpopUnlock": true,
+    "altItems": true,
+    "focusComponents": false,
+    "craftSave": true,
+    "gapCarousel": true,
+    "itemReforge": true,
+    "itemRemover": false,
+    "holdAnvil": false
+  },
+  "trials": 400,
+  "contest": false,
+  "contestNote": "Contest is off. Other players' copies are not removed.",
+  "seed": "mulberry32((fnv32(stream + NUL + compId) + index * 997) >>> 0), index 0..trials-1. Not the stored-path replay seed.",
+  "gold": "Gold paid for units, XP buys, and 2-gold rerolls, up to the first round the deadline gate held. Income is not subtracted. The free shop each round is not a reroll.",
+  "rounds": "Rounds from 2-1 through the first round the deadline gate held, among trials that still hold that gate at the guide stage.",
+  "generatedAt": "2026-12-05T02:07:06.299Z",
+  "runtimeMs": 14536,
+  "decks": [
+    {
+      "compId": "da-brambleback18-12222be6",
+      "compName": "덩굴정령 · 파수꾼 · 조약돌",
+      "set": "18",
+      "trials": 400,
+      "unit": {
+        "hits": 210,
+        "n": 400,
+        "p": 0.525,
+        "low": 0.4760562161165593,
+        "high": 0.5734681518534566
+      },
+      "item": {
+        "hits": 116,
+        "n": 400,
+        "p": 0.29,
+        "low": 0.24769592405093643,
+        "high": 0.3362993850009294
+      },
+      "strict": {
+        "hits": 85,
+        "n": 400,
+        "p": 0.2125,
+        "low": 0.17524287819884765,
+        "high": 0.2552268901459687
+      },
+      "unitRounds": {
+        "n": 210,
+        "mean": 16,
+        "median": 16,
+        "variance": 0,
+        "sd": 0,
+        "ci95Low": 16,
+        "ci95High": 16
+      },
+      "itemRounds": {
+        "n": 116,
+        "mean": 16,
+        "median": 16,
+        "variance": 0,
+        "sd": 0,
+        "ci95Low": 16,
+        "ci95High": 16
+      },
+      "unitGold": {
+        "n": 210,
+        "mean": 154.34285714285716,
+        "median": 156,
+        "variance": 246.216814764183,
+        "sd": 15.691297421315516,
+        "ci95Low": 152.2205644522151,
+        "ci95High": 156.46514983349923
+      },
+      "itemGold": {
+        "n": 116,
+        "mean": 155.22413793103448,
+        "median": 156,
+        "variance": 219.7058470764616,
+        "sd": 14.822477764411104,
+        "ci95Low": 152.52672221037201,
+        "ci95High": 157.92155365169694
+      },
+      "unitRerolls": {
+        "n": 210,
+        "mean": 14.228571428571428,
+        "median": 14,
+        "variance": 46.62693096377305,
+        "sd": 6.828391535623382,
+        "ci95Low": 13.305012014981473,
+        "ci95High": 15.152130842161382
+      },
+      "itemRerolls": {
+        "n": 116,
+        "mean": 14.663793103448276,
+        "median": 14.5,
+        "variance": 47.5468515742129,
+        "sd": 6.895422508752666,
+        "ci95Low": 13.408954245104523,
+        "ci95High": 15.918631961792029
+      },
+      "unitMedianStage": "4-2",
+      "itemMedianStage": "4-2",
+      "unlocks": [],
+      "runtimeMs": 2308,
+      "checksum": "1cda9e5e"
+    },
+    {
+      "compId": "da-18-ahri-21947260",
+      "compName": "아리 · 세트 · 라칸",
+      "set": "18",
+      "trials": 400,
+      "unit": {
+        "hits": 388,
+        "n": 400,
+        "p": 0.97,
+        "low": 0.9483009668703324,
+        "high": 0.9827571509659678
+      },
+      "item": {
+        "hits": 39,
+        "n": 400,
+        "p": 0.0975,
+        "low": 0.07214471685094813,
+        "high": 0.1305129588317948
+      },
+      "strict": {
+        "hits": 29,
+        "n": 400,
+        "p": 0.0725,
+        "low": 0.05095018845006176,
+        "high": 0.1021831192626652
+      },
+      "unitRounds": {
+        "n": 388,
+        "mean": 15.70360824742268,
+        "median": 16,
+        "variance": 0.20908255414369126,
+        "sd": 0.4572554582984125,
+        "ci95Low": 15.65810953496785,
+        "ci95High": 15.749106959877512
+      },
+      "itemRounds": {
+        "n": 39,
+        "mean": 15.871794871794872,
+        "median": 16,
+        "variance": 0.1147098515519568,
+        "sd": 0.33868842842937047,
+        "ci95Low": 15.765497108386171,
+        "ci95High": 15.978092635203573
+      },
+      "unitGold": {
+        "n": 388,
+        "mean": 129.70876288659792,
+        "median": 127,
+        "variance": 259.9640573803241,
+        "sd": 16.123400924752943,
+        "ci95Low": 128.10442122340766,
+        "ci95High": 131.3131045497882
+      },
+      "itemGold": {
+        "n": 39,
+        "mean": 135.43589743589743,
+        "median": 133,
+        "variance": 302.7260458839406,
+        "sd": 17.399024279652597,
+        "ci95Low": 129.97519310951253,
+        "ci95High": 140.89660176228233
+      },
+      "unitRerolls": {
+        "n": 388,
+        "mean": 5.069587628865979,
+        "median": 2,
+        "variance": 43.558452542689125,
+        "sd": 6.599882767344366,
+        "ci95Low": 4.412873394366832,
+        "ci95High": 5.726301863365126
+      },
+      "itemRerolls": {
+        "n": 39,
+        "mean": 7.538461538461538,
+        "median": 6,
+        "variance": 58.04453441295545,
+        "sd": 7.618696372277573,
+        "ci95Low": 5.147324680852666,
+        "ci95High": 9.92959839607041
+      },
+      "unitMedianStage": "4-2",
+      "itemMedianStage": "4-2",
+      "unlocks": [],
+      "runtimeMs": 1750,
+      "checksum": "480346be"
+    },
+    {
+      "compId": "da-18-alune",
+      "compName": "선봉대 알룬",
+      "set": "18",
+      "trials": 400,
+      "unit": {
+        "hits": 308,
+        "n": 400,
+        "p": 0.77,
+        "low": 0.7263063466698358,
+        "high": 0.8085568274063366
+      },
+      "item": {
+        "hits": 178,
+        "n": 400,
+        "p": 0.445,
+        "low": 0.3970499227484684,
+        "high": 0.4939964677174965
+      },
+      "strict": {
+        "hits": 137,
+        "n": 400,
+        "p": 0.3425,
+        "low": 0.29769022933249495,
+        "high": 0.39030625245640455
+      },
+      "unitRounds": {
+        "n": 308,
+        "mean": 21.363636363636363,
+        "median": 22,
+        "variance": 1.1963281018655643,
+        "sd": 1.0937678464215175,
+        "ci95Low": 21.241482877630975,
+        "ci95High": 21.48578984964175
+      },
+      "itemRounds": {
+        "n": 178,
+        "mean": 21.646067415730336,
+        "median": 22,
+        "variance": 0.6480352948644682,
+        "sd": 0.8050063943003609,
+        "ci95Low": 21.52780536646534,
+        "ci95High": 21.76432946499533
+      },
+      "unitGold": {
+        "n": 308,
+        "mean": 207.27597402597402,
+        "median": 206,
+        "variance": 225.80306908075647,
+        "sd": 15.02674512596645,
+        "ci95Low": 205.59776661984418,
+        "ci95High": 208.95418143210387
+      },
+      "itemGold": {
+        "n": 178,
+        "mean": 210.15168539325842,
+        "median": 210,
+        "variance": 222.73957341458762,
+        "sd": 14.924462248757495,
+        "ci95Low": 207.95915934351186,
+        "ci95High": 212.34421144300498
+      },
+      "unitRerolls": {
+        "n": 308,
+        "mean": 4.720779220779221,
+        "median": 3,
+        "variance": 29.407123820804625,
+        "sd": 5.4228335601237685,
+        "ci95Low": 4.115149766993973,
+        "ci95High": 5.326408674564469
+      },
+      "itemRerolls": {
+        "n": 178,
+        "mean": 5.646067415730337,
+        "median": 4.5,
+        "variance": 29.054814955881426,
+        "sd": 5.3902518453112584,
+        "ci95Low": 4.854195160063412,
+        "ci95High": 6.437939671397261
+      },
+      "unitMedianStage": "5-1",
+      "itemMedianStage": "5-1",
+      "unlocks": [],
+      "runtimeMs": 2802,
+      "checksum": "41c5b138"
+    },
+    {
+      "compId": "s19-hyperpop-ziggs",
+      "compName": "하이퍼팝 · 직스",
+      "set": "19",
+      "trials": 400,
+      "unit": {
+        "hits": 348,
+        "n": 400,
+        "p": 0.87,
+        "low": 0.8334914191139058,
+        "high": 0.8994692268423305
+      },
+      "item": {
+        "hits": 325,
+        "n": 400,
+        "p": 0.8125,
+        "low": 0.7713431632142457,
+        "high": 0.847711436410954
+      },
+      "strict": {
+        "hits": 264,
+        "n": 400,
+        "p": 0.66,
+        "low": 0.6122507874202215,
+        "high": 0.7047051675878807
+      },
+      "unitRounds": {
+        "n": 348,
+        "mean": 17.5316091954023,
+        "median": 16,
+        "variance": 5.973061379972849,
+        "sd": 2.4439847339893204,
+        "ci95Low": 17.274826981912607,
+        "ci95High": 17.788391408891993
+      },
+      "itemRounds": {
+        "n": 325,
+        "mean": 18.947692307692307,
+        "median": 18,
+        "variance": 5.271946818613476,
+        "sd": 2.2960720412507696,
+        "ci95Low": 18.69806051177381,
+        "ci95High": 19.197324103610804
+      },
+      "unitGold": {
+        "n": 348,
+        "mean": 148.1551724137931,
+        "median": 150,
+        "variance": 673.9989068866142,
+        "sd": 25.961488918908604,
+        "ci95Low": 145.4274759198777,
+        "ci95High": 150.8828689077085
+      },
+      "itemGold": {
+        "n": 325,
+        "mean": 148.36307692307693,
+        "median": 151,
+        "variance": 624.997397910732,
+        "sd": 24.999947958160472,
+        "ci95Low": 145.64505161962654,
+        "ci95High": 151.08110222652732
+      },
+      "unitRerolls": {
+        "n": 348,
+        "mean": 44.35057471264368,
+        "median": 44,
+        "variance": 212.94878929411405,
+        "sd": 14.592764963985202,
+        "ci95Low": 42.817356261532304,
+        "ci95High": 45.88379316375505
+      },
+      "itemRerolls": {
+        "n": 325,
+        "mean": 44.16,
+        "median": 44,
+        "variance": 201.30765432098772,
+        "sd": 14.188292861404705,
+        "ci95Low": 42.617431228472846,
+        "ci95High": 45.70256877152715
+      },
+      "unitMedianStage": "4-2",
+      "itemMedianStage": "4-4",
+      "unlocks": [
+        {
+          "championId": "DA_Kobuko19",
+          "unlocked": 400,
+          "medianStage": "3-3",
+          "before42": 400,
+          "before42OfUnlocks": 1,
+          "before42OfTrials": 1
+        },
+        {
+          "championId": "DA_Lulu19",
+          "unlocked": 400,
+          "medianStage": "3-6",
+          "before42": 396,
+          "before42OfUnlocks": 0.99,
+          "before42OfTrials": 0.99
+        },
+        {
+          "championId": "DA_Teemo19",
+          "unlocked": 148,
+          "medianStage": "4-5",
+          "before42": 42,
+          "before42OfUnlocks": 0.28378378378378377,
+          "before42OfTrials": 0.105
+        },
+        {
+          "championId": "DA_Tristana19",
+          "unlocked": 400,
+          "medianStage": "3-6",
+          "before42": 396,
+          "before42OfUnlocks": 0.99,
+          "before42OfTrials": 0.99
+        }
+      ],
+      "runtimeMs": 2061,
+      "checksum": "77822a31"
+    },
+    {
+      "compId": "s19-da-mel19-254",
+      "compName": "락 · 멜",
+      "set": "19",
+      "trials": 400,
+      "unit": {
+        "hits": 287,
+        "n": 400,
+        "p": 0.7175,
+        "low": 0.6714715471495262,
+        "high": 0.7593904541896127
+      },
+      "item": {
+        "hits": 77,
+        "n": 400,
+        "p": 0.1925,
+        "low": 0.15686042573701753,
+        "high": 0.2339898482317861
+      },
+      "strict": {
+        "hits": 42,
+        "n": 400,
+        "p": 0.105,
+        "low": 0.07862330722943671,
+        "high": 0.138891678844311
+      },
+      "unitRounds": {
+        "n": 287,
+        "mean": 16,
+        "median": 16,
+        "variance": 0,
+        "sd": 0,
+        "ci95Low": 16,
+        "ci95High": 16
+      },
+      "itemRounds": {
+        "n": 77,
+        "mean": 16,
+        "median": 16,
+        "variance": 0,
+        "sd": 0,
+        "ci95Low": 16,
+        "ci95High": 16
+      },
+      "unitGold": {
+        "n": 287,
+        "mean": 140.93031358885017,
+        "median": 138,
+        "variance": 356.75037157964,
+        "sd": 18.887836604006292,
+        "ci95Low": 138.74508265322297,
+        "ci95High": 143.11554452447737
+      },
+      "itemGold": {
+        "n": 77,
+        "mean": 144.64935064935065,
+        "median": 144,
+        "variance": 373.5464798359534,
+        "sd": 19.327350564315672,
+        "ci95Low": 140.3323408663267,
+        "ci95High": 148.96636043237461
+      },
+      "unitRerolls": {
+        "n": 287,
+        "mean": 9.599303135888501,
+        "median": 7,
+        "variance": 76.5276918203749,
+        "sd": 8.748010735039989,
+        "ci95Low": 8.58720079276714,
+        "ci95High": 10.611405479009862
+      },
+      "itemRerolls": {
+        "n": 77,
+        "mean": 11.415584415584416,
+        "median": 10,
+        "variance": 81.4829118250171,
+        "sd": 9.02678856653999,
+        "ci95Low": 9.39933627948497,
+        "ci95High": 13.431832551683861
+      },
+      "unitMedianStage": "4-2",
+      "itemMedianStage": "4-2",
+      "unlocks": [
+        {
+          "championId": "DA_Alistar19",
+          "unlocked": 165,
+          "medianStage": "3-7",
+          "before42": 160,
+          "before42OfUnlocks": 0.9696969696969697,
+          "before42OfTrials": 0.4
+        },
+        {
+          "championId": "DA_Pyke19",
+          "unlocked": 397,
+          "medianStage": "4-1",
+          "before42": 397,
+          "before42OfUnlocks": 1,
+          "before42OfTrials": 0.9925
+        }
+      ],
+      "runtimeMs": 1569,
+      "checksum": "a1ecf4da"
+    },
+    {
+      "compId": "s19-classical-jhin",
+      "compName": "클래식 · 진",
+      "set": "19",
+      "trials": 400,
+      "unit": {
+        "hits": 379,
+        "n": 400,
+        "p": 0.9475,
+        "low": 0.9210774516713285,
+        "high": 0.9654087349919573
+      },
+      "item": {
+        "hits": 62,
+        "n": 400,
+        "p": 0.155,
+        "low": 0.12283205544731421,
+        "high": 0.19373166656646548
+      },
+      "strict": {
+        "hits": 13,
+        "n": 400,
+        "p": 0.0325,
+        "low": 0.019089659086961887,
+        "high": 0.054804659873739545
+      },
+      "unitRounds": {
+        "n": 379,
+        "mean": 15.767810026385224,
+        "median": 16,
+        "variance": 0.1787494241320103,
+        "sd": 0.422787682095884,
+        "ci95Low": 15.725244423199946,
+        "ci95High": 15.810375629570501
+      },
+      "itemRounds": {
+        "n": 62,
+        "mean": 15.838709677419354,
+        "median": 16,
+        "variance": 0.13749338974087766,
+        "sd": 0.3708010109760728,
+        "ci95Low": 15.746409797467264,
+        "ci95High": 15.931009557371445
+      },
+      "unitGold": {
+        "n": 379,
+        "mean": 138.4089709762533,
+        "median": 136,
+        "variance": 207.22648015524018,
+        "sd": 14.395363147737545,
+        "ci95Low": 136.9596683087371,
+        "ci95High": 139.8582736437695
+      },
+      "itemGold": {
+        "n": 62,
+        "mean": 142.98387096774192,
+        "median": 143.5,
+        "variance": 194.04891591750393,
+        "sd": 13.930144145611127,
+        "ci95Low": 139.51637601951973,
+        "ci95High": 146.45136591596412
+      },
+      "unitRerolls": {
+        "n": 379,
+        "mean": 5.387862796833773,
+        "median": 4,
+        "variance": 35.92059303932652,
+        "sd": 5.9933791002510866,
+        "ci95Low": 4.784458754276158,
+        "ci95High": 5.991266839391389
+      },
+      "itemRerolls": {
+        "n": 62,
+        "mean": 6.806451612903226,
+        "median": 6,
+        "variance": 34.87995769434161,
+        "sd": 5.905925642466354,
+        "ci95Low": 5.336347131875286,
+        "ci95High": 8.276556093931166
+      },
+      "unitMedianStage": "4-2",
+      "itemMedianStage": "4-2",
+      "unlocks": [
+        {
+          "championId": "DA_Thresh19",
+          "unlocked": 227,
+          "medianStage": "3-6",
+          "before42": 227,
+          "before42OfUnlocks": 1,
+          "before42OfTrials": 0.5675
+        },
+        {
+          "championId": "DA_Vladimir19",
+          "unlocked": 400,
+          "medianStage": "4-1",
+          "before42": 400,
+          "before42OfUnlocks": 1,
+          "before42OfTrials": 1
+        }
+      ],
+      "runtimeMs": 1204,
+      "checksum": "7acd4a88"
+    },
+    {
+      "compId": "s19-da-jinx19-1115",
+      "compName": "Ionic Spark · 징크스",
+      "set": "19",
+      "trials": 400,
+      "unit": {
+        "hits": 393,
+        "n": 400,
+        "p": 0.9825,
+        "low": 0.9643224844820973,
+        "high": 0.9914978173392109
+      },
+      "item": {
+        "hits": 55,
+        "n": 400,
+        "p": 0.1375,
+        "low": 0.1071839913205175,
+        "high": 0.17471267311425104
+      },
+      "strict": {
+        "hits": 28,
+        "n": 400,
+        "p": 0.07,
+        "low": 0.048871304519740505,
+        "high": 0.0993095663959849
+      },
+      "unitRounds": {
+        "n": 393,
+        "mean": 13.653944020356233,
+        "median": 13,
+        "variance": 0.594225476450127,
+        "sd": 0.7708602184897901,
+        "ci95Low": 13.577729902025684,
+        "ci95High": 13.730158138686782
+      },
+      "itemRounds": {
+        "n": 55,
+        "mean": 14.945454545454545,
+        "median": 15,
+        "variance": 0.8673400673400679,
+        "sd": 0.9313109402020723,
+        "ci95Low": 14.699321779999003,
+        "ci95High": 15.191587310910087
+      },
+      "unitGold": {
+        "n": 393,
+        "mean": 126.25954198473282,
+        "median": 127,
+        "variance": 36.182466116217505,
+        "sd": 6.015186291065099,
+        "ci95Low": 125.66482700428452,
+        "ci95High": 126.85425696518112
+      },
+      "itemGold": {
+        "n": 55,
+        "mean": 129.8,
+        "median": 131,
+        "variance": 54.607407407407436,
+        "sd": 7.3896824970635535,
+        "ci95Low": 127.84700781411844,
+        "ci95High": 131.7529921858816
+      },
+      "unitRerolls": {
+        "n": 393,
+        "mean": 0.007633587786259542,
+        "median": 0,
+        "variance": 0.012696681726125657,
+        "sd": 0.11267955327443244,
+        "ci95Low": -0.003506918106644643,
+        "ci95High": 0.018774093679163727
+      },
+      "itemRerolls": {
+        "n": 55,
+        "mean": 0,
+        "median": 0,
+        "variance": 0,
+        "sd": 0,
+        "ci95Low": 0,
+        "ci95High": 0
+      },
+      "unitMedianStage": "3-6",
+      "itemMedianStage": "4-1",
+      "unlocks": [
+        {
+          "championId": "DA_Jinx19",
+          "unlocked": 400,
+          "medianStage": "3-5",
+          "before42": 399,
+          "before42OfUnlocks": 0.9975,
+          "before42OfTrials": 0.9975
+        }
+      ],
+      "runtimeMs": 1271,
+      "checksum": "85b74886"
+    },
+    {
+      "compId": "s19-choreographer-ahri",
+      "compName": "안무가 · 아리",
+      "set": "19",
+      "trials": 400,
+      "unit": {
+        "hits": 374,
+        "n": 400,
+        "p": 0.935,
+        "low": 0.9064641783755448,
+        "high": 0.9552598243027332
+      },
+      "item": {
+        "hits": 63,
+        "n": 400,
+        "p": 0.1575,
+        "low": 0.1250805930171134,
+        "high": 0.19643556579366786
+      },
+      "strict": {
+        "hits": 23,
+        "n": 400,
+        "p": 0.0575,
+        "low": 0.038617261729224514,
+        "high": 0.08480142520149289
+      },
+      "unitRounds": {
+        "n": 374,
+        "mean": 15.056149732620321,
+        "median": 16,
+        "variance": 1.554479505670174,
+        "sd": 1.2467876746544193,
+        "ci95Low": 14.929788815134463,
+        "ci95High": 15.18251065010618
+      },
+      "itemRounds": {
+        "n": 63,
+        "mean": 15.555555555555555,
+        "median": 16,
+        "variance": 0.8637992831541222,
+        "sd": 0.9294080283460662,
+        "ci95Low": 15.32605052133457,
+        "ci95High": 15.78506058977654
+      },
+      "unitGold": {
+        "n": 374,
+        "mean": 145.7620320855615,
+        "median": 144,
+        "variance": 159.00220068529458,
+        "sd": 12.609607475464674,
+        "ci95Low": 144.48405861652003,
+        "ci95High": 147.04000555460294
+      },
+      "itemGold": {
+        "n": 63,
+        "mean": 149.36507936507937,
+        "median": 148,
+        "variance": 156.97747055811567,
+        "sd": 12.529065031282888,
+        "ci95Low": 146.27119227667254,
+        "ci95High": 152.4589664534862
+      },
+      "unitRerolls": {
+        "n": 374,
+        "mean": 3.106951871657754,
+        "median": 1,
+        "variance": 20.90005878051924,
+        "sd": 4.571658209065857,
+        "ci95Low": 2.6436180278343184,
+        "ci95High": 3.5702857154811896
+      },
+      "itemRerolls": {
+        "n": 63,
+        "mean": 3.9206349206349205,
+        "median": 1,
+        "variance": 23.36456733230926,
+        "sd": 4.833690860233954,
+        "ci95Low": 2.727018820432062,
+        "ci95High": 5.114251020837779
+      },
+      "unitMedianStage": "4-2",
+      "itemMedianStage": "4-2",
+      "unlocks": [],
+      "runtimeMs": 1538,
+      "checksum": "d8ff3163"
+    }
+  ]
+}

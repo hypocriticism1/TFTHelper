@@ -1,0 +1,401 @@
+{
+  "baseline": "main 8309e54 holdout-horizon.json",
+  "trials": 3000,
+  "seeds": "0-2999",
+  "stream": "holdout",
+  "contest": false,
+  "wilson": "95%",
+  "judgment": "item and strict at 5-1, looseTank on, itemAtFiveOne on",
+  "window": "jhinGloveBow applies on 4-2, 4-3, 4-4, and 4-5, including the 4-4 carousel choose and a component anvil only when that part is offered. The 3% carousel row stays uniform.",
+  "generatedAt": "2026-12-05T03:53:45.141Z",
+  "jhin": [
+    {
+      "name": "off",
+      "jhinCraftSave": false,
+      "jhinGloveBow": false,
+      "unit": {
+        "hits": 2844,
+        "n": 3000,
+        "p": 0.948,
+        "low": 0.9394663570993296,
+        "high": 0.9553877523850054
+      },
+      "item": {
+        "hits": 2317,
+        "n": 3000,
+        "p": 0.7723333333333333,
+        "low": 0.7569852022846011,
+        "high": 0.7869848925433021
+      },
+      "strict": {
+        "hits": 1322,
+        "n": 3000,
+        "p": 0.44066666666666665,
+        "low": 0.42298790354348426,
+        "high": 0.45849719207540596
+      },
+      "itemAt42": {
+        "hits": 959,
+        "n": 3000,
+        "p": 0.31966666666666665,
+        "low": 0.30321834709178835,
+        "high": 0.33657624127798463
+      },
+      "itemAt45": {
+        "hits": 1514,
+        "n": 3000,
+        "p": 0.5046666666666667,
+        "low": 0.48678065093900913,
+        "high": 0.5225407460347862
+      },
+      "itemAt51": {
+        "hits": 2317,
+        "n": 3000,
+        "p": 0.7723333333333333,
+        "low": 0.7569852022846011,
+        "high": 0.7869848925433021
+      },
+      "lastWhisperMissing": {
+        "hits": 915,
+        "n": 3000,
+        "p": 0.305,
+        "low": 0.28878256646614214,
+        "high": 0.3217162028431318
+      }
+    },
+    {
+      "name": "craft",
+      "jhinCraftSave": true,
+      "jhinGloveBow": false,
+      "unit": {
+        "hits": 2844,
+        "n": 3000,
+        "p": 0.948,
+        "low": 0.9394663570993296,
+        "high": 0.9553877523850054
+      },
+      "item": {
+        "hits": 2664,
+        "n": 3000,
+        "p": 0.888,
+        "low": 0.8762148526106215,
+        "high": 0.8987927243534901
+      },
+      "strict": {
+        "hits": 2309,
+        "n": 3000,
+        "p": 0.7696666666666667,
+        "low": 0.7542605355277446,
+        "high": 0.7843830467437042
+      },
+      "itemAt42": {
+        "hits": 873,
+        "n": 3000,
+        "p": 0.291,
+        "low": 0.2750213075929439,
+        "high": 0.30751327079494445
+      },
+      "itemAt45": {
+        "hits": 1820,
+        "n": 3000,
+        "p": 0.6066666666666667,
+        "low": 0.5890605191699259,
+        "high": 0.6239999830882492
+      },
+      "itemAt51": {
+        "hits": 2664,
+        "n": 3000,
+        "p": 0.888,
+        "low": 0.8762148526106215,
+        "high": 0.8987927243534901
+      },
+      "lastWhisperMissing": {
+        "hits": 283,
+        "n": 3000,
+        "p": 0.09433333333333334,
+        "low": 0.08438643078144391,
+        "high": 0.10531784656793435
+      }
+    },
+    {
+      "name": "bow",
+      "jhinCraftSave": false,
+      "jhinGloveBow": true,
+      "unit": {
+        "hits": 2844,
+        "n": 3000,
+        "p": 0.948,
+        "low": 0.9394663570993296,
+        "high": 0.9553877523850054
+      },
+      "item": {
+        "hits": 2170,
+        "n": 3000,
+        "p": 0.7233333333333334,
+        "low": 0.7070471813968168,
+        "high": 0.7390482452062374
+      },
+      "strict": {
+        "hits": 1303,
+        "n": 3000,
+        "p": 0.43433333333333335,
+        "low": 0.4166911688042114,
+        "high": 0.45214345949309975
+      },
+      "itemAt42": {
+        "hits": 959,
+        "n": 3000,
+        "p": 0.31966666666666665,
+        "low": 0.30321834709178835,
+        "high": 0.33657624127798463
+      },
+      "itemAt45": {
+        "hits": 1297,
+        "n": 3000,
+        "p": 0.43233333333333335,
+        "low": 0.4147033365540382,
+        "high": 0.45013640732593213
+      },
+      "itemAt51": {
+        "hits": 2170,
+        "n": 3000,
+        "p": 0.7233333333333334,
+        "low": 0.7070471813968168,
+        "high": 0.7390482452062374
+      },
+      "lastWhisperMissing": {
+        "hits": 533,
+        "n": 3000,
+        "p": 0.17766666666666667,
+        "low": 0.16440343928281675,
+        "high": 0.1917543554557607
+      }
+    },
+    {
+      "name": "both",
+      "jhinCraftSave": true,
+      "jhinGloveBow": true,
+      "unit": {
+        "hits": 2844,
+        "n": 3000,
+        "p": 0.948,
+        "low": 0.9394663570993296,
+        "high": 0.9553877523850054
+      },
+      "item": {
+        "hits": 2555,
+        "n": 3000,
+        "p": 0.8516666666666667,
+        "low": 0.8384982004357022,
+        "high": 0.8639356429467187
+      },
+      "strict": {
+        "hits": 2308,
+        "n": 3000,
+        "p": 0.7693333333333333,
+        "low": 0.753920012160689,
+        "high": 0.7840577560412028
+      },
+      "itemAt42": {
+        "hits": 873,
+        "n": 3000,
+        "p": 0.291,
+        "low": 0.2750213075929439,
+        "high": 0.30751327079494445
+      },
+      "itemAt45": {
+        "hits": 1636,
+        "n": 3000,
+        "p": 0.5453333333333333,
+        "low": 0.5274680828004525,
+        "high": 0.5630826306592718
+      },
+      "itemAt51": {
+        "hits": 2555,
+        "n": 3000,
+        "p": 0.8516666666666667,
+        "low": 0.8384982004357022,
+        "high": 0.8639356429467187
+      },
+      "lastWhisperMissing": {
+        "hits": 111,
+        "n": 3000,
+        "p": 0.037,
+        "low": 0.030815776589976786,
+        "high": 0.04436848079563236
+      }
+    }
+  ],
+  "decision": {
+    "defaultOn": [
+      "jhinCraftSave"
+    ],
+    "defaultOff": [
+      "jhinGloveBow"
+    ],
+    "reason": "craftSave alone raises the 5-1 item and strict rates without overlapping the old intervals. The glove-bow pick alone lowers the 5-1 item rate with no overlap. Both together are below craftSave alone on the item rate, again with no overlap, while strict stays one hit apart. The other seven decks match the baseline hit for hit with craftSave on and the glove-bow pick off."
+  },
+  "otherDecks": [
+    {
+      "compId": "da-brambleback18-12222be6",
+      "compName": "덩굴정령 · 파수꾼 · 조약돌",
+      "sameHits": true,
+      "changed": {}
+    },
+    {
+      "compId": "da-18-ahri-21947260",
+      "compName": "아리 · 세트 · 라칸",
+      "sameHits": true,
+      "changed": {}
+    },
+    {
+      "compId": "da-18-alune",
+      "compName": "선봉대 알룬",
+      "sameHits": true,
+      "changed": {}
+    },
+    {
+      "compId": "s19-hyperpop-ziggs",
+      "compName": "하이퍼팝 · 직스",
+      "sameHits": true,
+      "changed": {}
+    },
+    {
+      "compId": "s19-da-mel19-254",
+      "compName": "락 · 멜",
+      "sameHits": true,
+      "changed": {}
+    },
+    {
+      "compId": "s19-da-jinx19-1115",
+      "compName": "Ionic Spark · 징크스",
+      "sameHits": true,
+      "changed": {}
+    },
+    {
+      "compId": "s19-choreographer-ahri",
+      "compName": "안무가 · 아리",
+      "sameHits": true,
+      "changed": {}
+    }
+  ],
+  "jhinVersusBaseline": {
+    "compId": "s19-classical-jhin",
+    "compName": "클래식 · 진",
+    "sameHits": false,
+    "changed": {
+      "item": {
+        "before": {
+          "hits": 2317,
+          "n": 3000,
+          "p": 0.7723333333333333,
+          "low": 0.7569852022846011,
+          "high": 0.7869848925433021
+        },
+        "after": {
+          "hits": 2664,
+          "n": 3000,
+          "p": 0.888,
+          "low": 0.8762148526106215,
+          "high": 0.8987927243534901
+        }
+      },
+      "strict": {
+        "before": {
+          "hits": 1322,
+          "n": 3000,
+          "p": 0.44066666666666665,
+          "low": 0.42298790354348426,
+          "high": 0.45849719207540596
+        },
+        "after": {
+          "hits": 2309,
+          "n": 3000,
+          "p": 0.7696666666666667,
+          "low": 0.7542605355277446,
+          "high": 0.7843830467437042
+        }
+      },
+      "legacyItem": {
+        "before": {
+          "hits": 549,
+          "n": 3000,
+          "p": 0.183,
+          "low": 0.16957163506316472,
+          "high": 0.1972391847883215
+        },
+        "after": {
+          "hits": 520,
+          "n": 3000,
+          "p": 0.17333333333333334,
+          "low": 0.16020761771263056,
+          "high": 0.18729459412170854
+        }
+      },
+      "legacyStrict": {
+        "before": {
+          "hits": 107,
+          "n": 3000,
+          "p": 0.035666666666666666,
+          "low": 0.029601695354688488,
+          "high": 0.04291930575269348
+        },
+        "after": {
+          "hits": 286,
+          "n": 3000,
+          "p": 0.09533333333333334,
+          "low": 0.08533582063817695,
+          "high": 0.10636589891987168
+        }
+      },
+      "itemAt42": {
+        "before": {
+          "hits": 959,
+          "n": 3000,
+          "p": 0.31966666666666665,
+          "low": 0.30321834709178835,
+          "high": 0.33657624127798463
+        },
+        "after": {
+          "hits": 873,
+          "n": 3000,
+          "p": 0.291,
+          "low": 0.2750213075929439,
+          "high": 0.30751327079494445
+        }
+      },
+      "itemAt45": {
+        "before": {
+          "hits": 1514,
+          "n": 3000,
+          "p": 0.5046666666666667,
+          "low": 0.48678065093900913,
+          "high": 0.5225407460347862
+        },
+        "after": {
+          "hits": 1820,
+          "n": 3000,
+          "p": 0.6066666666666667,
+          "low": 0.5890605191699259,
+          "high": 0.6239999830882492
+        }
+      },
+      "itemAt51": {
+        "before": {
+          "hits": 2317,
+          "n": 3000,
+          "p": 0.7723333333333333,
+          "low": 0.7569852022846011,
+          "high": 0.7869848925433021
+        },
+        "after": {
+          "hits": 2664,
+          "n": 3000,
+          "p": 0.888,
+          "low": 0.8762148526106215,
+          "high": 0.8987927243534901
+        }
+      }
+    }
+  }
+}

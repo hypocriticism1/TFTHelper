@@ -1,0 +1,979 @@
+{
+  "stream": "holdout",
+  "trials": 3000,
+  "contest": false,
+  "rules": {
+    "stagedCraft": true,
+    "itemGrants": true,
+    "coreCarousel": true,
+    "unlockShop": true,
+    "unlockPath": true,
+    "hyperpopUnlock": true
+  },
+  "readAs": "Current main. No new item rule is on. One primary cause per item miss. Primary counts sum to itemMisses. unitAlsoBlocked is the part of that cause whose unit gate also failed. shortComponents counts BIS core and tank components the trial received too few of, after copies of those items that were already completed. A granted or crafted core is not a missing component.",
+  "generatedAt": "2026-12-05T01:05:33.257Z",
+  "runtimeMs": 96207,
+  "decks": [
+    {
+      "compId": "da-brambleback18-12222be6",
+      "compName": "덩굴정령 · 파수꾼 · 조약돌",
+      "trials": 3000,
+      "unit": {
+        "hits": 1488,
+        "n": 3000,
+        "p": 0.496,
+        "low": 0.47812486166836254,
+        "high": 0.513885369496956
+      },
+      "item": {
+        "hits": 436,
+        "n": 3000,
+        "p": 0.14533333333333334,
+        "low": 0.1331750413743447,
+        "high": 0.15839878861722348
+      },
+      "itemMisses": 2564,
+      "primary": {
+        "unit-delay": 662,
+        "unlock-delay": 0,
+        "craft-held": 0,
+        "spent-elsewhere": 897,
+        "component-missing": 1004,
+        "piece-short": 1
+      },
+      "unitAlsoBlocked": {
+        "unit-delay": 558,
+        "unlock-delay": 0,
+        "craft-held": 0,
+        "spent-elsewhere": 470,
+        "component-missing": 483,
+        "piece-short": 1
+      },
+      "unitDelayDetail": {
+        "level": 0,
+        "carry": 53,
+        "copies": 558,
+        "gold": 0,
+        "tankBenched": 104
+      },
+      "shortComponents": [
+        {
+          "id": "DA_Component_ChainVest",
+          "name": "쇠사슬 조끼",
+          "trials": 711,
+          "deficit": 1113
+        },
+        {
+          "id": "DA_Component_TearOfTheGoddess",
+          "name": "여신의 눈물",
+          "trials": 478,
+          "deficit": 478
+        },
+        {
+          "id": "DA_Component_SparringGloves",
+          "name": "연습용 장갑",
+          "trials": 392,
+          "deficit": 392
+        },
+        {
+          "id": "DA_Component_NegatronCloak",
+          "name": "음전자 망토",
+          "trials": 328,
+          "deficit": 328
+        },
+        {
+          "id": "DA_Component_BFSword",
+          "name": "B.F. 대검",
+          "trials": 104,
+          "deficit": 104
+        },
+        {
+          "id": "DA_Component_NeedlesslyLargeRod",
+          "name": "쓸데없이 큰 지팡이",
+          "trials": 69,
+          "deficit": 69
+        }
+      ],
+      "extraCrafts": [
+        {
+          "id": "DA_SteraksGage",
+          "name": "스테락의 도전",
+          "trials": 1020
+        },
+        {
+          "id": "DA_HandOfJustice",
+          "name": "정의의 손길",
+          "trials": 614
+        },
+        {
+          "id": "DA_TitansResolve",
+          "name": "거인의 결의",
+          "trials": 602
+        },
+        {
+          "id": "DA_Bloodthirster",
+          "name": "피바라기",
+          "trials": 462
+        },
+        {
+          "id": "DA_InfinityEdge",
+          "name": "무한의 대검",
+          "trials": 247
+        }
+      ],
+      "seraphineUnlocks": 0,
+      "checksum": "56a9b28c",
+      "runtimeMs": 12427
+    },
+    {
+      "compId": "da-18-ahri-21947260",
+      "compName": "아리 · 세트 · 라칸",
+      "trials": 3000,
+      "unit": {
+        "hits": 2902,
+        "n": 3000,
+        "p": 0.9673333333333334,
+        "low": 0.9603505437529998,
+        "high": 0.9731207817656296
+      },
+      "item": {
+        "hits": 136,
+        "n": 3000,
+        "p": 0.04533333333333334,
+        "low": 0.03845246983575107,
+        "high": 0.05337713928877802
+      },
+      "itemMisses": 2864,
+      "primary": {
+        "unit-delay": 140,
+        "unlock-delay": 0,
+        "craft-held": 0,
+        "spent-elsewhere": 2,
+        "component-missing": 2642,
+        "piece-short": 80
+      },
+      "unitAlsoBlocked": {
+        "unit-delay": 8,
+        "unlock-delay": 0,
+        "craft-held": 0,
+        "spent-elsewhere": 1,
+        "component-missing": 89,
+        "piece-short": 0
+      },
+      "unitDelayDetail": {
+        "level": 0,
+        "carry": 8,
+        "copies": 8,
+        "gold": 0,
+        "tankBenched": 132
+      },
+      "shortComponents": [
+        {
+          "id": "DA_Component_GiantsBelt",
+          "name": "거인의 허리띠",
+          "trials": 1514,
+          "deficit": 2321
+        },
+        {
+          "id": "DA_Component_NegatronCloak",
+          "name": "음전자 망토",
+          "trials": 521,
+          "deficit": 521
+        },
+        {
+          "id": "DA_Component_ChainVest",
+          "name": "쇠사슬 조끼",
+          "trials": 510,
+          "deficit": 510
+        },
+        {
+          "id": "DA_Component_BFSword",
+          "name": "B.F. 대검",
+          "trials": 235,
+          "deficit": 235
+        },
+        {
+          "id": "DA_Component_TearOfTheGoddess",
+          "name": "여신의 눈물",
+          "trials": 131,
+          "deficit": 131
+        },
+        {
+          "id": "DA_Component_NeedlesslyLargeRod",
+          "name": "쓸데없이 큰 지팡이",
+          "trials": 126,
+          "deficit": 126
+        },
+        {
+          "id": "DA_Component_SparringGloves",
+          "name": "연습용 장갑",
+          "trials": 5,
+          "deficit": 6
+        }
+      ],
+      "extraCrafts": [],
+      "seraphineUnlocks": 0,
+      "checksum": "271c3dca",
+      "runtimeMs": 10699
+    },
+    {
+      "compId": "da-18-alune",
+      "compName": "선봉대 알룬",
+      "trials": 3000,
+      "unit": {
+        "hits": 2299,
+        "n": 3000,
+        "p": 0.7663333333333333,
+        "low": 0.7508558962029229,
+        "high": 0.7811295453729578
+      },
+      "item": {
+        "hits": 811,
+        "n": 3000,
+        "p": 0.2703333333333333,
+        "low": 0.2547414443923252,
+        "high": 0.28651266168304174
+      },
+      "itemMisses": 2189,
+      "primary": {
+        "unit-delay": 727,
+        "unlock-delay": 0,
+        "craft-held": 0,
+        "spent-elsewhere": 647,
+        "component-missing": 815,
+        "piece-short": 0
+      },
+      "unitAlsoBlocked": {
+        "unit-delay": 363,
+        "unlock-delay": 0,
+        "craft-held": 0,
+        "spent-elsewhere": 154,
+        "component-missing": 184,
+        "piece-short": 0
+      },
+      "unitDelayDetail": {
+        "level": 0,
+        "carry": 363,
+        "copies": 363,
+        "gold": 0,
+        "tankBenched": 364
+      },
+      "shortComponents": [
+        {
+          "id": "DA_Component_TearOfTheGoddess",
+          "name": "여신의 눈물",
+          "trials": 179,
+          "deficit": 192
+        },
+        {
+          "id": "DA_Component_NegatronCloak",
+          "name": "음전자 망토",
+          "trials": 150,
+          "deficit": 150
+        },
+        {
+          "id": "DA_Component_ChainVest",
+          "name": "쇠사슬 조끼",
+          "trials": 126,
+          "deficit": 234
+        },
+        {
+          "id": "DA_Component_BFSword",
+          "name": "B.F. 대검",
+          "trials": 59,
+          "deficit": 59
+        },
+        {
+          "id": "DA_Component_NeedlesslyLargeRod",
+          "name": "쓸데없이 큰 지팡이",
+          "trials": 1,
+          "deficit": 2
+        }
+      ],
+      "extraCrafts": [
+        {
+          "id": "DA_NashorsTooth",
+          "name": "내셔의 이빨",
+          "trials": 800
+        },
+        {
+          "id": "DA_StrikersFlail",
+          "name": "타격대의 철퇴",
+          "trials": 695
+        },
+        {
+          "id": "DA_VoidStaff",
+          "name": "공허의 지팡이",
+          "trials": 401
+        },
+        {
+          "id": "DA_RabadonsDeathcap",
+          "name": "라바돈의 죽음모자",
+          "trials": 162
+        },
+        {
+          "id": "DA_BlueBuff",
+          "name": "푸른 파수꾼",
+          "trials": 141
+        }
+      ],
+      "seraphineUnlocks": 0,
+      "checksum": "a0aaadcd",
+      "runtimeMs": 18622
+    },
+    {
+      "compId": "s19-hyperpop-ziggs",
+      "compName": "하이퍼팝 · 직스",
+      "trials": 3000,
+      "unit": {
+        "hits": 2530,
+        "n": 3000,
+        "p": 0.8433333333333334,
+        "low": 0.8298879652209333,
+        "high": 0.8559005264225675
+      },
+      "item": {
+        "hits": 1447,
+        "n": 3000,
+        "p": 0.48233333333333334,
+        "low": 0.464486252589616,
+        "high": 0.5002256017238738
+      },
+      "itemMisses": 1553,
+      "primary": {
+        "unit-delay": 252,
+        "unlock-delay": 8,
+        "craft-held": 0,
+        "spent-elsewhere": 727,
+        "component-missing": 566,
+        "piece-short": 0
+      },
+      "unitAlsoBlocked": {
+        "unit-delay": 252,
+        "unlock-delay": 8,
+        "craft-held": 0,
+        "spent-elsewhere": 124,
+        "component-missing": 86,
+        "piece-short": 0
+      },
+      "unitDelayDetail": {
+        "level": 102,
+        "carry": 0,
+        "copies": 230,
+        "gold": 0,
+        "tankBenched": 0
+      },
+      "shortComponents": [
+        {
+          "id": "DA_Component_TearOfTheGoddess",
+          "name": "여신의 눈물",
+          "trials": 187,
+          "deficit": 187
+        },
+        {
+          "id": "DA_Component_ChainVest",
+          "name": "쇠사슬 조끼",
+          "trials": 175,
+          "deficit": 175
+        },
+        {
+          "id": "DA_Component_GiantsBelt",
+          "name": "거인의 허리띠",
+          "trials": 171,
+          "deficit": 246
+        },
+        {
+          "id": "DA_Component_NegatronCloak",
+          "name": "음전자 망토",
+          "trials": 151,
+          "deficit": 151
+        },
+        {
+          "id": "DA_Component_NeedlesslyLargeRod",
+          "name": "쓸데없이 큰 지팡이",
+          "trials": 44,
+          "deficit": 69
+        },
+        {
+          "id": "DA_Component_SparringGloves",
+          "name": "연습용 장갑",
+          "trials": 40,
+          "deficit": 70
+        }
+      ],
+      "extraCrafts": [
+        {
+          "id": "DA_GiantSlayer",
+          "name": "거인 학살자",
+          "trials": 703
+        },
+        {
+          "id": "DA_VoidStaff",
+          "name": "공허의 지팡이",
+          "trials": 630
+        },
+        {
+          "id": "DA_NashorsTooth",
+          "name": "내셔의 이빨",
+          "trials": 461
+        },
+        {
+          "id": "DA_SpearOfShojin",
+          "name": "쇼진의 창",
+          "trials": 266
+        },
+        {
+          "id": "DA_HextechGunblade",
+          "name": "마법공학 총검",
+          "trials": 175
+        },
+        {
+          "id": "DA_RedBuff",
+          "name": "붉은 덩굴정령",
+          "trials": 162
+        },
+        {
+          "id": "DA_ArchangelsStaff",
+          "name": "대천사의 지팡이",
+          "trials": 152
+        },
+        {
+          "id": "DA_Morellonomicon",
+          "name": "모렐로노미콘",
+          "trials": 100
+        }
+      ],
+      "seraphineUnlocks": 0,
+      "checksum": "968a733f",
+      "runtimeMs": 13374
+    },
+    {
+      "compId": "s19-da-mel19-254",
+      "compName": "락 · 멜",
+      "trials": 3000,
+      "unit": {
+        "hits": 2172,
+        "n": 3000,
+        "p": 0.724,
+        "low": 0.70772490285579,
+        "high": 0.7397021518863774
+      },
+      "item": {
+        "hits": 325,
+        "n": 3000,
+        "p": 0.10833333333333334,
+        "low": 0.09770819843771898,
+        "high": 0.11996026983304474
+      },
+      "itemMisses": 2675,
+      "primary": {
+        "unit-delay": 181,
+        "unlock-delay": 0,
+        "craft-held": 0,
+        "spent-elsewhere": 336,
+        "component-missing": 2093,
+        "piece-short": 65
+      },
+      "unitAlsoBlocked": {
+        "unit-delay": 144,
+        "unlock-delay": 0,
+        "craft-held": 0,
+        "spent-elsewhere": 102,
+        "component-missing": 567,
+        "piece-short": 15
+      },
+      "unitDelayDetail": {
+        "level": 0,
+        "carry": 144,
+        "copies": 144,
+        "gold": 0,
+        "tankBenched": 37
+      },
+      "shortComponents": [
+        {
+          "id": "DA_Component_ChainVest",
+          "name": "쇠사슬 조끼",
+          "trials": 622,
+          "deficit": 1120
+        },
+        {
+          "id": "DA_Component_GiantsBelt",
+          "name": "거인의 허리띠",
+          "trials": 540,
+          "deficit": 757
+        },
+        {
+          "id": "DA_Component_NegatronCloak",
+          "name": "음전자 망토",
+          "trials": 534,
+          "deficit": 534
+        },
+        {
+          "id": "DA_Component_BFSword",
+          "name": "B.F. 대검",
+          "trials": 450,
+          "deficit": 450
+        },
+        {
+          "id": "DA_Component_NeedlesslyLargeRod",
+          "name": "쓸데없이 큰 지팡이",
+          "trials": 359,
+          "deficit": 359
+        },
+        {
+          "id": "DA_Component_TearOfTheGoddess",
+          "name": "여신의 눈물",
+          "trials": 335,
+          "deficit": 574
+        },
+        {
+          "id": "DA_Component_RecurveBow",
+          "name": "곡궁",
+          "trials": 2,
+          "deficit": 2
+        }
+      ],
+      "extraCrafts": [
+        {
+          "id": "DA_GiantSlayer",
+          "name": "거인 학살자",
+          "trials": 957
+        },
+        {
+          "id": "DA_NashorsTooth",
+          "name": "내셔의 이빨",
+          "trials": 779
+        },
+        {
+          "id": "DA_JeweledGauntlet",
+          "name": "보석 건틀릿",
+          "trials": 740
+        },
+        {
+          "id": "DA_AdaptiveHelm",
+          "name": "적응형 투구",
+          "trials": 422
+        },
+        {
+          "id": "DA_RedBuff",
+          "name": "붉은 덩굴정령",
+          "trials": 420
+        },
+        {
+          "id": "DA_HextechGunblade",
+          "name": "마법공학 총검",
+          "trials": 196
+        },
+        {
+          "id": "DA_ArchangelsStaff",
+          "name": "대천사의 지팡이",
+          "trials": 92
+        },
+        {
+          "id": "DA_RabadonsDeathcap",
+          "name": "라바돈의 죽음모자",
+          "trials": 90
+        }
+      ],
+      "seraphineUnlocks": 0,
+      "checksum": "69241104",
+      "runtimeMs": 11160
+    },
+    {
+      "compId": "s19-classical-jhin",
+      "compName": "클래식 · 진",
+      "trials": 3000,
+      "unit": {
+        "hits": 2846,
+        "n": 3000,
+        "p": 0.9486666666666667,
+        "low": 0.9401802719395191,
+        "high": 0.9560054656839296
+      },
+      "item": {
+        "hits": 480,
+        "n": 3000,
+        "p": 0.16,
+        "low": 0.14731717802530064,
+        "high": 0.17355247102676657
+      },
+      "itemMisses": 2520,
+      "primary": {
+        "unit-delay": 30,
+        "unlock-delay": 418,
+        "craft-held": 0,
+        "spent-elsewhere": 317,
+        "component-missing": 1685,
+        "piece-short": 70
+      },
+      "unitAlsoBlocked": {
+        "unit-delay": 30,
+        "unlock-delay": 12,
+        "craft-held": 0,
+        "spent-elsewhere": 14,
+        "component-missing": 96,
+        "piece-short": 2
+      },
+      "unitDelayDetail": {
+        "level": 0,
+        "carry": 30,
+        "copies": 30,
+        "gold": 0,
+        "tankBenched": 0
+      },
+      "shortComponents": [
+        {
+          "id": "DA_Component_ChainVest",
+          "name": "쇠사슬 조끼",
+          "trials": 542,
+          "deficit": 542
+        },
+        {
+          "id": "DA_Component_NegatronCloak",
+          "name": "음전자 망토",
+          "trials": 525,
+          "deficit": 525
+        },
+        {
+          "id": "DA_Component_GiantsBelt",
+          "name": "거인의 허리띠",
+          "trials": 503,
+          "deficit": 503
+        },
+        {
+          "id": "DA_Component_BFSword",
+          "name": "B.F. 대검",
+          "trials": 492,
+          "deficit": 504
+        },
+        {
+          "id": "DA_Component_TearOfTheGoddess",
+          "name": "여신의 눈물",
+          "trials": 490,
+          "deficit": 490
+        },
+        {
+          "id": "DA_Component_SparringGloves",
+          "name": "연습용 장갑",
+          "trials": 408,
+          "deficit": 658
+        },
+        {
+          "id": "DA_Component_RecurveBow",
+          "name": "곡궁",
+          "trials": 227,
+          "deficit": 227
+        }
+      ],
+      "extraCrafts": [
+        {
+          "id": "DA_HextechGunblade",
+          "name": "마법공학 총검",
+          "trials": 1052
+        },
+        {
+          "id": "DA_GiantSlayer",
+          "name": "거인 학살자",
+          "trials": 929
+        },
+        {
+          "id": "DA_GuinsoosRageblade",
+          "name": "구인수의 격노검",
+          "trials": 629
+        },
+        {
+          "id": "DA_KrakensFury",
+          "name": "크라켄의 분노",
+          "trials": 470
+        },
+        {
+          "id": "DA_StrikersFlail",
+          "name": "타격대의 철퇴",
+          "trials": 404
+        },
+        {
+          "id": "DA_HandOfJustice",
+          "name": "정의의 손길",
+          "trials": 289
+        },
+        {
+          "id": "DA_RedBuff",
+          "name": "붉은 덩굴정령",
+          "trials": 106
+        },
+        {
+          "id": "DA_Hitmaker19_Emblem",
+          "name": "DA_Hitmaker19_Emblem",
+          "trials": 28
+        }
+      ],
+      "seraphineUnlocks": 0,
+      "checksum": "420ce894",
+      "runtimeMs": 8872
+    },
+    {
+      "compId": "s19-da-jinx19-1115",
+      "compName": "Ionic Spark · 징크스",
+      "trials": 3000,
+      "unit": {
+        "hits": 2941,
+        "n": 3000,
+        "p": 0.9803333333333333,
+        "low": 0.9747156056770543,
+        "high": 0.9847224685542899
+      },
+      "item": {
+        "hits": 242,
+        "n": 3000,
+        "p": 0.08066666666666666,
+        "low": 0.07144949269853744,
+        "high": 0.09095640779901211
+      },
+      "itemMisses": 2758,
+      "primary": {
+        "unit-delay": 536,
+        "unlock-delay": 0,
+        "craft-held": 0,
+        "spent-elsewhere": 432,
+        "component-missing": 1729,
+        "piece-short": 61
+      },
+      "unitAlsoBlocked": {
+        "unit-delay": 15,
+        "unlock-delay": 0,
+        "craft-held": 0,
+        "spent-elsewhere": 7,
+        "component-missing": 37,
+        "piece-short": 0
+      },
+      "unitDelayDetail": {
+        "level": 0,
+        "carry": 15,
+        "copies": 15,
+        "gold": 0,
+        "tankBenched": 521
+      },
+      "shortComponents": [
+        {
+          "id": "DA_Component_SparringGloves",
+          "name": "연습용 장갑",
+          "trials": 623,
+          "deficit": 1013
+        },
+        {
+          "id": "DA_Component_GiantsBelt",
+          "name": "거인의 허리띠",
+          "trials": 531,
+          "deficit": 531
+        },
+        {
+          "id": "DA_Component_NegatronCloak",
+          "name": "음전자 망토",
+          "trials": 526,
+          "deficit": 526
+        },
+        {
+          "id": "DA_Component_ChainVest",
+          "name": "쇠사슬 조끼",
+          "trials": 518,
+          "deficit": 518
+        },
+        {
+          "id": "DA_Component_TearOfTheGoddess",
+          "name": "여신의 눈물",
+          "trials": 511,
+          "deficit": 511
+        },
+        {
+          "id": "DA_Component_NeedlesslyLargeRod",
+          "name": "쓸데없이 큰 지팡이",
+          "trials": 280,
+          "deficit": 280
+        },
+        {
+          "id": "DA_Component_BFSword",
+          "name": "B.F. 대검",
+          "trials": 165,
+          "deficit": 165
+        },
+        {
+          "id": "DA_Component_RecurveBow",
+          "name": "곡궁",
+          "trials": 4,
+          "deficit": 5
+        }
+      ],
+      "extraCrafts": [
+        {
+          "id": "DA_KrakensFury",
+          "name": "크라켄의 분노",
+          "trials": 1012
+        },
+        {
+          "id": "DA_SpearOfShojin",
+          "name": "쇼진의 창",
+          "trials": 689
+        },
+        {
+          "id": "DA_GiantSlayer",
+          "name": "거인 학살자",
+          "trials": 679
+        },
+        {
+          "id": "DA_StrikersFlail",
+          "name": "타격대의 철퇴",
+          "trials": 511
+        },
+        {
+          "id": "DA_HextechGunblade",
+          "name": "마법공학 총검",
+          "trials": 316
+        },
+        {
+          "id": "DA_RedBuff",
+          "name": "붉은 덩굴정령",
+          "trials": 190
+        },
+        {
+          "id": "DA_Deathblade",
+          "name": "죽음의 검",
+          "trials": 181
+        },
+        {
+          "id": "DA_Swiftstriker19_Emblem",
+          "name": "DA_Swiftstriker19_Emblem",
+          "trials": 29
+        }
+      ],
+      "seraphineUnlocks": 0,
+      "checksum": "70481830",
+      "runtimeMs": 9652
+    },
+    {
+      "compId": "s19-choreographer-ahri",
+      "compName": "안무가 · 아리",
+      "trials": 3000,
+      "unit": {
+        "hits": 2785,
+        "n": 3000,
+        "p": 0.9283333333333333,
+        "low": 0.9185451004716518,
+        "high": 0.9370259789088322
+      },
+      "item": {
+        "hits": 162,
+        "n": 3000,
+        "p": 0.054,
+        "low": 0.04646752081310012,
+        "high": 0.06267325411990567
+      },
+      "itemMisses": 2838,
+      "primary": {
+        "unit-delay": 143,
+        "unlock-delay": 0,
+        "craft-held": 0,
+        "spent-elsewhere": 344,
+        "component-missing": 2275,
+        "piece-short": 76
+      },
+      "unitAlsoBlocked": {
+        "unit-delay": 19,
+        "unlock-delay": 0,
+        "craft-held": 0,
+        "spent-elsewhere": 25,
+        "component-missing": 170,
+        "piece-short": 1
+      },
+      "unitDelayDetail": {
+        "level": 0,
+        "carry": 19,
+        "copies": 19,
+        "gold": 0,
+        "tankBenched": 124
+      },
+      "shortComponents": [
+        {
+          "id": "DA_Component_GiantsBelt",
+          "name": "거인의 허리띠",
+          "trials": 1833,
+          "deficit": 2352
+        },
+        {
+          "id": "DA_Component_NeedlesslyLargeRod",
+          "name": "쓸데없이 큰 지팡이",
+          "trials": 935,
+          "deficit": 1238
+        },
+        {
+          "id": "DA_Component_NegatronCloak",
+          "name": "음전자 망토",
+          "trials": 522,
+          "deficit": 522
+        },
+        {
+          "id": "DA_Component_ChainVest",
+          "name": "쇠사슬 조끼",
+          "trials": 489,
+          "deficit": 489
+        },
+        {
+          "id": "DA_Component_BFSword",
+          "name": "B.F. 대검",
+          "trials": 417,
+          "deficit": 417
+        },
+        {
+          "id": "DA_Component_TearOfTheGoddess",
+          "name": "여신의 눈물",
+          "trials": 170,
+          "deficit": 170
+        }
+      ],
+      "extraCrafts": [
+        {
+          "id": "DA_StrikersFlail",
+          "name": "타격대의 철퇴",
+          "trials": 1108
+        },
+        {
+          "id": "DA_VoidStaff",
+          "name": "공허의 지팡이",
+          "trials": 616
+        },
+        {
+          "id": "DA_NashorsTooth",
+          "name": "내셔의 이빨",
+          "trials": 545
+        },
+        {
+          "id": "DA_GiantSlayer",
+          "name": "거인 학살자",
+          "trials": 519
+        },
+        {
+          "id": "DA_AdaptiveHelm",
+          "name": "적응형 투구",
+          "trials": 480
+        },
+        {
+          "id": "DA_ArchangelsStaff",
+          "name": "대천사의 지팡이",
+          "trials": 337
+        },
+        {
+          "id": "DA_HextechGunblade",
+          "name": "마법공학 총검",
+          "trials": 299
+        },
+        {
+          "id": "DA_Morellonomicon",
+          "name": "모렐로노미콘",
+          "trials": 190
+        }
+      ],
+      "seraphineUnlocks": 0,
+      "checksum": "cba018a6",
+      "runtimeMs": 11395
+    }
+  ]
+}
