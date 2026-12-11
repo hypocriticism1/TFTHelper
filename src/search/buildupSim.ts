@@ -38,10 +38,12 @@ import { AUGMENT_OFFERS, type ItemGrant } from "../data/itemAugments.ts";
 import { TRAIT_SIDE } from "../data/snapshot.ts";
 import { itemSide } from "../data/guide.ts";
 import type { Comp } from "../data/types.ts";
-import { bindField, fieldScore, milestoneBoardOk, resetField, starFactor } from "./fieldStrength.ts";
+import { bindField, fieldScore, milestoneBoardOk, milestoneBoardOkWithScore, resetField, starFactor, traitCounts } from "./fieldStrength.ts";
 import { carryFallbackIds, storedTankItems, tankItemUnit } from "./gear.ts";
-import { blocksNextLevel, keptCopies, levelEssential, protectedGold, stillWanted } from "./shopPolicy.ts";
+import { blocksNextLevel, levelEssential, protectedGold, stillWanted } from "./shopPolicy.ts";
 import { assignRivals, type LobbyMode } from "./lobbyAssign.ts";
+import { eliminationOrder, liveScore, lockedPlaceFit, LOBBY_START_HP, pairAlive, playerDamage, winProbability, type LiveBoard } from "./lobbyHealth.ts";
+import { ensemblePlace, lobbyExcludeKey, pseudoPlace, STAGE_MARKS, type ScoreMode, type ScoreSet } from "./pseudoScore.ts";
 import { hyperpopAction, hyperpopPins, openersFor } from "./unlockPlan.ts";
 import { altsFor, carrySwaps, tankSwaps } from "./altItems.ts";
 import { classifyItemMiss, type ItemMiss } from "./itemMiss.ts";
@@ -139,12 +141,15 @@ export type SimRoster = {
   unlocks?: readonly UnlockDef[];
 };
 
+const NO_SIDES: { readonly damage: boolean; readonly tank: boolean } = { damage: false, tank: false };
 let champById = new Map<string, SimChampion>(CHAMPIONS.map((unit) => [unit.id, unit]));
+let champSides = new Map<string, { readonly damage: boolean; readonly tank: boolean }>();
 let traitById = new Map<string, SimTrait>(TRAITS.map((trait) => [trait.id, trait]));
 let itemById = new Map<string, SimItem>(ITEMS.map((item) => [item.id, item]));
 let COMPONENTS = ITEMS.filter((item) => item.kind === "component" && !item.id.includes("Spatula") && !item.id.includes("FryingPan")).map((item) => item.id).sort();
 let COMPLETED: string[] = [];
 let compTraits = new Map<string, Set<string>>();
+let unlocksByComp = new Map<string, UnlockDef[]>();
 let poolIdsByCost: Record<number, string[]> = { 1: [], 2: [], 3: [], 4: [], 5: [] };
 let initialPool: Record<string, number> = {};
 let activeRoster: SimRoster | null = null;
@@ -171,15 +176,8 @@ function shares(comp: Comp, id: string): boolean {
   return champById.get(id)?.traits.some((trait) => traitsOf(comp).has(trait)) ?? false;
 }
 
-function unitSides(id: string): { damage: boolean; tank: boolean } {
-  let damage = false;
-  let tank = false;
-  for (const trait of champById.get(id)?.traits ?? []) {
-    const side = (activeRoster?.traitSide ?? TRAIT_SIDE)[trait];
-    if (side === "damage") damage = true;
-    if (side === "tank") tank = true;
-  }
-  return { damage, tank };
+function unitSides(id: string): { readonly damage: boolean; readonly tank: boolean } {
+  return champSides.get(id) ?? NO_SIDES;
 }
 
 function componentIdsOf(items: readonly SimItem[]): string[] {
@@ -214,10 +212,24 @@ function fillPool(units: readonly SimChampion[]) {
 function applyRoster(roster: SimRoster | null) {
   activeRoster = roster;
   compTraits = new Map();
+  unlocksByComp = new Map();
   const champions = roster?.champions ?? CHAMPIONS;
   const traits = roster?.traits ?? TRAITS;
   const items = roster?.items ?? ITEMS;
+  const tSides = roster?.traitSide ?? TRAIT_SIDE;
   champById = new Map(champions.map((unit) => [unit.id, unit]));
+  const nextSides = new Map<string, { readonly damage: boolean; readonly tank: boolean }>();
+  for (const unit of champions) {
+    let damage = false;
+    let tank = false;
+    for (const trait of unit.traits) {
+      const side = tSides[trait];
+      if (side === "damage") damage = true;
+      else if (side === "tank") tank = true;
+    }
+    nextSides.set(unit.id, { damage, tank });
+  }
+  champSides = nextSides;
   traitById = new Map(traits.map((trait) => [trait.id, trait]));
   itemById = new Map(items.map((item) => [item.id, item]));
   COMPONENTS = componentIdsOf(items);
@@ -529,11 +541,30 @@ function shopIdsOfCost(state: SimState, cost: number): readonly string[] {
   return extra.length > 0 ? [...base, ...extra] : base;
 }
 
+const scratchShopIds: string[] = [];
+const scratchShopWeights: number[] = [];
+
 function randomOfCost(state: SimState, rng: () => number, cost: number): string | null {
-  const ids = shopIdsOfCost(state, cost).filter((id) => (state.pool[id] ?? 0) > 0);
-  if (!ids.length) return null;
-  const index = pickWeighted(rng, ids.map((id) => shopWeight(state.pool[id] ?? 0, Boolean(state.unlockedStage[id]), state.owned[id] ?? 0)));
-  return ids[index] ?? null;
+  const all = shopIdsOfCost(state, cost);
+  let len = 0;
+  let total = 0;
+  for (let i = 0; i < all.length; i += 1) {
+    const id = all[i]!;
+    const count = state.pool[id] ?? 0;
+    if (count <= 0) continue;
+    const w = shopWeight(count, Boolean(state.unlockedStage[id]), state.owned[id] ?? 0);
+    scratchShopIds[len] = id;
+    scratchShopWeights[len] = w;
+    total += w;
+    len += 1;
+  }
+  if (len === 0) return null;
+  let roll = rng() * total;
+  for (let index = 0; index < len; index += 1) {
+    roll -= scratchShopWeights[index] ?? 0;
+    if (roll < 0) return scratchShopIds[index] ?? null;
+  }
+  return scratchShopIds[len - 1] ?? null;
 }
 
 function openEncounter(state: SimState, encounterId: string, rng: () => number, comp?: Comp, pool?: readonly Comp[]) {
@@ -1480,20 +1511,123 @@ function bestHolder(units: readonly FieldUnit[], side: "damage" | "tank"): strin
 }
 
 function equipItems(comp: Comp, units: readonly FieldUnit[], completed: readonly string[]): string[] {
+  if (completed.length === 0 || units.length === 0) return [];
+  let hasCarry = false;
+  let hasTank = false;
+  for (let i = 0; i < units.length; i += 1) {
+    const id = units[i]!.championId;
+    if (id === comp.carryId) hasCarry = true;
+    if (id === comp.tankId) hasTank = true;
+  }
+  const placed: string[] = [];
+  const carryHolder = hasCarry ? comp.carryId : bestHolder(units, "damage");
+  let carryLoad = 0;
+  if (carryHolder) {
+    for (let i = 0; i < comp.carryItems.length && carryLoad < 3; i += 1) {
+      const itemId = comp.carryItems[i]!;
+      if (completed.includes(itemId)) {
+        carryLoad += 1;
+        placed.push(itemId);
+      }
+    }
+  }
+  const tankHolder = hasTank ? comp.tankId : bestHolder(units, "tank");
+  if (tankHolder) {
+    let tankLoad = tankHolder === carryHolder ? carryLoad : 0;
+    for (let i = 0; i < comp.tankItems.length && tankLoad < 3; i += 1) {
+      const itemId = comp.tankItems[i]!;
+      if (completed.includes(itemId)) {
+        tankLoad += 1;
+        placed.push(itemId);
+      }
+    }
+  }
+  return placed;
+}
+
+/**
+ * Equip core carry & tank items first, then auto-assign any remaining completed items
+ * onto open slots of role-matched fielded units (tank items -> frontliners, damage items -> carries/sub-carries).
+ */
+function itemHolders(comp: Comp, units: readonly FieldUnit[], completed: readonly string[]): Map<string, string[]> {
   const fielded = new Set(units.map((unit) => unit.championId));
   const load = new Map<string, number>();
-  const placed: string[] = [];
-  const place = (itemId: string, holder: string | null) => {
-    if (!holder || !fielded.has(holder) || !completed.includes(itemId)) return;
-    if ((load.get(holder) ?? 0) >= 3) return;
-    load.set(holder, (load.get(holder) ?? 0) + 1);
-    placed.push(itemId);
+  const held = new Map<string, string[]>();
+  const remaining = [...completed];
+
+  const takeCopy = (itemId: string): boolean => {
+    const idx = remaining.indexOf(itemId);
+    if (idx < 0) return false;
+    remaining.splice(idx, 1);
+    return true;
   };
+
+  const canTake = (holder: string | null): holder is string =>
+    holder != null && fielded.has(holder) && (load.get(holder) ?? 0) < 3;
+
+  const give = (itemId: string, holder: string) => {
+    load.set(holder, (load.get(holder) ?? 0) + 1);
+    const list = held.get(holder);
+    if (list) list.push(itemId);
+    else held.set(holder, [itemId]);
+  };
+
   const carryHolder = fielded.has(comp.carryId) ? comp.carryId : bestHolder(units, "damage");
-  for (const itemId of comp.carryItems) place(itemId, carryHolder);
-  const tankHolder = fielded.has(comp.tankId) ? comp.tankId : bestHolder(units, "tank");
-  for (const itemId of comp.tankItems) place(itemId, tankHolder);
-  return placed;
+  for (const itemId of comp.carryItems) {
+    if (canTake(carryHolder) && takeCopy(itemId)) give(itemId, carryHolder);
+  }
+
+  const preferredTank = finishTankId(comp) ?? comp.tankId;
+  const tankHolder = fielded.has(preferredTank)
+    ? preferredTank
+    : fielded.has(comp.tankId)
+      ? comp.tankId
+      : bestHolder(units, "tank");
+  for (const itemId of comp.tankItems) {
+    if (canTake(tankHolder) && takeCopy(itemId)) give(itemId, tankHolder);
+  }
+
+  if (remaining.length > 0 && units.length > 0) {
+    const sideMap = activeRoster?.itemSide ?? itemSide();
+    const unitPriority = (u: FieldUnit, wantSide: "tank" | "damage"): number => {
+      const sides = unitSides(u.championId);
+      const roleMatch = wantSide === "tank" ? sides.tank : sides.damage || !sides.tank;
+      const isPrimary =
+        wantSide === "tank"
+          ? u.championId === preferredTank || u.championId === comp.tankId || u.championId === tankHolder
+          : u.championId === comp.carryId || u.championId === carryHolder;
+      const avoidMismatch =
+        wantSide === "tank"
+          ? u.championId !== comp.carryId && u.championId !== carryHolder
+          : u.championId !== preferredTank && u.championId !== comp.tankId;
+      return (
+        (roleMatch ? 10_000 : 0) +
+        (avoidMismatch ? 2_000 : 0) +
+        (isPrimary ? 1_000 : 0) +
+        (comp.units.includes(u.championId) ? 200 : 0) +
+        Math.round(costOf(u.championId) * starFactor(u.copies) * 10)
+      );
+    };
+
+    for (const itemId of remaining) {
+      const catItem = itemById.get(itemId);
+      if (catItem && catItem.kind === "component") continue;
+      const wantSide = sideMap[itemId] === "tank" || comp.tankItems.includes(itemId) ? "tank" : "damage";
+      const openUnits = units.filter((u) => u.copies > 0 && canTake(u.championId));
+      if (openUnits.length === 0) break;
+      openUnits.sort((a, b) => {
+        const aDup = (held.get(a.championId) ?? []).includes(itemId) ? 1 : 0;
+        const bDup = (held.get(b.championId) ?? []).includes(itemId) ? 1 : 0;
+        const aScore = unitPriority(a, wantSide) - aDup * 500;
+        const bScore = unitPriority(b, wantSide) - bDup * 500;
+        return bScore - aScore || a.championId.localeCompare(b.championId);
+      });
+      const chosen = openUnits[0];
+      if (chosen) give(itemId, chosen.championId);
+    }
+  }
+
+  return held;
 }
 
 /**
@@ -1566,9 +1700,77 @@ function betterKey(left: readonly number[], right: readonly number[]): boolean {
   return false;
 }
 
-function fieldBoard(state: SimState, comp: Comp, guide?: GuideFinish): { units: FieldUnit[]; items: string[] } {
+type ShopBoardSummary = {
+  full: boolean;
+  strong: boolean;
+  needDamage: boolean;
+  needTank: boolean;
+  fieldedIds: ReadonlySet<string>;
+  carryHolder: string | null;
+  tankHolder: string | null;
+};
+
+type CachedField = {
+  roster: SimRoster | null;
+  unlockPath: boolean;
+  hyperpopUnlock: boolean;
+  compId: string;
+  guideLevel: number;
+  level: number;
+  ownedKeys: string[];
+  ownedVals: number[];
+  completed: string[];
+  kept: string[];
+  unlockedKeys: string[];
+  unlockedVals: string[];
+  result: { units: FieldUnit[]; items: string[] };
+  shopSummary: ShopBoardSummary | null;
+};
+
+const fieldBoardCache = new WeakMap<SimState, CachedField>();
+
+function matchesCachedField(cached: CachedField, state: SimState, comp: Comp, guide?: GuideFinish): boolean {
+  if (
+    cached.roster !== activeRoster ||
+    cached.unlockPath !== SHOP_RULES.unlockPath ||
+    cached.hyperpopUnlock !== SHOP_RULES.hyperpopUnlock ||
+    cached.compId !== comp.id ||
+    cached.guideLevel !== (guide ? guide.level : -1) ||
+    cached.level !== state.level ||
+    cached.completed.length !== state.completed.length ||
+    cached.kept.length !== state.kept.length
+  ) {
+    return false;
+  }
+  for (let i = 0; i < cached.completed.length; i += 1) {
+    if (cached.completed[i] !== state.completed[i]) return false;
+  }
+  for (let i = 0; i < cached.kept.length; i += 1) {
+    if (cached.kept[i] !== state.kept[i]) return false;
+  }
+  for (let i = 0; i < cached.ownedKeys.length; i += 1) {
+    if ((state.owned[cached.ownedKeys[i]!] ?? 0) !== cached.ownedVals[i]) return false;
+  }
+  let positiveOwned = 0;
+  for (const key in state.owned) {
+    if ((state.owned[key] ?? 0) > 0) positiveOwned += 1;
+  }
+  if (positiveOwned !== cached.ownedKeys.length) return false;
+  for (let i = 0; i < cached.unlockedKeys.length; i += 1) {
+    if (state.unlockedStage[cached.unlockedKeys[i]!] !== cached.unlockedVals[i]) return false;
+  }
+  let unlockedCount = 0;
+  for (const _key in state.unlockedStage) unlockedCount += 1;
+  return unlockedCount === cached.unlockedKeys.length;
+}
+
+function computeFieldBoard(state: SimState, comp: Comp, guide?: GuideFinish): { units: FieldUnit[]; items: string[] } {
   const slots = state.level;
-  const candidates = Object.keys(state.owned).filter((id) => (state.owned[id] ?? 0) > 0 && shares(comp, id));
+  const compTraitSet = traitsOf(comp);
+  const candidates: string[] = [];
+  for (const id in state.owned) {
+    if ((state.owned[id] ?? 0) > 0 && shares(comp, id)) candidates.push(id);
+  }
   const chosen: string[] = [];
   if ((state.owned[comp.carryId] ?? 0) > 0 && candidates.includes(comp.carryId)) chosen.push(comp.carryId);
   pinClassical(state, comp, chosen, slots);
@@ -1577,35 +1779,172 @@ function fieldBoard(state: SimState, comp: Comp, guide?: GuideFinish): { units: 
   if (tank && tank !== comp.carryId && chosen.length < slots && (state.owned[tank] ?? 0) > 0 && candidates.includes(tank) && !chosen.includes(tank)) {
     chosen.push(tank);
   }
-  while (chosen.length < slots) {
-    let best: string | null = null;
-    let bestKey: number[] | null = null;
-    for (const id of candidates) {
+  const chosenUnits: FieldUnit[] = chosen.map((id) => ({ championId: id, copies: state.owned[id] ?? 0 }));
+  if (chosenUnits.length < slots && candidates.length > 0) {
+    const pivotReady = Boolean(guide && state.level >= guide.level && (state.owned[comp.carryId] ?? 0) > 0);
+    const candList: {
+      id: string;
+      unit: FieldUnit;
+      pivotBonus: number;
+      inComp: number;
+      threePlus: number;
+      inKept: number;
+      negCost: number;
+    }[] = [];
+    for (let i = 0; i < candidates.length; i += 1) {
+      const id = candidates[i]!;
       if (chosen.includes(id)) continue;
-      const next = [...chosen, id];
-      const units = next.map((unit) => ({ championId: unit, copies: state.owned[unit] ?? 0 }));
-      const items = equipItems(comp, units, state.completed);
-      const score = fieldScore(units, items);
-      const key = [
-        score.damage > 0 && score.tank > 0 ? 1 : 0,
-        score.activeTraits.some((trait) => traitsOf(comp).has(trait)) ? 1 : 0,
-        score.breakpoints,
-        Math.round(score.strength * 10),
-        comp.units.includes(id) ? 1 : 0,
-        (state.owned[id] ?? 0) >= 3 ? 1 : 0,
-        state.kept.includes(id) ? 1 : 0,
-        -costOf(id),
-      ];
-      if (!best || !bestKey || betterKey(key, bestKey) || (key.every((value, index) => value === bestKey?.[index]) && id < best)) {
-        best = id;
-        bestKey = key;
-      }
+      const copies = state.owned[id] ?? 0;
+      const cost = costOf(id);
+      const inCompBool = comp.units.includes(id);
+      candList.push({
+        id,
+        unit: { championId: id, copies },
+        pivotBonus: pivotReady && inCompBool && (cost >= 3 || copies >= 3) ? 1 : 0,
+        inComp: inCompBool ? 1 : 0,
+        threePlus: copies >= 3 ? 1 : 0,
+        inKept: state.kept.includes(id) ? 1 : 0,
+        negCost: -cost,
+      });
     }
-    if (!best) break;
-    chosen.push(best);
+    const used = new Uint8Array(candList.length);
+    while (chosenUnits.length < slots) {
+      let bestIdx = -1;
+      let b0 = 0;
+      let b1 = 0;
+      let b2 = 0;
+      let b3 = 0;
+      let b4 = 0;
+      let b5 = 0;
+      let b6 = 0;
+      let b7 = 0;
+      let b8 = 0;
+      let bestId = "";
+      for (let c = 0; c < candList.length; c += 1) {
+        if (used[c]) continue;
+        const cand = candList[c]!;
+        chosenUnits.push(cand.unit);
+        const items = equipItems(comp, chosenUnits, state.completed);
+        const score = fieldScore(chosenUnits, items);
+        chosenUnits.pop();
+
+        const k0 = score.damage > 0 && score.tank > 0 ? 1 : 0;
+        let k1 = 0;
+        for (let t = 0; t < score.activeTraits.length; t += 1) {
+          if (compTraitSet.has(score.activeTraits[t]!)) {
+            k1 = 1;
+            break;
+          }
+        }
+        const k2 = cand.pivotBonus;
+        const k3 = score.breakpoints;
+        const k4 = Math.round(score.strength * 10);
+        const k5 = cand.inComp;
+        const k6 = cand.threePlus;
+        const k7 = cand.inKept;
+        const k8 = cand.negCost;
+
+        let take = false;
+        if (bestIdx < 0) take = true;
+        else if (k0 !== b0) take = k0 > b0;
+        else if (k1 !== b1) take = k1 > b1;
+        else if (k2 !== b2) take = k2 > b2;
+        else if (k3 !== b3) take = k3 > b3;
+        else if (k4 !== b4) take = k4 > b4;
+        else if (k5 !== b5) take = k5 > b5;
+        else if (k6 !== b6) take = k6 > b6;
+        else if (k7 !== b7) take = k7 > b7;
+        else if (k8 !== b8) take = k8 > b8;
+        else take = cand.id < bestId;
+
+        if (take) {
+          bestIdx = c;
+          bestId = cand.id;
+          b0 = k0;
+          b1 = k1;
+          b2 = k2;
+          b3 = k3;
+          b4 = k4;
+          b5 = k5;
+          b6 = k6;
+          b7 = k7;
+          b8 = k8;
+        }
+      }
+      if (bestIdx < 0) break;
+      used[bestIdx] = 1;
+      chosenUnits.push(candList[bestIdx]!.unit);
+    }
   }
-  const units = chosen.map((id) => ({ championId: id, copies: state.owned[id] ?? 0 }));
-  return { units, items: equipItems(comp, units, state.completed) };
+  return { units: chosenUnits, items: equipItems(comp, chosenUnits, state.completed) };
+}
+
+function getCachedFieldEntry(state: SimState, comp: Comp, guide?: GuideFinish): CachedField {
+  const cached = fieldBoardCache.get(state);
+  if (cached && matchesCachedField(cached, state, comp, guide)) return cached;
+
+  const result = computeFieldBoard(state, comp, guide);
+  const ownedKeys: string[] = [];
+  const ownedVals: number[] = [];
+  for (const key in state.owned) {
+    const val = state.owned[key] ?? 0;
+    if (val > 0) {
+      ownedKeys.push(key);
+      ownedVals.push(val);
+    }
+  }
+  const unlockedKeys: string[] = [];
+  const unlockedVals: string[] = [];
+  for (const key in state.unlockedStage) {
+    const val = state.unlockedStage[key];
+    if (val !== undefined) {
+      unlockedKeys.push(key);
+      unlockedVals.push(val);
+    }
+  }
+  const entry: CachedField = {
+    roster: activeRoster,
+    unlockPath: SHOP_RULES.unlockPath,
+    hyperpopUnlock: SHOP_RULES.hyperpopUnlock,
+    compId: comp.id,
+    guideLevel: guide ? guide.level : -1,
+    level: state.level,
+    ownedKeys,
+    ownedVals,
+    completed: state.completed.slice(),
+    kept: state.kept.slice(),
+    unlockedKeys,
+    unlockedVals,
+    result,
+    shopSummary: null,
+  };
+  fieldBoardCache.set(state, entry);
+  return entry;
+}
+
+function fieldBoard(state: SimState, comp: Comp, guide?: GuideFinish): { units: FieldUnit[]; items: string[] } {
+  return getCachedFieldEntry(state, comp, guide).result;
+}
+
+function shopBoardInfo(state: SimState, comp: Comp, guide: GuideFinish): ShopBoardSummary {
+  const entry = getCachedFieldEntry(state, comp, guide);
+  if (entry.shopSummary) return entry.shopSummary;
+  const field = entry.result;
+  const fieldedIds = new Set(field.units.map((u) => u.championId));
+  const carryHolder = fieldedIds.has(comp.carryId) ? comp.carryId : bestHolder(field.units, "damage");
+  const tankHolder = fieldedIds.has(comp.tankId) ? comp.tankId : bestHolder(field.units, "tank");
+  const score = fieldScore(field.units, field.items);
+  const summary: ShopBoardSummary = {
+    full: field.units.length >= state.level,
+    strong: milestoneBoardOkWithScore(comp, field.units, score, state.level),
+    needDamage: score.damage <= 0,
+    needTank: score.tank <= 0,
+    fieldedIds,
+    carryHolder,
+    tankHolder,
+  };
+  entry.shopSummary = summary;
+  return summary;
 }
 
 function hasTrait(id: string, trait: string): boolean {
@@ -1654,8 +1993,50 @@ function playedAction(compId: string, stage: string, action: ShopAction): ShopAc
   return hyperpopAction(compId, stage, action);
 }
 
+const BENCH_SLOTS = 9;
+
+function roundMajor(roundId: string): number {
+  return Number(roundId.split("-")[0]) || 2;
+}
+
+function interestFloor(gold: number): number {
+  if (gold <= 0) return 0;
+  return Math.min(50, Math.floor(gold / 10) * 10);
+}
+
+function unitSlotsForCopies(copies: number): number {
+  if (copies <= 0) return 0;
+  const threes = Math.floor(copies / 9);
+  const remAfterThree = copies % 9;
+  const twos = Math.floor(remAfterThree / 3);
+  const ones = remAfterThree % 3;
+  return threes + twos + ones;
+}
+
+function benchSlotsUsed(owned: Readonly<Record<string, number>>, fieldedIds: ReadonlySet<string>): number {
+  let used = 0;
+  for (const [id, copies] of Object.entries(owned)) {
+    if (copies <= 0) continue;
+    const totalSlots = unitSlotsForCopies(copies);
+    used += fieldedIds.has(id) ? Math.max(0, totalSlots - 1) : totalSlots;
+  }
+  return used;
+}
+
+function targetCarryCopies(comp: Comp, guide: GuideFinish): number {
+  if (comp.threeStar.includes(comp.carryId)) return 9;
+  return Math.max(guide.carryCopies, 3);
+}
+
+function targetTankCopies(comp: Comp, tankId: string | null): number {
+  if (!tankId) return 0;
+  if (comp.threeStar.includes(tankId)) return 9;
+  return 3;
+}
+
 function copyCap(comp: Comp, guide: GuideFinish, id: string): number {
-  if (id === comp.carryId) return guide.carryCopies;
+  if (comp.threeStar.includes(id)) return 9;
+  if (id === comp.carryId) return targetCarryCopies(comp, guide);
   return 3;
 }
 
@@ -1681,23 +2062,60 @@ function offerValue(
   guide: GuideFinish,
   id: string,
   action: ShopAction,
-  board: { full: boolean; strong: boolean; needDamage: boolean; needTank: boolean },
+  board: { full: boolean; strong: boolean; needDamage: boolean; needTank: boolean; fieldedIds: ReadonlySet<string>; carryHolder: string | null; tankHolder: string | null },
   tankId: string | null,
 ): number {
+  const cap = copyCap(comp, guide, id);
   const have = state.owned[id] ?? 0;
-  const needCarry = id === comp.carryId && have < guide.carryCopies;
-  const needTankUnit = tankId === id && have < 1;
+  if (!shares(comp, id) || have >= cap) return 0;
+
+  const stageNum = roundMajor(state.roundId || state.shopStage);
+  const isEarlyBuildup = stageNum === 2 || stageNum === 3;
+  const atPivotOrLater = state.level >= guide.level || stageNum >= 4;
+  const carryGoal = atPivotOrLater ? targetCarryCopies(comp, guide) : guide.carryCopies;
+  const tankGoal = atPivotOrLater ? targetTankCopies(comp, tankId) : 1;
+
+  const needCarry = id === comp.carryId && have < carryGoal;
+  const needTankUnit = tankId === id && have < tankGoal;
   const opener = pendingOpener(state, comp, id);
-  const needFinal = (comp.units.includes(id) || opener) && have < 1;
+  const isFinal = comp.units.includes(id) || opener;
+  const needFinal = isFinal && have < 1;
+  const sides = unitSides(id);
+  const cost = costOf(id);
+
+  // Stage 2-1 ~ 3-7: keep pairs & complete 2-stars on fielded 1–3 cost buildup units (prioritizing tanks & item holders)
+  if (isEarlyBuildup && cost <= 3 && have >= 1 && have < 3) {
+    if (board.fieldedIds.has(id)) {
+      const isKeyTemp = id === board.carryHolder || id === board.tankHolder || sides.tank;
+      return (have === 2 ? 280 : isKeyTemp ? 210 : 150) + cost * 10;
+    }
+    if (have === 2) {
+      return 185 + cost * 10;
+    }
+  }
+
+  // Stage 4-2+ / at guide level: upgrade core carry & tank to 2★, acquire missing final units, and 2★ final comp units
+  if (atPivotOrLater) {
+    if (needCarry) return 700 + have * 25;
+    if (needTankUnit) return 560 + have * 25;
+    if (needFinal) return 420 + cost * 15;
+    if (comp.units.includes(id) && have < cap) {
+      return 240 + cost * 25 + have * 20;
+    }
+    if (state.level > comp.units.length && cost >= 3 && (!board.full || board.fieldedIds.has(id))) {
+      return (completesTrait(comp, [...board.fieldedIds], id) ? 260 : 180) + cost * 15 + have * 15;
+    }
+  }
+
   if (
     !stillWanted({
-      shares: shares(comp, id),
+      shares: true,
       have,
-      cap: copyCap(comp, guide, id),
+      cap,
       carry: id === comp.carryId,
-      carryCopies: guide.carryCopies,
+      carryCopies: carryGoal,
       tank: tankId === id,
-      finalUnit: comp.units.includes(id) || opener,
+      finalUnit: isFinal,
       action,
       boardFull: board.full,
       boardStrong: board.strong,
@@ -1705,7 +2123,6 @@ function offerValue(
   ) {
     return 0;
   }
-  const sides = unitSides(id);
   let value = 1;
   if (needCarry) value += 500;
   if (needTankUnit) value += 400;
@@ -1747,14 +2164,11 @@ function rollShop(state: SimState, rng: () => number): string[] {
 function buyShop(state: SimState, slots: readonly string[], comp: Comp, guide: GuideFinish, action: ShopAction, floor = 0): boolean {
   const promise = state.lastPromise;
   const goldBefore = state.gold;
-  const field = fieldBoard(state, comp, guide);
-  const score = fieldScore(field.units, field.items);
-  const board = {
-    full: field.units.length >= state.level,
-    strong: milestoneBoardOk(comp, field.units, field.items, state.level),
-    needDamage: score.damage <= 0,
-    needTank: score.tank <= 0,
-  };
+  const board = shopBoardInfo(state, comp, guide);
+  const fieldedIds = board.fieldedIds;
+  const stageNum = roundMajor(state.roundId || state.shopStage);
+  const isEarlyBuildup = stageNum === 2 || stageNum === 3;
+  const atPivotOrLater = state.level >= guide.level || stageNum >= 4;
   const tankId = finishTankId(comp);
   const nextLevelGold = state.level < guide.level ? goldForOneLevel(state.level, state.xp, state.cheaper) : 0;
   const bought = slots.map(() => false);
@@ -1766,7 +2180,7 @@ function buyShop(state: SimState, slots: readonly string[], comp: Comp, guide: G
     if (bought[row.index]) continue;
     const have = state.owned[row.id] ?? 0;
     if (have >= copyCap(comp, guide, row.id)) continue;
-    const value = offerValue(state, comp, guide, row.id, action, board, tankId);
+    const value = boughtAny ? offerValue(state, comp, guide, row.id, action, board, tankId) : row.value;
     if (value <= 0) continue;
     const price = row.price;
     const guaranteeBuy =
@@ -1778,10 +2192,30 @@ function buyShop(state: SimState, slots: readonly string[], comp: Comp, guide: G
     if (state.gold < price) continue;
     if (!guaranteeBuy && state.gold - price < floor) continue;
     if (!guaranteeBuy && action === "save" && state.gold >= 50 && state.gold - price < 50) continue;
-    const needCarry = row.id === comp.carryId && have < guide.carryCopies;
-    const needTankUnit = tankId === row.id && have < 1;
+
+    const carryGoal = atPivotOrLater ? targetCarryCopies(comp, guide) : guide.carryCopies;
+    const tankGoal = atPivotOrLater ? targetTankCopies(comp, tankId) : 1;
+    const needCarry = row.id === comp.carryId && have < carryGoal;
+    const needTankUnit = tankId === row.id && have < tankGoal;
     const needFinal = (comp.units.includes(row.id) || pendingOpener(state, comp, row.id)) && have < 1;
-    if (!guaranteeBuy && blocksNextLevel(action, levelEssential(needCarry, needTankUnit, needFinal, board.full, have), state.gold, price, nextLevelGold)) continue;
+
+    const isEarlyPairBuy =
+      isEarlyBuildup &&
+      row.price <= 3 &&
+      have >= 1 &&
+      have < 3 &&
+      (fieldedIds.has(row.id) || have === 2);
+
+    if (!guaranteeBuy && isEarlyPairBuy) {
+      if (have === 1 && benchSlotsUsed(state.owned, fieldedIds) >= BENCH_SLOTS) continue;
+      if (action === "save" && state.gold - price < interestFloor(state.gold)) continue;
+    } else if (
+      !guaranteeBuy &&
+      blocksNextLevel(action, levelEssential(needCarry, needTankUnit, needFinal, board.full, have), state.gold, price, nextLevelGold)
+    ) {
+      continue;
+    }
+
     state.gold -= price;
     state.spent += price;
     state.owned[row.id] = have + 1;
@@ -1860,21 +2294,58 @@ function buyOneLevel(state: SimState, protect = 0) {
   }
 }
 
+function tankShopReachable(state: SimState, comp: Comp, tankId: string | null): boolean {
+  if (!tankId) return false;
+  if (wantsUnlock(comp, tankId) && !state.unlockedStage[tankId]) return false;
+  const odds = SHOP_ODDS_18[state.level]?.[costOf(tankId) - 1] ?? 0;
+  return odds > 0 && (state.pool[poolKey(tankId)] ?? 0) + (state.owned[tankId] ?? 0) > 0;
+}
+
 function carryReady(state: SimState, comp: Comp, guide: GuideFinish): boolean {
   const have = state.owned[comp.carryId] ?? 0;
   const odds = SHOP_ODDS_18[state.level]?.[costOf(comp.carryId) - 1] ?? 0;
-  return have >= guide.carryCopies || odds <= 0;
+  const goal = state.level >= guide.level ? targetCarryCopies(comp, guide) : guide.carryCopies;
+  return have >= goal || odds <= 0;
+}
+
+function tankReady(state: SimState, comp: Comp, guide: GuideFinish): boolean {
+  if (state.level < guide.level) return true;
+  const tankId = finishTankId(comp) ?? comp.tankId;
+  if (!tankShopReachable(state, comp, tankId)) return true;
+  return (state.owned[tankId!] ?? 0) >= targetTankCopies(comp, tankId);
 }
 
 function boardReady(state: SimState, comp: Comp, guide: GuideFinish): boolean {
   const field = fieldBoard(state, comp, guide);
-  return milestoneBoardOk(comp, field.units, field.items, state.level) && carryReady(state, comp, guide);
+  return milestoneBoardOk(comp, field.units, field.items, state.level) && carryReady(state, comp, guide) && tankReady(state, comp, guide);
 }
 
-function rerollRound(state: SimState, rng: () => number, comp: Comp, guide: GuideFinish, floor = 0, stage = "", got?: Set<string>) {
+function fullCapReady(state: SimState, comp: Comp, guide: GuideFinish): boolean {
+  if (!boardReady(state, comp, guide)) return false;
+  const odds = SHOP_ODDS_18[state.level] ?? [];
+  for (const id of comp.units) {
+    if (wantsUnlock(comp, id) && !state.unlockedStage[id]) continue;
+    if ((odds[costOf(id) - 1] ?? 0) <= 0) continue;
+    if ((state.pool[poolKey(id)] ?? 0) <= 0) continue;
+    if ((state.owned[id] ?? 0) < copyCap(comp, guide, id)) return false;
+  }
+  return true;
+}
+
+function rerollRound(
+  state: SimState,
+  rng: () => number,
+  comp: Comp,
+  guide: GuideFinish,
+  floor = 0,
+  stage = "",
+  got?: Set<string>,
+  untilFullCap = false,
+) {
+  const checkReady = () => (untilFullCap ? fullCapReady(state, comp, guide) : boardReady(state, comp, guide));
   let slots = rollShop(state, rng);
   let bought = buyShop(state, slots, comp, guide, "reroll", floor);
-  let ready = boardReady(state, comp, guide);
+  let ready = checkReady();
   let guard = 0;
   while (guard < 36 && !ready) {
     if (state.gold - REROLL_GOLD < floor) break;
@@ -1886,16 +2357,122 @@ function rerollRound(state: SimState, rng: () => number, comp: Comp, guide: Guid
     if (got) tickSeraphine(state, comp, stage, got);
     bought = buyShop(state, slots, comp, guide, "reroll", floor);
     if (!bought) continue;
-    ready = boardReady(state, comp, guide);
+    ready = checkReady();
   }
 }
 
-/** Keep the published cost of one level, reroll with the gold above it, then buy that level. */
+/** Keep the published cost of one level, reroll with the gold above it, then buy that level (or level to 8 first for 4-cost+ carries). */
 function splitRound(state: SimState, rng: () => number, comp: Comp, guide: GuideFinish, leveledNaturally: boolean, stage = "", got?: Set<string>) {
-  const levelFloor = leveledNaturally ? 0 : goldForOneLevel(state.level, state.xp, state.cheaper);
   const hold = protectedGold(state.level, guide.level, guide.minGold);
+  if (!leveledNaturally && state.level < guide.level && costOf(comp.carryId) >= 4) {
+    const lvGold = goldForOneLevel(state.level, state.xp, state.cheaper);
+    if (state.gold - lvGold >= hold) {
+      buyOneLevel(state, hold);
+      const postHold = Math.max(protectedGold(state.level, guide.level, guide.minGold), 10);
+      rerollRound(state, rng, comp, guide, postHold, stage, got);
+      return;
+    }
+  }
+  const capLevel = Math.max(guide.level, comp.units.length);
+  const wantsNextLevel = !leveledNaturally && (state.level < capLevel || boardReady(state, comp, guide));
+  const levelFloor = wantsNextLevel ? goldForOneLevel(state.level, state.xp, state.cheaper) : Math.max(hold, 10);
   rerollRound(state, rng, comp, guide, Math.max(levelFloor, hold), stage, got);
-  if (!leveledNaturally) buyOneLevel(state, protectedGold(state.level, guide.level, guide.minGold));
+  if (wantsNextLevel) buyOneLevel(state, protectedGold(state.level, guide.level, guide.minGold));
+}
+
+function applyLateStageShop(
+  state: SimState,
+  leveledNaturally: boolean,
+  stepKind: string,
+  stageNum: number,
+  lobbyHp: number | undefined,
+  rng: () => number,
+  comp: Comp,
+  guide: GuideFinish,
+  stage = "",
+  got?: Set<string>,
+): ShopAction {
+  state.shopStage = stage;
+  const minHold = () => protectedGold(state.level, guide.level, guide.minGold);
+
+  // Preserve full interest before PvE creep rounds
+  if (stepKind === "creep") {
+    buyShop(state, rollShop(state, rng), comp, guide, "save", Math.max(minHold(), interestFloor(state.gold)));
+    return "save";
+  }
+
+  const inDanger = lobbyHp !== undefined && lobbyHp <= 35;
+  const critical = lobbyHp !== undefined && lobbyHp <= 20;
+
+  if (lobbyHp !== undefined && state.level < guide.level) {
+    const lvGold = goldForOneLevel(state.level, state.xp, state.cheaper);
+    if (!leveledNaturally && lvGold > 0 && state.gold >= lvGold + minHold()) {
+      buyOneLevel(state, minHold());
+      if (inDanger || stageNum >= 5 || state.gold >= minHold() + 14) {
+        rerollRound(state, rng, comp, guide, Math.max(minHold(), critical ? 0 : 10), stage, got);
+        return "split";
+      }
+      buyShop(state, rollShop(state, rng), comp, guide, "level", minHold());
+      return "level";
+    }
+  }
+
+  const coresDone = boardReady(state, comp, guide);
+
+  if (!coresDone) {
+    if (critical) {
+      rerollRound(state, rng, comp, guide, minHold(), stage, got);
+      return "reroll";
+    }
+    if (inDanger) {
+      rerollRound(state, rng, comp, guide, Math.max(minHold(), 10), stage, got);
+      return "reroll";
+    }
+    if ((stageNum >= 5 && state.gold >= 36) || (lobbyHp !== undefined && stageNum >= 4 && state.gold >= Math.max(minHold(), 20) + 12)) {
+      const floor = Math.max(minHold(), stageNum >= 6 ? 10 : 20);
+      rerollRound(state, rng, comp, guide, floor, stage, got);
+      return "reroll";
+    }
+    buyShop(state, rollShop(state, rng), comp, guide, "save", Math.max(minHold(), Math.min(30, interestFloor(state.gold))));
+    return "save";
+  }
+
+  // Core carry & main tank are stabilized at 2★+: push Level 9 when affordable, then roll to 2★ remaining comp units
+  if (state.level < 9) {
+    const lvGold = goldForOneLevel(state.level, state.xp, state.cheaper);
+    if (!leveledNaturally && lvGold > 0 && state.gold >= lvGold + Math.max(minHold(), inDanger ? 4 : 12)) {
+      buyOneLevel(state, minHold());
+      const postFloor = Math.max(minHold(), critical ? 0 : inDanger ? 10 : 20);
+      rerollRound(state, rng, comp, guide, postFloor, stage, got, true);
+      return "level";
+    }
+    if (!inDanger && state.gold > 50) {
+      let guard = 0;
+      while (state.level < 9 && state.gold - XP_BUY_GOLD >= Math.max(50, minHold()) && guard < 20) {
+        guard += 1;
+        state.gold -= XP_BUY_GOLD;
+        state.spent += XP_BUY_GOLD;
+        state.xp += XP_BUY_AMOUNT;
+        levelUp(state);
+      }
+      buyShop(state, rollShop(state, rng), comp, guide, "level", Math.max(50, minHold()));
+      return "level";
+    }
+    if (inDanger) {
+      rerollRound(state, rng, comp, guide, Math.max(minHold(), critical ? 0 : 10), stage, got, true);
+      return "reroll";
+    }
+    buyShop(state, rollShop(state, rng), comp, guide, "save", Math.max(minHold(), interestFloor(state.gold)));
+    return "save";
+  }
+
+  const capFloor = Math.max(minHold(), critical ? 0 : inDanger ? 10 : stageNum >= 6 ? 10 : 30);
+  if (state.gold > capFloor + 4) {
+    rerollRound(state, rng, comp, guide, capFloor, stage, got, true);
+    return "reroll";
+  }
+  buyShop(state, rollShop(state, rng), comp, guide, "save", capFloor);
+  return "save";
 }
 
 function applyShopAction(
@@ -1911,8 +2488,13 @@ function applyShopAction(
   state.shopStage = stage;
   const hold = () => protectedGold(state.level, guide.level, guide.minGold);
   if (action === "level") {
-    if (!leveledNaturally) buyOneLevel(state, hold());
-    buyShop(state, rollShop(state, rng), comp, guide, "level", hold());
+    const capLevel = Math.max(guide.level, comp.units.length);
+    if (state.level >= capLevel && !boardReady(state, comp, guide)) {
+      buyShop(state, rollShop(state, rng), comp, guide, "save", Math.max(hold(), interestFloor(state.gold)));
+    } else {
+      if (!leveledNaturally) buyOneLevel(state, hold());
+      buyShop(state, rollShop(state, rng), comp, guide, "level", hold());
+    }
   } else if (action === "split") splitRound(state, rng, comp, guide, leveledNaturally, stage, got);
   else if (action === "reroll") rerollRound(state, rng, comp, guide, hold(), stage, got);
   else buyShop(state, rollShop(state, rng), comp, guide, "save", hold());
@@ -1935,14 +2517,45 @@ function sellSpare(state: SimState, comp: Comp, guide: GuideFinish) {
   const strong = field.units.length >= state.level && milestoneBoardOk(comp, field.units, field.items, state.level);
   const fielded = new Set(field.units.map((unit) => unit.championId));
   const tank = finishTankId(comp);
+  const stageNum = roundMajor(state.roundId);
+  const keepBuildupPairs = stageNum === 2 || stageNum === 3;
+  const pivoting = stageNum >= 4 && state.level >= guide.level && comp.pattern === "item-holder";
+
   for (const id of Object.keys(state.owned)) {
-    const cap = keptCopies(id === comp.carryId, guide.carryCopies, comp.threeStar.includes(id));
+    const cap = copyCap(comp, guide, id);
     const final = comp.units.includes(id) || id === comp.carryId || id === tank;
+    const have = state.owned[id] ?? 0;
     if (final || fielded.has(id) || !strong) {
-      refundCopies(state, id, cap);
+      if (pivoting && !final && fielded.has(id) && have === 2 && state.gold < 30) {
+        refundCopies(state, id, 1);
+      } else {
+        refundCopies(state, id, cap);
+      }
+      continue;
+    }
+    if (keepBuildupPairs && costOf(id) <= 3 && have >= 2) {
+      refundCopies(state, id, 3);
       continue;
     }
     refundCopies(state, id, 0);
+  }
+
+  // Enforce 9-slot bench limit by trimming lowest-priority non-final bench copies
+  if (benchSlotsUsed(state.owned, fielded) > BENCH_SLOTS) {
+    const trimOrder = Object.keys(state.owned)
+      .filter((id) => {
+        const final = comp.units.includes(id) || id === comp.carryId || id === tank;
+        return !final && (state.owned[id] ?? 0) > (fielded.has(id) ? 1 : 0);
+      })
+      .sort((a, b) => {
+        const aField = fielded.has(a) ? 1 : 0;
+        const bField = fielded.has(b) ? 1 : 0;
+        return aField - bField || (state.owned[a] ?? 0) - (state.owned[b] ?? 0) || costOf(a) - costOf(b);
+      });
+    for (const id of trimOrder) {
+      if (benchSlotsUsed(state.owned, fielded) <= BENCH_SLOTS) break;
+      refundCopies(state, id, fielded.has(id) ? 1 : 0);
+    }
   }
 }
 
@@ -2112,11 +2725,15 @@ type Seat = {
 };
 
 function unlocksFor(comp: Comp): UnlockDef[] {
+  const cached = unlocksByComp.get(comp.id);
+  if (cached) return cached;
   const defs = activeRoster?.unlocks ?? [];
-  return comp.units.flatMap((id) => {
+  const found = comp.units.flatMap((id) => {
     const def = defs.find((row) => row.championId === id);
     return def ? [def] : [];
   });
+  unlocksByComp.set(comp.id, found);
+  return found;
 }
 
 function placeableItems(state: SimState): number {
@@ -2673,17 +3290,27 @@ function openSeat(seat: Seat) {
   sellSpare(state, comp, guide);
 }
 
-function stepSeat(seat: Seat, step: ReturnType<typeof roundList>[number], index: number) {
+const FOUR_FIVE_INDEX = ROUNDS.findIndex((step) => step.id === "4-5");
+
+function stepSeat(
+  seat: Seat,
+  step: ReturnType<typeof roundList>[number],
+  index: number,
+  phase: "all" | "shop" | "after" = "all",
+  forcedWin?: boolean,
+  lobbyHp?: number,
+) {
   const { state, comp, guide, rng } = seat;
   const { start, end, unitAt, levels, playStage } = seat;
   const metrics = seat.metrics;
+  const grantCtx = { state, comp, rng };
+  if (phase !== "after") {
   state.roundId = step.id;
   state.gold += baseGold(step.stage, step.round);
   const levelAtStart = state.level;
   state.xp += XP_PER_ROUND;
   levelUp(state);
   const leveledNaturally = state.level > levelAtStart;
-  const grantCtx = { state, comp, rng };
   flushRoundGrants(grantCtx);
   flushLevelGrants(grantCtx);
   sellJunk(state, comp);
@@ -2691,13 +3318,31 @@ function stepSeat(seat: Seat, step: ReturnType<typeof roundList>[number], index:
   if (step.kind === "augment") offerAugment(grantCtx);
   if (step.kind === "carousel" && step.stage >= 2 && step.stage <= 4) giveCarousel(state, comp, rng);
   else if (step.kind !== "carousel") {
-    const action = playedAction(comp.id, step.id, seat.actionAt.get(step.id) ?? "save");
-    applyShopAction(state, leveledNaturally, action, rng, comp, guide, step.id, seat.granted);
+    const useLatePolicy = index > unitAt && (lobbyHp !== undefined || index >= FOUR_FIVE_INDEX) && !seat.actionAt.has(step.id);
+    if (useLatePolicy) {
+      applyLateStageShop(state, leveledNaturally, step.kind, step.stage, lobbyHp, rng, comp, guide, step.id, seat.granted);
+    } else {
+      let action = playedAction(comp.id, step.id, seat.actionAt.get(step.id) ?? "save");
+      if (lobbyHp !== undefined && action === "save" && step.kind !== "creep" && comp.pattern === "item-holder") {
+        const targetLevel = step.id === "2-5" ? 5 : step.id === "3-2" ? 6 : step.id === "3-5" ? 7 : 0;
+        if (targetLevel > 0 && state.level === targetLevel - 1 && !leveledNaturally) {
+          const lvGold = goldForOneLevel(state.level, state.xp, state.cheaper);
+          const winPush = state.winStreak >= 2 && state.gold - lvGold >= (step.id === "2-5" ? 10 : 20);
+          const hpSave =
+            (step.id === "3-2" && lobbyHp <= 74 && state.gold - lvGold >= 20) ||
+            (step.id === "3-5" && lobbyHp <= 60 && state.gold - lvGold >= 20);
+          if (winPush || hpSave) action = "level";
+        }
+      }
+      applyShopAction(state, leveledNaturally, action, rng, comp, guide, step.id, seat.granted);
+    }
     remember(state, comp, guide);
     flushLevelGrants(grantCtx);
   }
+  }
+  if (phase === "shop") return;
   if (step.kind === "combat" || step.kind === "augment") {
-    const win = rng() < 0.5;
+    const win = forcedWin !== undefined ? forcedWin : rng() < 0.5;
     if (win) {
       state.winStreak += 1;
       state.lossStreak = 0;
@@ -2889,6 +3534,239 @@ function playLobby(
     );
   });
   return runSeats(seats);
+}
+
+export type LobbyStageSnap = {
+  id: string;
+  score: number | null;
+  hp: number;
+  twoStarCount: number;
+  carryTwoStar: boolean;
+};
+
+export type LobbyHealthTrial = {
+  place: number;
+  scoredFights: number;
+  unscoredFights: number;
+  stages: LobbyStageSnap[];
+};
+
+export type LobbyScoreMode = "stat" | ScoreMode | "ensemble";
+
+function dealsPlayerDamage(step: { id: string; kind: string }): boolean {
+  return step.kind === "combat" || step.id === "3-2" || step.id === "4-2";
+}
+
+function liveBoard(seat: Seat): LiveBoard {
+  const field = fieldBoard(seat.state, seat.comp, seat.guide);
+  const held = itemHolders(seat.comp, field.units, seat.state.completed);
+  const units: { id: string; star: 1 | 2 | 3; itemIds: string[] }[] = [];
+  for (const unit of field.units) {
+    if (unit.copies <= 0) continue;
+    const star: 1 | 2 | 3 = unit.copies >= 9 ? 3 : unit.copies >= 3 ? 2 : 1;
+    units.push({ id: unit.championId, star, itemIds: [...(held.get(unit.championId) ?? [])] });
+  }
+  return {
+    units,
+    activeTraits: fieldScore(field.units, field.items).activeTraits.length,
+    traits: traitCounts(field.units),
+    level: seat.state.level,
+  };
+}
+
+function boardSet(compId: string): ScoreSet {
+  return compId.startsWith("s19-") ? "19" : "18";
+}
+
+function boardPower(
+  board: LiveBoard,
+  stage: number,
+  roundId: string,
+  compId: string,
+  units: readonly string[],
+  mode: LobbyScoreMode,
+): number | null {
+  if (mode === "stat") return liveScore(board);
+  if (board.level == null || board.traits == null) return null;
+  const scoreBoard = { set: boardSet(compId), level: board.level, stage, roundId, units: board.units, traits: board.traits };
+  const excludeKey = lobbyExcludeKey(compId, units);
+  if (mode === "ensemble") return ensemblePlace(liveScore(board), scoreBoard, excludeKey).score;
+  return pseudoPlace(scoreBoard, mode, excludeKey).score;
+}
+
+/**
+ * Health lobby. The default stepSeat coin flip is not used on player-damage rounds.
+ * 2-1 keeps that coin and does not move health. 3-2 and 4-2 do: the round list marks
+ * them as augment, and treating them as player combat is an assumption.
+ * A fight with a missing board score draws a coin from the match stream. That coin is
+ * not a win probability and does not depend on the scale.
+ * Every unit still on the winner's board is counted as surviving. Unit deaths are not simulated.
+ */
+function playHealthLobby(
+  comp: Comp,
+  guide: GuideFinish,
+  actions: readonly RoundAction[],
+  trialSeed: number,
+  mode: "meta" | "fixed",
+  same: number,
+  scale: number,
+  scoreMode: LobbyScoreMode,
+  rivalActions?: Readonly<Record<string, readonly RoundAction[]>>,
+): LobbyHealthTrial {
+  const pool = { ...initialPool };
+  const weights = storedDecks().map((row) => ({ id: row.id, games: row.games }));
+  const rivalIds = assignRivals(mode, comp.id, same, weights, mulberry32(hashSeed(`lobby-deck\0${trialSeed}`)));
+  const seats = [makeSeat(comp, guide, actions, freshState(pool), mulberry32(trialSeed), false, true, false, true)];
+  rivalIds.forEach((id, slot) => {
+    const rival = storedDecks().find((row) => row.id === id);
+    if (!rival) throw new Error(`missing lobby deck ${id}`);
+    seats.push(
+      makeSeat(
+        rival,
+        guideFor(id),
+        rivalActions?.[id] ?? storedActions(id),
+        freshState(pool),
+        mulberry32(hashSeed(`lobby-rival\0${trialSeed}\0${slot}`)),
+        false,
+        false,
+        false,
+        false,
+      ),
+    );
+  });
+  if (scoreMode === "stat" || scoreMode === "ensemble") lockedPlaceFit();
+  const pairRng = mulberry32(hashSeed(`lobby-pair\0${trialSeed}`));
+  const matchRng = mulberry32(hashSeed(`lobby-match\0${trialSeed}`));
+  const placeRng = mulberry32(hashSeed(`lobby-place\0${trialSeed}`));
+  const health = seats.map(() => ({ hp: LOBBY_START_HP, prevHp: LOBBY_START_HP, place: null as number | null }));
+  let scoredFights = 0;
+  let unscoredFights = 0;
+  const stages: LobbyStageSnap[] = [];
+  const marked = new Set<string>(STAGE_MARKS);
+  const note = (stepId: string, aliveAtStart: readonly number[], precomputed: LiveBoard | null) => {
+    if (!marked.has(stepId)) return;
+    const row = health[0];
+    const seat = seats[0];
+    if (!row || !seat) return;
+    const played = aliveAtStart.includes(0);
+    const board = played ? precomputed ?? liveBoard(seat) : null;
+    const step = ROUNDS.find((round) => round.id === stepId);
+    const score = board && step ? boardPower(board, step.stage, step.id, seat.comp.id, seat.comp.units, scoreMode) : null;
+    const twoStarCount = board ? board.units.filter((u) => u.star >= 2).length : 0;
+    const carryTwoStar = board ? board.units.some((u) => u.id === seat.comp.carryId && u.star >= 2) : false;
+    stages.push({ id: stepId, score, hp: row.hp, twoStarCount, carryTwoStar });
+  };
+  for (const seat of seats) openSeat(seat);
+  for (let index = 0; index < ROUNDS.length && health[0]?.place == null; index += 1) {
+    const step = ROUNDS[index];
+    if (!step) break;
+    const alive = health.flatMap((row, seatIndex) => (row.place == null && row.hp > 0 ? [seatIndex] : []));
+    if (alive.length <= 1) {
+      const last = health[alive[0] ?? -1];
+      if (last && last.place == null) last.place = 1;
+      break;
+    }
+    if (!dealsPlayerDamage(step)) {
+      for (const seatIndex of alive) {
+        const seat = seats[seatIndex];
+        const hp = health[seatIndex]?.hp;
+        if (seat) stepSeat(seat, step, index, "all", undefined, hp);
+      }
+      note(step.id, alive, null);
+      continue;
+    }
+    for (const seatIndex of alive) {
+      const seat = seats[seatIndex];
+      const hp = health[seatIndex]?.hp;
+      if (seat) stepSeat(seat, step, index, "shop", undefined, hp);
+    }
+    const boards = seats.map((seat) => liveBoard(seat));
+    for (const seatIndex of alive) {
+      const row = health[seatIndex];
+      if (row) row.prevHp = row.hp;
+    }
+    const wins = new Map<number, boolean>();
+    for (const pair of pairAlive(alive, health.map((row) => row.hp), pairRng)) {
+      const rightIndex = pair.right ?? pair.ghostSource;
+      const leftBoard = boards[pair.left];
+      const rightBoard = rightIndex == null ? undefined : boards[rightIndex];
+      if (!leftBoard || !rightBoard || rightIndex == null) throw new Error("pair is missing a board");
+      const leftSeat = seats[pair.left];
+      const rightSeat = seats[rightIndex];
+      if (!leftSeat || !rightSeat) throw new Error("pair is missing a board");
+      const chance = winProbability(
+        boardPower(leftBoard, step.stage, step.id, leftSeat.comp.id, leftSeat.comp.units, scoreMode),
+        boardPower(rightBoard, step.stage, step.id, rightSeat.comp.id, rightSeat.comp.units, scoreMode),
+        scale,
+      );
+      const roll = matchRng();
+      const leftWins = chance == null ? roll < 0.5 : roll < chance;
+      if (pair.left === 0 || pair.right === 0) {
+        if (chance == null) unscoredFights += 1;
+        else scoredFights += 1;
+      }
+      wins.set(pair.left, leftWins);
+      if (pair.right != null) wins.set(pair.right, !leftWins);
+      const loser = leftWins ? pair.right : pair.left;
+      if (loser == null) continue;
+      const damage = playerDamage(step.stage, (leftWins ? leftBoard : rightBoard).units.length);
+      if (damage == null) throw new Error(`no published player damage for stage ${step.stage}`);
+      const row = health[loser];
+      if (!row) throw new Error("missing health");
+      row.hp -= damage;
+    }
+    for (const seatIndex of alive) {
+      const win = wins.get(seatIndex);
+      const seat = seats[seatIndex];
+      const hp = health[seatIndex]?.hp;
+      if (win == null || !seat) throw new Error(`seat ${seatIndex} was not paired`);
+      stepSeat(seat, step, index, "after", win, hp);
+    }
+    const dead = alive.flatMap((seatIndex) => {
+      const row = health[seatIndex];
+      if (!row || row.hp > 0) return [];
+      return [{ index: seatIndex, hp: row.hp, prevHp: row.prevHp }];
+    });
+    const firstPlace = alive.length - dead.length + 1;
+    eliminationOrder(dead, placeRng).forEach((seatIndex, offset) => {
+      const row = health[seatIndex];
+      if (row) row.place = firstPlace + offset;
+    });
+    const still = health.filter((row) => row.place == null && row.hp > 0);
+    if (still.length === 1 && still[0]) still[0].place = 1;
+    note(step.id, alive, boards[0] ?? null);
+  }
+  const unplaced = health.flatMap((row, seatIndex) => (row.place == null ? [{ index: seatIndex, hp: row.hp, prevHp: row.prevHp }] : []));
+  eliminationOrder(unplaced, placeRng).forEach((seatIndex, offset) => {
+    const row = health[seatIndex];
+    if (row) row.place = offset + 1;
+  });
+  const place = health[0]?.place;
+  if (place == null) throw new Error(`${comp.id} finished without a place`);
+  return { place, scoredFights, unscoredFights, stages };
+}
+
+/** Seed for the health lobby. It is not a shop holdout seed. */
+export function lobbyHealthSeed(compId: string, index: number): number {
+  if (!Number.isInteger(index) || index < 0) throw new Error(`bad lobby index ${index}`);
+  return (hashSeed(`lobby-health\0${compId}`) + index * 997) >>> 0;
+}
+
+/** Fixed-seed health lobbies. `meta` draws rivals by published games. `fixed` locks `same` rivals to this deck. */
+export function measureLobbyHealth(
+  comp: Comp,
+  actions: readonly RoundAction[],
+  indexes: readonly number[],
+  mode: "meta" | "fixed",
+  same: number,
+  scale: number,
+  scoreMode: LobbyScoreMode = "stat",
+  rivalActions?: Readonly<Record<string, readonly RoundAction[]>>,
+): LobbyHealthTrial[] {
+  const guide = guideFor(comp.id);
+  if (!actionsCover(comp.id, actions)) throw new Error(`${comp.id} actions do not cover ${guide.stage}`);
+  if (!(scale > 0) || !Number.isFinite(scale)) throw new Error("lobby scale must be positive");
+  return indexes.map((index) => playHealthLobby(comp, guide, actions, lobbyHealthSeed(comp.id, index), mode, same, scale, scoreMode, rivalActions));
 }
 
 

@@ -143,12 +143,18 @@ function emblemFirst(comp: Comp, roster: Roster): boolean {
   return true;
 }
 
+function lineClosed(comp: Comp, roster: Roster): boolean {
+  if (comp.pattern === "reroll") return rerollClosed(comp, roster);
+  if (roster.stage === "2-1" || roster.stage === "3-2") return false;
+  return chaseClosed(comp, roster);
+}
+
 /** Reroll comps follow units you own. Value comps follow completed items. Held emblems come first. */
 export function rankComps(roster: Roster): RankedComp[] {
   return comps().map((comp) => ({ comp, breakdown: scoreComp(comp, roster) })).sort((a, b) => {
     const byEmblem = Number(emblemFirst(b.comp, roster)) - Number(emblemFirst(a.comp, roster));
     if (byEmblem !== 0) return byEmblem;
-    const byClosed = Number(chaseClosed(a.comp, roster)) - Number(chaseClosed(b.comp, roster));
+    const byClosed = Number(lineClosed(a.comp, roster)) - Number(lineClosed(b.comp, roster));
     if (byClosed !== 0) return byClosed;
     const failedReroll = Number(a.comp.pattern === "reroll" && chaseClosed(a.comp, roster)) - Number(b.comp.pattern === "reroll" && chaseClosed(b.comp, roster));
     if (failedReroll !== 0) return failedReroll;

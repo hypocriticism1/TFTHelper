@@ -1,5 +1,6 @@
 import { CHAMPIONS } from "./catalog.ts";
-import { champion } from "./guide.ts";
+import { champion, champions, guideId } from "./guide.ts";
+import { SET19_UNLOCKS } from "./set19Guides.ts";
 import type { Comp, Star } from "./types.ts";
 
 /**
@@ -66,6 +67,15 @@ export type RollStats = {
  * `otherSameCost` are copies of different champions of this cost already on the user's board or bench.
  * Slots you miss do not take other champions out of the pool.
  */
+const UNLOCK_EXCLUDED_19: ReadonlySet<string> = new Set(SET19_UNLOCKS);
+
+export function poolChampionCount(cost: number): number {
+  const id = guideId();
+  if (id === "18") return POOL_CHAMPIONS[cost] ?? 0;
+  if (id === "19") return champions().filter((unit) => unit.cost === cost && !UNLOCK_EXCLUDED_19.has(unit.id)).length;
+  return champions().filter((unit) => unit.cost === cost).length;
+}
+
 export function rollStats(
   cost: number,
   copiesHeld: number,
@@ -76,7 +86,7 @@ export function rollStats(
 ): RollStats {
   if (copiesHeld >= target) return { half: 0, expected: 0 };
   const each = POOL_COPIES[cost] ?? 0;
-  const champs = POOL_CHAMPIONS[cost] ?? 0;
+  const champs = poolChampionCount(cost);
   const odds = SHOP_ODDS[level]?.[cost - 1] ?? 0;
   const needed = target - copiesHeld;
   const heldOut = Math.max(0, enemyCopies);

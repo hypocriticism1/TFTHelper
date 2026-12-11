@@ -5,10 +5,10 @@ import { champion as seasonUnit, champions, currentGuide, emblemHolderOnBoard, s
 import "../data/seasons/index.ts";
 import { EMBLEM_HOLDER_SOURCE, emblemHolder } from "../data/emblemHolders.ts";
 import { HOLDERS, TRAIT_SIDE, UNIT_ITEMS } from "../data/snapshot.ts";
-import { HALF_THREE, HALF_TWO, SHOP_ODDS, catalogAgreesWithPool, deckRoll, formatRollCount, levelFromBoard, rollStats } from "../data/shop.ts";
+import { HALF_THREE, HALF_TWO, SHOP_ODDS, catalogAgreesWithPool, deckRoll, formatRollCount, levelFromBoard, poolChampionCount, rollStats } from "../data/shop.ts";
 import { balanceReport, scoreBoard } from "./balance.ts";
 import { carryFallbackIds, fallbackItems, finalBoardGear, itemAdvice, placeExtraItem, storedTankItems, tankItemUnit } from "./gear.ts";
-import { buildRoute, isTankUnit, pickHolder } from "./plan.ts";
+import { buildRoute, holderSampleGates, isTankUnit, pickHolder } from "./plan.ts";
 import { HOLDOUT_RULES, holdoutCard } from "../data/holdoutCards.ts";
 import { formatRate, playbookFor, playbookText } from "./playbook.ts";
 import { chaseClosed, rankComps, rerollClosed, scoreComp } from "./recommend.ts";
@@ -18,6 +18,10 @@ import { COMBAT_ROWS } from "../data/combatRows.ts";
 import { SET19_STATS } from "../data/set19Stats.ts";
 import { combatSplit, completedBoard, itemFit, pairCall, searchHpWeight, spearman, COMBAT_DECK_IDS } from "./combatScore.ts";
 import { COMBAT_WEIGHT_SEED, leastSquares, publicPlaceFit, scaledBody, unitKey } from "./combatWeights.ts";
+import { centeredPlaceMse, eliminationOrder, liveScore, LOBBY_SCALE_GRID, LOBBY_START_HP, pairAlive, playerDamage, selectLobbyScale, winProbability } from "./lobbyHealth.ts";
+import { liveCombatReport } from "./liveAdvice.ts";
+import { PSEUDO_PUBLIC } from "../data/pseudoPublic.ts";
+import { ensemblePlace, LATE_STAGE, lobbyExcludeKey, MATCH_MIN_UNITS, MIN_PAIR_GAMES, PSEUDO_FIT, pseudoPlace, shrunkDelta, SHRINK_GRID } from "./pseudoScore.ts";
 
 function assert(condition: unknown, message: string): void {
   if (!condition) throw new Error(message);
@@ -1433,4 +1437,291 @@ assert(spearman([1, 2, 3], [3, 2, 1]) === -1 && spearman([1, 2, 3], [1, 2, 3]) =
   assert(placeFit.validationMae != null && Math.abs(placeFit.validationMae - 0.8286842675861928) < 1e-9, "validation place error");
   assert(placeFit.top4 === null && placeFit.winRateCoefficient === null, "top 4 and the win-rate coefficient stay empty");
   assert(placeFit.placePerUnit.hp != null && placeFit.placePerUnit.hp < 0, "health weight points toward a better place");
+}
+assert(LOBBY_START_HP === 100, "a lobby starts at 100 life");
+assert(LOBBY_SCALE_GRID.length === 10 && LOBBY_SCALE_GRID[0] === 0.25 && LOBBY_SCALE_GRID[5] === 8 && LOBBY_SCALE_GRID[9] === 32, "the scale grid extends past 8 before the lobby is measured");
+assert(playerDamage(2, 3) === 5, "stage 2 with three survivors is 5 damage");
+assert(playerDamage(7, 8) === 25, "stage 7 with eight survivors");
+assert(playerDamage(1, 0) === 1, "a loss is at least 1 damage");
+assert(playerDamage(8, 1) === null, "stage 8 is not in the cited table");
+assert(winProbability(1, 1, 1) === 0.5, "equal scores are even");
+assert(winProbability(null, 1, 1) === null, "a missing score has no win chance");
+{
+  const even = 1 / (1 + Math.exp(-1));
+  const chance = winProbability(1, 0, 1);
+  assert(chance != null && Math.abs(chance - even) < 1e-12, "logistic of a one-point gap");
+  const zeros = () => 0;
+  const three = pairAlive([0, 1, 2], [10, 80, 40], zeros);
+  assert(three.length === 2 && three[0]?.left === 1 && three[0].right === null && three[0].ghostSource === 0, "three players: highest life faces a ghost");
+  assert(three[1]?.left === 0 && three[1].right === 2 && three[1].ghostSource === null, "the other two fight");
+  const duo = pairAlive([0, 1], [100, 100], zeros);
+  assert(duo.length === 1 && duo[0]?.right != null && duo[0].ghostSource === null, "two players fight each other");
+  assert(pairAlive([0], [100], zeros).length === 0, "one player is not paired");
+  const order = eliminationOrder(
+    [
+      { index: 3, hp: -8, prevHp: 90 },
+      { index: 4, hp: -1, prevHp: 20 },
+    ],
+    zeros,
+  );
+  assert(order[0] === 4 && order[1] === 3, "least-negative life places higher");
+  const scored = liveScore({
+    units: [
+      { id: "DA_Elise19", star: 2, itemIds: [] },
+      { id: "DA_Katarina19", star: 2, itemIds: ["DA_Deathblade"] },
+    ],
+    activeTraits: 0,
+  });
+  assert(scored != null && Number.isFinite(scored), "a complete set-19 board has a score");
+  assert(liveScore({ units: [{ id: "DA_Locke19", star: 2, itemIds: [] }], activeTraits: 0 }) === null, "Locke leaves the stat score empty");
+  assert(liveScore({ units: [{ id: "DA_18_Ahri", star: 2, itemIds: ["DA_BlueBuff"] }], activeTraits: 1 }) === null, "a set-18 board has no published role, so the stat score stays empty");
+  assert(shrunkDelta(3, 100, 100, 4.5) === 0.75, "shrinkage pulls a place toward the baseline by n/(n+n0)");
+  assert(MATCH_MIN_UNITS === 7 && LATE_STAGE === 4, "comp match is 7 units from stage 4");
+  assert(SHRINK_GRID.includes(PSEUDO_FIT.n0 as (typeof SHRINK_GRID)[number]), "shrinkage is one of the predeclared values");
+  assert(MIN_PAIR_GAMES.includes(PSEUDO_FIT.minPairGames as (typeof MIN_PAIR_GAMES)[number]), "pair minimum is one of the predeclared values");
+  const best = PSEUDO_FIT.search.reduce((pick, row) => {
+    if (row.calibrationMae < pick.calibrationMae - 1e-12) return row;
+    if (pick.calibrationMae < row.calibrationMae - 1e-12) return pick;
+    if (row.n0 !== pick.n0) return row.n0 > pick.n0 ? row : pick;
+    return row.minPairGames > pick.minPairGames ? row : pick;
+  });
+  assert(best.n0 === PSEUDO_FIT.n0 && best.minPairGames === PSEUDO_FIT.minPairGames, "shrinkage was locked on calibration error");
+  assert(PSEUDO_FIT.split.calibration === 28 && PSEUDO_FIT.split.validation === 27, "the place split stays 28 and 27");
+  const ahri = pseudoPlace(
+    { set: "18", level: 8, stage: 5, units: [{ id: "DA_18_Ahri", star: 2, itemIds: ["DA_BlueBuff"] }], traits: [] },
+    "main",
+  );
+  assert(Number.isFinite(ahri.place) && ahri.matched === false, "set 18 scores from its own published place");
+  const locke = pseudoPlace(
+    { set: "19", level: 8, stage: 5, units: [{ id: "DA_Locke19", star: 2, itemIds: [] }], traits: [] },
+    "main",
+  );
+  assert(Number.isFinite(locke.place), "Locke has a published place, so the pseudo-score is a number");
+  const early = pseudoPlace(
+    { set: "19", level: 4, stage: 2, units: [{ id: "DA_Jhin19", star: 1, itemIds: [] }], traits: [] },
+    "full",
+  );
+  const before = pseudoPlace(
+    { set: "19", level: 3, stage: 2, units: [{ id: "DA_Jhin19", star: 1, itemIds: [] }], traits: [] },
+    "full",
+  );
+  const set18Early = pseudoPlace(
+    { set: "18", level: 4, stage: 2, units: [{ id: "DA_18_Ahri", star: 2, itemIds: [] }], traits: [] },
+    "full",
+  );
+  assert(early.table === "early" && early.matched === false, "a stage-2 level-4 board uses the early table and does not match a comp");
+  assert(before.table === "final", "level 3 has no early table");
+  assert(set18Early.table === "final" && set18Early.matched === false, "set 18 has no early table");
+  const published = PSEUDO_PUBLIC.s19.comps.find((comp) => {
+    if (comp.u.length < MATCH_MIN_UNITS) return false;
+    const mine = new Set(comp.u);
+    return PSEUDO_PUBLIC.s19.comps.every((other) => {
+      if (other === comp) return true;
+      let overlap = 0;
+      for (const id of other.u) if (mine.has(id)) overlap += 1;
+      return overlap < MATCH_MIN_UNITS;
+    });
+  });
+  assert(published != null, "set 19 has a published comp");
+  if (published) {
+    const units = published.u.map((id) => ({ id, star: 2 as const, itemIds: [] as string[] }));
+    const late = pseudoPlace({ set: "19", level: 8, stage: 5, units, traits: [] }, "full");
+    const mid = pseudoPlace({ set: "19", level: 8, stage: 3, units, traits: [] }, "full");
+    const hidden = pseudoPlace({ set: "19", level: 8, stage: 5, units, traits: [] }, "full", unitKey(published.u));
+    assert(late.matched === true, "a late board that shares 7 units uses that comp");
+    assert(mid.matched === false, "stage 3 does not use comp match");
+    assert(hidden.matched === false, "an excluded unit set is not looked up");
+  }
+  assert(lobbyExcludeKey("s19-hyperpop-ziggs", ["DA_Ziggs19"]) != null, "a validation deck is removed from comp match");
+  assert(lobbyExcludeKey("s19-classical-jhin", ["DA_Jhin19"]) === null, "a calibration deck may match its own comp");
+  assert((PSEUDO_FIT.main.unit ?? 0) <= 0 && (PSEUDO_FIT.main.item ?? 0) <= 0 && (PSEUDO_FIT.main.trait ?? 0) <= 0, "main slopes stay non-positive");
+  assert(
+    (PSEUDO_FIT.pairs.unit ?? 0) <= 0 &&
+      (PSEUDO_FIT.pairs.item ?? 0) <= 0 &&
+      (PSEUDO_FIT.pairs.trait ?? 0) <= 0 &&
+      (PSEUDO_FIT.pairs.pair ?? 0) <= 0,
+    "pair slopes stay non-positive",
+  );
+  assert(PSEUDO_FIT.ensemble.w >= 0 && PSEUDO_FIT.ensemble.w <= 1, "ensemble weight stays in [0, 1]");
+  const ensFallback = ensemblePlace(null, { set: "18", level: 8, stage: 5, units: [{ id: "DA_18_Ahri", star: 2, itemIds: ["DA_BlueBuff"] }], traits: [] });
+  assert(Number.isFinite(ensFallback.score), "ensemble falls back cleanly when stat score is null");
+  const earlyAluneBis = rankComps({
+    units: [{ championId: "DA_Karma18", stars: 1 }],
+    items: { DA_JeweledGauntlet: 1, DA_SpearOfShojin: 1, DA_ArchangelsStaff: 1 },
+    stage: "2-1",
+    boardCount: 4,
+  });
+  assert(earlyAluneBis[0]?.comp.pattern === "item-holder", "3 completed carry items at 2-1 stay ahead of a 1-star reroll");
+  const aluneVariant = COMPS.find((comp) => comp.id === "da-18-alune-99635e95");
+  if (aluneVariant) {
+    assert(pickHolder(aluneVariant, new Set()) !== null, "dynamic evidenceHolders backs pickHolder on non-snapshot comps");
+  }
+  assert(poolChampionCount(5) === 10, "set 18 keeps 10 5-cost pool champions");
+  selectGuide("15");
+  assert(poolChampionCount(5) === champions().filter((unit) => unit.cost === 5).length, "set 15 uses its own 5-cost pool size");
+  selectGuide("18");
+
+  const shiftedMse = centeredPlaceMse([
+    { compId: "s19-da-mel19-254", set: "19", meanPlace: 4.04, publicPlace: 4.44 },
+    { compId: "s19-classical-jhin", set: "19", meanPlace: 4.96, publicPlace: 5.36 },
+    { compId: "da-18-ahri-21947260", set: "18", meanPlace: 3.6, publicPlace: 5.46 },
+  ]);
+  const collapsedMse = centeredPlaceMse([
+    { compId: "s19-da-mel19-254", set: "19", meanPlace: 4.48, publicPlace: 4.44 },
+    { compId: "s19-classical-jhin", set: "19", meanPlace: 4.52, publicPlace: 5.36 },
+    { compId: "da-18-ahri-21947260", set: "18", meanPlace: 4.5, publicPlace: 5.46 },
+  ]);
+  assert(shiftedMse < 1e-12 && collapsedMse > 0.1, "centeredPlaceMse removes lobby offset and penalizes collapsed spread");
+  assert(
+    selectLobbyScale([
+      { scale: 2, centeredMse: shiftedMse },
+      { scale: 32, centeredMse: collapsedMse },
+    ]).scale === 2,
+    "selectLobbyScale picks the spread-matching interior scale over boundary 32",
+  );
+
+  const aluneComp = COMPS.find((comp) => comp.id === "da-18-alune");
+  assert(aluneComp != null, "alune comp for live combat advice");
+  if (aluneComp) {
+    const emptyReport = liveCombatReport([], [], {}, "2-1", aluneComp);
+    assert(!emptyReport.hasBoard && emptyReport.stageCurve.length === 4, "empty board still builds 4-stage target curve");
+    const midReport = liveCombatReport(
+      [
+        { championId: "DA_Karma18", stars: 1 },
+        { championId: "DA_18_Leona", stars: 1 },
+        { championId: "DA_18_Diana", stars: 1 },
+      ],
+      [{ championId: "DA_18_Rakan", stars: 2 }],
+      { DA_Component_NeedlesslyLargeRod: 1, DA_Component_SparringGloves: 1 },
+      "2-1",
+      aluneComp,
+    );
+    assert(midReport.hasBoard && midReport.predictedPlace != null && midReport.upgrades.length > 0, "live 2-1 board produces predicted place and upgrades");
+    assert(midReport.upgrades.every((u) => u.deltaScore > 0), "every suggested upgrade improves combat score");
+    assert(midReport.upgrades.some((u) => u.kind === "craft"), "held rod + gloves recommends crafting jeweled gauntlet");
+  }
+
+  const s18Gates = holderSampleGates();
+  assert(s18Gates.minCount === 800 && s18Gates.earlyMinCount === 3000, "set 18 keeps 800 and 3000 holder sample gates");
+
+  selectGuide("19");
+  const s19Gates = holderSampleGates();
+  assert(
+    s19Gates.minCount >= 20 && s19Gates.minCount < 800 && s19Gates.earlyMinCount >= 50 && s19Gates.earlyMinCount < 3000,
+    "set 19 scales holder sample gates proportionally to its published item sample volume",
+  );
+  for (const comp of SET19.comps) {
+    const holder = pickHolder(comp, new Set());
+    if (comp.pattern === "reroll") {
+      assert(holder === null, `${comp.id} reroll stays without a holder`);
+    } else {
+      assert(holder !== null, `${comp.id} item-holder comp finds a Set 19 holder`);
+      if (holder) {
+        assert(!comp.units.includes(holder.championId), `${comp.id} holder is off the final board`);
+        assert(!unlocks.has(holder.championId), `${comp.id} unowned holder is shop-rollable`);
+        assert(holder.cost <= 3 && holder.traitShare >= 1 && holder.items.length === 3, `${comp.id} holder stats`);
+        for (const row of holder.items) {
+          assert(row.rank <= 12 && row.count >= s19Gates.minCount, `${comp.id} holder item ${row.itemId} rank/count`);
+        }
+      }
+    }
+    const route = buildRoute(comp, []);
+    for (const step of route) {
+      for (const unit of step.units) {
+        if (unit.temporary) {
+          assert(!unlocks.has(unit.championId), `${comp.id} ${step.stage} unowned temp ${unit.championId} is not unlock-gated`);
+        }
+      }
+    }
+  }
+  const jinx19 = SET19.comps.find((comp) => comp.id === "s19-da-jinx19-1115");
+  if (jinx19) {
+    const ownedTris = pickHolder(jinx19, new Set(["DA_Tristana19"]));
+    assert(ownedTris?.championId === "DA_Tristana19", "an already-owned Set 19 unlock unit can still be chosen as holder");
+  }
+
+  const melComp = SET19.comps.find((comp) => comp.id === "s19-da-mel19-254");
+  assert(melComp != null, "set 19 mel comp");
+  if (melComp) {
+    const mel1Star = melComp.units.map((championId) => ({ championId, stars: 1 as const }));
+    const mel2Star = melComp.units.map((championId) => ({ championId, stars: 2 as const }));
+    const core5Bag = {
+      DA_VoidStaff: 1,
+      DA_Morellonomicon: 1,
+      DA_SpearOfShojin: 1,
+      DA_GargoyleStoneplate: 1,
+      DA_SunfireCape: 1,
+    };
+    const spare7Bag = {
+      ...core5Bag,
+      DA_WarmogsArmor: 1,
+      DA_GiantSlayer: 1,
+    };
+    const rep1Star5 = liveCombatReport(mel1Star, [], core5Bag, "5-1", melComp);
+    const rep1Star7 = liveCombatReport(mel1Star, [], spare7Bag, "5-1", melComp);
+    const rep2Star7 = liveCombatReport(mel2Star, [], spare7Bag, "5-1", melComp);
+    assert(
+      rep1Star5.predictedPlace != null &&
+        rep1Star7.predictedPlace != null &&
+        rep2Star7.predictedPlace != null &&
+        rep1Star7.predictedPlace < rep1Star5.predictedPlace &&
+        rep2Star7.predictedPlace < rep1Star7.predictedPlace - 0.5,
+      "spare completed items and 1★->2★ core upgrades both improve 5-1 matched board score",
+    );
+  }
+
+  // Board-size (4..9) and early 1★->2★ monotonicity in ensemblePlace
+  const jhinComp19 = SET19.comps.find((comp) => comp.id === "s19-classical-jhin");
+  if (jhinComp19) {
+    const unitPool = [...jhinComp19.units, "DA_Swain19"];
+    for (const [stageNum, roundId] of [
+      [3, "3-2"],
+      [4, "4-2"],
+    ] as const) {
+      let prevScore = -Infinity;
+      for (const n of [4, 5, 6, 7, 8, 9]) {
+        const units = unitPool.slice(0, n).map((id, idx) => ({
+          id,
+          star: (stageNum >= 4 && idx < 4 ? 2 : 1) as 1 | 2,
+          itemIds: id === "DA_KSante19" ? ["DA_GargoyleStoneplate"] : [],
+        }));
+        const st = liveScore({ units, activeTraits: 2, level: n });
+        const ens = ensemblePlace(st, { set: "19", level: n, stage: stageNum, roundId, units, traits: [] });
+        assert(ens.score > prevScore, `ensemblePlace score strictly increases from ${n - 1} to ${n} fielded units at ${roundId}`);
+        prevScore = ens.score;
+      }
+    }
+    let prevStarScore = -Infinity;
+    for (const twoStars of [0, 2, 4, 6]) {
+      const units = unitPool.slice(0, 6).map((id, idx) => ({
+        id,
+        star: (idx < twoStars ? 2 : 1) as 1 | 2,
+        itemIds: id === "DA_KSante19" ? ["DA_GargoyleStoneplate"] : [],
+      }));
+      const st = liveScore({ units, activeTraits: 2, level: 6 });
+      const ens = ensemblePlace(st, { set: "19", level: 6, stage: 2, roundId: "2-5", units, traits: [] });
+      assert(ens.score > prevStarScore, `early 2-5 1★->2★ upgrade (${twoStars}x2★) strictly improves ensemblePlace score`);
+      prevStarScore = ens.score;
+    }
+  }
+
+  for (const [compId, rows] of Object.entries(BEST_ACTIONS)) {
+    const comp = COMPS.find((c) => c.id === compId);
+    if (comp?.pattern === "item-holder") {
+      assert(
+        rows.every((r) => !r.stage.startsWith("2-") || r.action !== "reroll"),
+        `${compId} item-holder schedule avoids Stage-2 rerolling`,
+      );
+    }
+  }
+  for (const [compId, rows] of Object.entries(BEST_ACTIONS_19)) {
+    const comp = SET19.comps.find((c) => c.id === compId);
+    if (comp?.pattern === "item-holder") {
+      assert(
+        rows.every((r) => !r.stage.startsWith("2-") || r.action !== "reroll"),
+        `${compId} item-holder schedule avoids Stage-2 rerolling`,
+      );
+    }
+  }
+  selectGuide("18");
 }
