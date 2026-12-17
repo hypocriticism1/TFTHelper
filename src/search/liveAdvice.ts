@@ -11,6 +11,8 @@ import {
   traitOf,
   unitItems,
 } from "../data/guide.ts";
+import { lateCapFor, type CompLateCap } from "../data/lateCaps.ts";
+import { SET19_UNLOCKS } from "../data/set19Guides.ts";
 import type { Comp, StageId, Star } from "../data/types.ts";
 import { liveScore, winProbability, type LiveBoard } from "./lobbyHealth.ts";
 import { buildRoute, isTankUnit, pickHolder } from "./plan.ts";
@@ -67,6 +69,7 @@ export type LiveCombatReport = {
   activeTraits: ActiveSynergy[];
   stageCurve: StageCurvePoint[];
   upgrades: UpgradeOption[];
+  lateCap: CompLateCap | null;
 };
 
 const STAGE_SLOTS: Readonly<Record<StageId, number>> = {
@@ -219,6 +222,7 @@ function assignGearToField(
     const side = itemSide()[itemId];
     const isTankItem = side === "tank" || comp.tankItems.includes(itemId);
     const order = isTankItem ? tankOrder : damageOrder;
+    const subCarries = guideId() === "19" ? lateCapFor(comp.id)?.subCarries ?? [] : [];
     let bestTarget: string | null = null;
     let bestStat = -Infinity;
     for (const candidate of order) {
@@ -230,10 +234,13 @@ function assignGearToField(
         priority === 3 &&
         ((isTankItem && (candidate === comp.carryId || candidate === holderId)) ||
           (!isTankItem && candidate === comp.tankId));
+      const subRow = roleAligned ? subCarries.find((row) => row.unitId === candidate && row.items.includes(itemId)) : undefined;
+      const subBonus = subRow ? 150_000 : 0;
       const score =
         (candidate === comp.carryId && comp.carryItems.includes(itemId) ? 1_000_000 : 0) +
         (candidate === comp.tankId && comp.tankItems.includes(itemId) ? 900_000 : 0) +
         (candidate === holderId && comp.carryItems.includes(itemId) ? 800_000 : 0) +
+        subBonus +
         (roleAligned ? 50_000 : 0) -
         (avoidMismatch ? 100_000 : 0) -
         (alreadyHasSame ? 20_000 : 0) +
@@ -423,12 +430,19 @@ function candidateUpgrades(
     }
   }
 
-  // 2) Star upgrades (1★ → 2★ on fielded units, and 2★ → 3★ on reroll cores from 3-2+)
+  // 2) Star upgrades (1★ → 2★ on fielded units, 2★ → 3★ on reroll cores from 3-2+, and uncontested 4-cost core 3★ out at 5-1)
+  const lateCap = guideId() === "19" ? lateCapFor(comp.id) : null;
   for (const unit of uniqueBoard) {
+    const isFourCostCoreOut =
+      stage === "5-1" &&
+      unit.stars === 2 &&
+      !comp.threeStar.includes(unit.championId) &&
+      (unit.championId === comp.carryId || unit.championId === comp.tankId) &&
+      champion(unit.championId).cost === 4;
     const nextStars: Star | null =
       unit.stars === 1
         ? 2
-        : unit.stars === 2 && stage !== "2-1" && comp.threeStar.includes(unit.championId)
+        : unit.stars === 2 && stage !== "2-1" && (comp.threeStar.includes(unit.championId) || isFourCostCoreOut)
           ? 3
           : null;
     if (!nextStars) continue;
@@ -439,8 +453,9 @@ function candidateUpgrades(
     const delta = evaled.score - baseScore;
     if (delta <= 0.01) continue;
     const champ = champion(unit.championId);
-    const roleTag =
-      unit.championId === comp.carryId
+    const roleTag = isFourCostCoreOut
+      ? "비경합(로비 0명) & 5장+ 보유 시 1등 승리 플랜"
+      : unit.championId === comp.carryId
         ? "메인 캐리"
         : unit.championId === comp.tankId
           ? "메인 탱커"
@@ -450,7 +465,7 @@ function candidateUpgrades(
     options.push({
       id: `star:${unit.championId}:${nextStars}`,
       kind: "star",
-      kindLabel: `${nextStars}성 업그레이드`,
+      kindLabel: isFourCostCoreOut ? "4코 3성 각" : `${nextStars}성 업그레이드`,
       title: `${champ.name} ${unit.stars}성 → ${nextStars}성`,
       detail: `${champ.cost}코스트 · ${roleTag}`,
       iconIds: [],
@@ -475,8 +490,8 @@ function candidateUpgrades(
     ...routeIds.filter((id) => canPlayAtStage(id, stage)),
   ]);
   // Also include cheap trait-completing champions when field is small
+  const boardTraits = new Set(uniqueBoard.flatMap((u) => champion(u.championId).traits));
   if (uniqueBoard.length > 0) {
-    const boardTraits = new Set(uniqueBoard.flatMap((u) => champion(u.championId).traits));
     for (const c of champions()) {
       if (c.cost <= 3 && canPlayAtStage(c.id, stage) && c.traits.some((t) => boardTraits.has(t))) {
         poolIds.add(c.id);
@@ -546,6 +561,61 @@ function candidateUpgrades(
     }
   }
 
+  // 4) Post-completion Level 9 / Level 10 1st-place cap expansions (when 8-9 units are already fielded at 4-2 / 5-1)
+  if ((stage === "4-2" || stage === "5-1") && uniqueBoard.length >= 8 && uniqueBoard.length < 10) {
+    const nextLv = (uniqueBoard.length + 1) as 9 | 10;
+    const unlockSet = guideId() === "19" ? new Set(SET19_UNLOCKS) : new Set<string>();
+    const capCandidates = new Map<string, { pubAvg: number | null; needsUnlock: boolean }>();
+    if (lateCap && lateCap.capOptions.length > 0) {
+      for (const opt of lateCap.capOptions) {
+        if (opt.level < nextLv) continue;
+        for (const id of opt.addIds) {
+          if (boardIds.has(id)) continue;
+          const prev = capCandidates.get(id);
+          if (!prev || (prev.pubAvg ?? 9) > opt.avgPlace) {
+            capCandidates.set(id, { pubAvg: opt.avgPlace, needsUnlock: unlockSet.has(id) });
+          }
+        }
+      }
+    } else {
+      for (const c of champions()) {
+        if (c.cost === 5 && !boardIds.has(c.id) && c.traits.some((t) => boardTraits.has(t))) {
+          capCandidates.set(c.id, { pubAvg: null, needsUnlock: unlockSet.has(c.id) });
+        }
+      }
+    }
+    for (const [candId, meta] of capCandidates) {
+      let champ;
+      try {
+        champ = champion(candId);
+      } catch {
+        continue;
+      }
+      const candStars: Star = benchMap.get(candId) ?? 1;
+      const nextBoard = [...uniqueBoard, { championId: candId, stars: candStars }];
+      const evaled = evaluateFieldAtStage(nextBoard, itemCounts, stage, comp);
+      const delta = evaled.score - baseScore;
+      if (delta <= 0.03) continue;
+      const newTraits = evaled.activeTraits.filter(
+        (t) => !activeSynergiesFor(uniqueBoard).active.some((old) => old.id === t.id && old.breakpoint === t.breakpoint),
+      );
+      const traitText = newTraits.length > 0 ? `${newTraits.map((t) => `${t.name}(${t.breakpoint})`).join(", ")} · ` : "";
+      const unlockText = meta.needsUnlock ? "해금 후 " : "";
+      const pubText = meta.pubAvg != null ? ` · 공개 평균 ${meta.pubAvg.toFixed(2)}등` : "";
+      options.push({
+        id: `cap:${nextLv}:${candId}`,
+        kind: "synergy",
+        kindLabel: `${nextLv}레벨 고점`,
+        title: `${nextLv}레벨 ${champ.name}${candStars > 1 ? ` (${candStars}성)` : ""} 추가`,
+        detail: `${traitText}${unlockText}1등 밸류업 피스${pubText}`,
+        iconIds: [],
+        championId: candId,
+        deltaScore: delta,
+        nextPlace: evaled.place,
+      });
+    }
+  }
+
   options.sort((a, b) => b.deltaScore - a.deltaScore || a.id.localeCompare(b.id));
 
   // Keep diverse high-impact recommendations: best per kind first if competitive, then next highest delta
@@ -581,6 +651,7 @@ export function liveCombatReport(
   const ownedIds = [...new Set([...uniqueBoard.map((u) => u.championId), ...benchUnits.map((u) => u.championId)])];
   const stageCurve = buildStagePowerCurve(comp, ownedIds);
   const expectedSlots = expectedSlotsForStage(stage);
+  const lateCap = guideId() === "19" ? lateCapFor(comp.id) : null;
 
   const curveStage = stage === "4-1" ? "4-2" : stage;
   const targetPoint = stageCurve.find((p) => p.stage === curveStage) ?? stageCurve[0]!;
@@ -603,6 +674,7 @@ export function liveCombatReport(
       activeTraits: [],
       stageCurve,
       upgrades: [],
+      lateCap,
     };
   }
 
@@ -647,5 +719,6 @@ export function liveCombatReport(
     activeTraits: current.activeTraits,
     stageCurve,
     upgrades,
+    lateCap,
   };
 }

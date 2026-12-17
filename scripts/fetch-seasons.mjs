@@ -96,11 +96,12 @@ function parseData(source) {
 function parseRoster(source) {
   const roster = new Map();
   const re =
-    /([A-Za-z][A-Za-z0-9_]*):\{tier:(\d+),traits:\[((?:\[[^\]]*\],?)*)\],sets:\[([0-9,]+)\],code:"[^"]*"(?:,unlock:!0)?\}/g;
+    /([A-Za-z][A-Za-z0-9_]*):\{tier:(\d+)(?:,cost:(\d+))?,traits:\[((?:\[[^\]]*\],?)*)\],sets:\[([0-9,]+)\],code:"[^"]*"(?:,unlock:!0)?\}/g;
   for (const match of source.matchAll(re)) {
-    const traits = [...match[3].matchAll(/"([^"]+)"/g)].map((row) => row[1]);
-    const sets = match[4].split(",").filter(Boolean).map((value) => Number(value));
-    roster.set(match[1], { tier: Number(match[2]), traits, sets });
+    const traits = [...match[4].matchAll(/"([^"]+)"/g)].map((row) => row[1]);
+    const sets = match[5].split(",").filter(Boolean).map((value) => Number(value));
+    const shopGold = match[3] ? Number(match[3]) : undefined;
+    roster.set(match[1], { tier: Number(match[2]), ...(shopGold ? { shopGold } : {}), traits, sets });
   }
   return roster;
 }

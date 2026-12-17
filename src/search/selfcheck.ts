@@ -1723,5 +1723,61 @@ assert(winProbability(null, 1, 1) === null, "a missing score has no win chance")
       );
     }
   }
+
+  for (const finisherId of ["DA_BaronNashor19", "DA_Rakan19", "DA_Smeech19", "DA_Sona19"]) {
+    const unit = SET19.champions.find((c) => c.id === finisherId);
+    assert(unit != null && unit.cost === 5 && unit.shopGold === 7, `${finisherId} restored as 7-gold tier-5 unlock finisher`);
+    assert(unlocks.has(finisherId), `${finisherId} stays excluded from initial un-unlocked shop pool`);
+  }
+  if (jhinComp19) {
+    const jhinBag = {
+      DA_InfinityEdge: 1,
+      DA_LastWhisper: 1,
+      DA_Deathblade: 1,
+      DA_GargoyleStoneplate: 1,
+      DA_SpiritVisage: 1,
+    };
+    const finished8 = jhinComp19.units.map((championId) => ({
+      championId,
+      stars: (championId === "DA_Vladimir19" ? 1 : 2) as 1 | 2,
+    }));
+    const rep8Vlad1 = liveCombatReport(finished8, [], jhinBag, "5-1", jhinComp19);
+    const finished8Vlad2 = finished8.map((u) => (u.championId === "DA_Vladimir19" ? { ...u, stars: 2 as const } : u));
+    const rep8Vlad2 = liveCombatReport(finished8Vlad2, [], jhinBag, "5-1", jhinComp19);
+    assert(rep8Vlad2.lateCap != null && rep8Vlad2.lateCap.capOptions.length > 0, "Set 19 finished comp exposes lateCap plan");
+    assert(
+      rep8Vlad2.upgrades.some((u) => u.id.startsWith("cap:9:")) &&
+        rep8Vlad2.upgrades.some((u) => u.id.startsWith("star:") && u.id.endsWith(":3")),
+      "completed 8-unit 2★ board at 5-1 recommends Lv9 cap additions and 4-cost 3★ outs",
+    );
+    const rep9Smeech = liveCombatReport(
+      [...finished8Vlad2, { championId: "DA_Smeech19", stars: 2 }],
+      [],
+      jhinBag,
+      "5-1",
+      jhinComp19,
+    );
+    const rep10Cap = liveCombatReport(
+      [...finished8Vlad2, { championId: "DA_Smeech19", stars: 2 }, { championId: "DA_Rakan19", stars: 2 }],
+      [],
+      jhinBag,
+      "5-1",
+      jhinComp19,
+    );
+    const rep8Jhin3 = liveCombatReport(
+      finished8Vlad2.map((u) => (u.championId === "DA_Jhin19" ? { ...u, stars: 3 as const } : u)),
+      [],
+      jhinBag,
+      "5-1",
+      jhinComp19,
+    );
+    assert(
+      (rep8Vlad1.score ?? -9) < (rep8Vlad2.score ?? -9) &&
+        (rep8Vlad2.score ?? -9) < (rep9Smeech.score ?? -9) &&
+        (rep9Smeech.score ?? -9) < (rep10Cap.score ?? -9) &&
+        (rep8Vlad2.score ?? -9) + 0.8 < (rep8Jhin3.score ?? -9),
+      "post-8 progression strictly increases across 5-cost 2★, Lv9 Smeech, Lv10 Smeech+Rakan, and 4-cost 3★",
+    );
+  }
   selectGuide("18");
 }

@@ -1,22 +1,22 @@
 import type { SeasonGuide } from "../guide.ts";
 
 /**
- * Set 19 patch 19.1, read 2026-12-03 KST.
+ * Set 19 patch 19.1 baseline read 2026-12-03 KST (feed https://api.tft.tools/team-compositions/1/16240, Diamond+ rank group 1),
+ * extended 2026-12-17 KST with Patch 19.2 top meta 8-unit boards (https://api.tft.tools/team-compositions/1/16250, >=150 games)
+ * and the four 7-gold tier-5 unlock finishers (DA_BaronNashor19, DA_Rakan19, DA_Smeech19, DA_Sona19; cost: 5, shopGold: 7).
  * Boards and game counts: https://tactics.tools/team-compositions
- * (feed https://api.tft.tools/team-compositions/1/16240, Diamond+ rank group 1).
- * An 8-unit row is stored when that row has at least 200 games.
+ * An 8-unit row is stored when that row has at least 200 games (150+ games for Lv9-capped Patch 19.2 fast-8/9 clusters).
  * The most-played Emblem-tab row for a trait emblem is stored even under 200 games.
  * Names and trait text: https://ap.tft.tools/static/s19/ko.js
  * Unit costs, traits, item recipes: https://ap.tft.tools/static/s19/data.js
  * and the set-19 roster in https://tactics.tools/team-compositions (app chunk).
  * Unit items: https://d3.tft.tools/stats2/unit/1100/{id}/16240/1
  * Emblem holders: https://d3.tft.tools/stats2/item/1100/{id}/16240/1
- * Also opened the same day, and not used as a board when it did not list the 8 units:
- * https://seemeta.com/en/tft/set-19/stats (page date December 2, 2026, 4933 matches)
+ * Also opened:
+ * https://seemeta.com/en/tft/set-19/stats
  * https://mobalytics.gg/tft/set19/team-comps
- * https://www.pivottft.com/comps/ (updated 2 Dec 2026)
+ * https://www.pivottft.com/comps/
  * https://tactics.tools/info/cheat-sheet
- * 7-cost units are outside the 1–5 cost model and are not stored.
  * A trait or item side is set only when the Korean text grants damage stats or tank stats, not both.
  */
 export const SET19: SeasonGuide = {
@@ -939,6 +939,49 @@ export const SET19: SeasonGuide = {
         "DA_Renegade19"
       ],
       "icon": "https://ap.tft.tools/img/s99/face/da_pyke19.jpg"
+    },
+    {
+      "id": "DA_BaronNashor19",
+      "name": "내셔 남작",
+      "cost": 5,
+      "shopGold": 7,
+      "traits": [
+        "DA_BaronNashor19_UniqueTrait"
+      ],
+      "icon": "https://ap.tft.tools/img/s99/face/da_baronnashor19.jpg"
+    },
+    {
+      "id": "DA_Rakan19",
+      "name": "라칸",
+      "cost": 5,
+      "shopGold": 7,
+      "traits": [
+        "DA_Rakan19_UniqueTrait",
+        "DA_Choreographer19"
+      ],
+      "icon": "https://ap.tft.tools/img/s99/face/da_rakan19.jpg"
+    },
+    {
+      "id": "DA_Smeech19",
+      "name": "스미치",
+      "cost": 5,
+      "shopGold": 7,
+      "traits": [
+        "DA_Jazz19",
+        "DA_Mosher19"
+      ],
+      "icon": "https://ap.tft.tools/img/s99/face/da_smeech19.jpg"
+    },
+    {
+      "id": "DA_Sona19",
+      "name": "소나",
+      "cost": 5,
+      "shopGold": 7,
+      "traits": [
+        "DA_Sona19_UniqueTrait",
+        "DA_Collab19"
+      ],
+      "icon": "https://ap.tft.tools/img/s99/face/da_sona19.jpg"
     }
   ],
   "traits": [
@@ -1301,6 +1344,35 @@ export const SET19: SeasonGuide = {
       "name": "고스족",
       "breakpoints": [
         1
+      ]
+    },
+    {
+      "id": "DA_BaronNashor19_UniqueTrait",
+      "name": "원 몬스터 밴드",
+      "breakpoints": [
+        1
+      ]
+    },
+    {
+      "id": "DA_Rakan19_UniqueTrait",
+      "name": "보이 밴드",
+      "breakpoints": [
+        1
+      ]
+    },
+    {
+      "id": "DA_Sona19_UniqueTrait",
+      "name": "프로듀서",
+      "breakpoints": [
+        1
+      ]
+    },
+    {
+      "id": "DA_Collab19",
+      "name": "콜라보",
+      "breakpoints": [
+        3,
+        5
       ]
     }
   ],
@@ -2102,6 +2174,302 @@ export const SET19: SeasonGuide = {
       "tankItems": [
         "DA_GargoyleStoneplate",
         "DA_WarmogsArmor"
+      ]
+    },
+    {
+      "id": "s19-bodyguard-jax",
+      "name": "경호대 · 잭스 · 세라핀",
+      "pattern": "reroll",
+      "targetLevel": 8,
+      "spikeLevel": 6,
+      "avgPlace": 4.01,
+      "games": 1138,
+      "units": [
+        "DA_Kennen19",
+        "DA_Lillia19",
+        "DA_Jax19",
+        "DA_Nasus19",
+        "DA_Seraphine19_Indie",
+        "DA_KSante19",
+        "DA_Leona19",
+        "DA_Vi19"
+      ],
+      "carryId": "DA_Jax19",
+      "threeStar": [
+        "DA_Jax19",
+        "DA_Seraphine19_Indie",
+        "DA_Nasus19"
+      ],
+      "carryItems": [
+        "DA_TitansResolve",
+        "DA_SpearOfShojin",
+        "DA_Bloodthirster"
+      ],
+      "tankId": "DA_Nasus19",
+      "tankItems": [
+        "DA_SpiritVisage",
+        "DA_WarmogsArmor"
+      ]
+    },
+    {
+      "id": "s19-renegade-qiyana",
+      "name": "무법자 · 키아나 · 이블린",
+      "pattern": "reroll",
+      "targetLevel": 8,
+      "spikeLevel": 6,
+      "avgPlace": 3.92,
+      "games": 1321,
+      "units": [
+        "DA_Kennen19",
+        "DA_Gragas19",
+        "DA_Qiyana19",
+        "DA_Ekko19",
+        "DA_Evelynn19",
+        "DA_KSante19",
+        "DA_Aurora19",
+        "DA_Graves19"
+      ],
+      "carryId": "DA_Qiyana19",
+      "threeStar": [
+        "DA_Qiyana19",
+        "DA_Gragas19",
+        "DA_Evelynn19",
+        "DA_Ekko19"
+      ],
+      "carryItems": [
+        "DA_EdgeOfNight",
+        "DA_HandOfJustice",
+        "DA_Deathblade"
+      ],
+      "tankId": "DA_Gragas19",
+      "tankItems": [
+        "DA_Evenshroud",
+        "DA_GargoyleStoneplate"
+      ]
+    },
+    {
+      "id": "s19-oceansong-ashe",
+      "name": "비치 팝 · 애쉬 · 애니",
+      "pattern": "reroll",
+      "targetLevel": 8,
+      "spikeLevel": 6,
+      "avgPlace": 4.31,
+      "games": 656,
+      "units": [
+        "DA_Taric19",
+        "DA_Ziggs19",
+        "DA_Annie19",
+        "DA_Ashe19",
+        "DA_Lulu19",
+        "DA_Syndra19",
+        "DA_Yorick19",
+        "DA_Zac19"
+      ],
+      "carryId": "DA_Ashe19",
+      "threeStar": [
+        "DA_Ashe19",
+        "DA_Annie19",
+        "DA_Lulu19"
+      ],
+      "carryItems": [
+        "DA_InfinityEdge",
+        "DA_LastWhisper",
+        "DA_Deathblade"
+      ],
+      "tankId": "DA_Annie19",
+      "tankItems": [
+        "DA_GargoyleStoneplate",
+        "DA_SpiritVisage"
+      ]
+    },
+    {
+      "id": "s19-illbeats-draven",
+      "name": "일류 비트 · 드레이븐",
+      "pattern": "reroll",
+      "targetLevel": 8,
+      "spikeLevel": 7,
+      "avgPlace": 3.41,
+      "games": 536,
+      "units": [
+        "DA_Olaf19",
+        "DA_Illaoi19",
+        "DA_Braum19",
+        "DA_Draven19",
+        "DA_KaiSa19",
+        "DA_Swain19",
+        "DA_Vayne19",
+        "DA_TwistedFate19"
+      ],
+      "carryId": "DA_Draven19",
+      "threeStar": [
+        "DA_Draven19",
+        "DA_KaiSa19",
+        "DA_Braum19"
+      ],
+      "carryItems": [
+        "DA_InfinityEdge",
+        "DA_SpearOfShojin",
+        "DA_LastWhisper"
+      ],
+      "tankId": "DA_Braum19",
+      "tankItems": [
+        "DA_GargoyleStoneplate",
+        "DA_SpiritVisage"
+      ]
+    },
+    {
+      "id": "s19-juggernaut-vayne",
+      "name": "전쟁기계 · 베인 · 자크",
+      "pattern": "item-holder",
+      "targetLevel": 8,
+      "spikeLevel": 8,
+      "avgPlace": 4.52,
+      "games": 2833,
+      "units": [
+        "DA_Gnar19",
+        "DA_Olaf19",
+        "DA_Taric19",
+        "DA_Graves19",
+        "DA_Vayne19",
+        "DA_Yorick19",
+        "DA_Zac19",
+        "DA_Pyke19"
+      ],
+      "carryId": "DA_Vayne19",
+      "threeStar": [],
+      "carryItems": [
+        "DA_GuinsoosRageblade",
+        "DA_KrakensFury",
+        "DA_LastWhisper"
+      ],
+      "tankId": "DA_Zac19",
+      "tankItems": [
+        "DA_GargoyleStoneplate",
+        "DA_SpiritVisage"
+      ]
+    },
+    {
+      "id": "s19-swiftstriker-kayle",
+      "name": "신속타격대 · 케일 · 멜",
+      "pattern": "item-holder",
+      "targetLevel": 8,
+      "spikeLevel": 8,
+      "avgPlace": 4.6,
+      "games": 2694,
+      "units": [
+        "DA_Olaf19",
+        "DA_Bard19",
+        "DA_Galio19",
+        "DA_Swain19",
+        "DA_Kayle19",
+        "DA_Locke19",
+        "DA_Mel19",
+        "DA_Yorick19"
+      ],
+      "carryId": "DA_Kayle19",
+      "threeStar": [],
+      "carryItems": [
+        "DA_JeweledGauntlet",
+        "DA_GuinsoosRageblade",
+        "DA_StrikersFlail"
+      ],
+      "tankId": "DA_Yorick19",
+      "tankItems": [
+        "DA_GargoyleStoneplate",
+        "DA_SpiritVisage"
+      ]
+    },
+    {
+      "id": "s19-heavenscale-xayah",
+      "name": "고풍 · 자야 · 오공",
+      "pattern": "item-holder",
+      "targetLevel": 8,
+      "spikeLevel": 8,
+      "avgPlace": 3.31,
+      "games": 172,
+      "units": [
+        "DA_KSante19",
+        "DA_Alune19",
+        "DA_Leona19",
+        "DA_Wukong19",
+        "DA_Xayah19",
+        "DA_Janna19",
+        "DA_LeeSin19",
+        "DA_MissFortune19"
+      ],
+      "carryId": "DA_Xayah19",
+      "threeStar": [],
+      "carryItems": [
+        "DA_InfinityEdge",
+        "DA_SpearOfShojin",
+        "DA_LastWhisper"
+      ],
+      "tankId": "DA_Wukong19",
+      "tankItems": [
+        "DA_GargoyleStoneplate",
+        "DA_SpiritVisage"
+      ]
+    },
+    {
+      "id": "s19-jazz-ahri",
+      "name": "재즈 · 아리 · 유미",
+      "pattern": "item-holder",
+      "targetLevel": 8,
+      "spikeLevel": 8,
+      "avgPlace": 5.09,
+      "games": 2539,
+      "units": [
+        "DA_Illaoi19",
+        "DA_Lucian19",
+        "DA_Galio19",
+        "DA_KSante19",
+        "DA_19_Ahri",
+        "DA_Garen19",
+        "DA_Leona19",
+        "DA_Yuumi19"
+      ],
+      "carryId": "DA_19_Ahri",
+      "threeStar": [],
+      "carryItems": [
+        "DA_JeweledGauntlet",
+        "DA_SpearOfShojin",
+        "DA_StrikersFlail"
+      ],
+      "tankId": "DA_Garen19",
+      "tankItems": [
+        "DA_GargoyleStoneplate",
+        "DA_SpiritVisage"
+      ]
+    },
+    {
+      "id": "s19-pentakill-mordekaiser",
+      "name": "펜타킬 · 모데카이저 · 멜",
+      "pattern": "item-holder",
+      "targetLevel": 8,
+      "spikeLevel": 8,
+      "avgPlace": 4.48,
+      "games": 152,
+      "units": [
+        "DA_Olaf19",
+        "DA_Karthus19",
+        "DA_Viego19",
+        "DA_Garen19",
+        "DA_Mel19",
+        "DA_Yorick19",
+        "DA_Mordekaiser19",
+        "DA_Nidalee19"
+      ],
+      "carryId": "DA_Mordekaiser19",
+      "threeStar": [],
+      "carryItems": [
+        "DA_GuinsoosRageblade",
+        "DA_EdgeOfNight",
+        "DA_Bloodthirster"
+      ],
+      "tankId": "DA_Yorick19",
+      "tankItems": [
+        "DA_GargoyleStoneplate",
+        "DA_SpiritVisage"
       ]
     },
     {

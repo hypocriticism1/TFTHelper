@@ -37,6 +37,8 @@ import {
 import { AUGMENT_OFFERS, type ItemGrant } from "../data/itemAugments.ts";
 import { TRAIT_SIDE } from "../data/snapshot.ts";
 import { itemSide } from "../data/guide.ts";
+import { lateCapFor } from "../data/lateCaps.ts";
+import { SET19_UNLOCKS } from "../data/set19Guides.ts";
 import type { Comp } from "../data/types.ts";
 import { bindField, fieldScore, milestoneBoardOk, milestoneBoardOkWithScore, resetField, starFactor, traitCounts } from "./fieldStrength.ts";
 import { carryFallbackIds, storedTankItems, tankItemUnit } from "./gear.ts";
@@ -85,7 +87,9 @@ export type UnlockCheck =
   | { kind: "trait-items"; traits: readonly string[]; items: number }
   | { kind: "component"; componentId: string; holders: readonly string[] }
   | { kind: "gold"; gold: number }
-  | { kind: "front" };
+  | { kind: "front" }
+  | { kind: "non-unique-traits"; count: number }
+  | { kind: "streak"; winStreak: number; lossStreak: number };
 
 export type UnlockDef = {
   championId: string;
@@ -120,7 +124,7 @@ export type UnlockStep = {
 const ROUNDS = roundList();
 const ACTIONS: readonly ShopAction[] = SHOP_ACTIONS;
 
-type SimChampion = { id: string; cost: number; traits: readonly string[] };
+type SimChampion = { id: string; cost: number; shopGold?: number; traits: readonly string[] };
 type SimTrait = { id: string; breakpoints: readonly number[] };
 type SimItem = { id: string; kind: string; recipe?: readonly [string, string] };
 
@@ -142,6 +146,7 @@ export type SimRoster = {
 };
 
 const NO_SIDES: { readonly damage: boolean; readonly tank: boolean } = { damage: false, tank: false };
+const SET19_UNLOCK_SET: ReadonlySet<string> = new Set(SET19_UNLOCKS);
 let champById = new Map<string, SimChampion>(CHAMPIONS.map((unit) => [unit.id, unit]));
 let champSides = new Map<string, { readonly damage: boolean; readonly tank: boolean }>();
 let traitById = new Map<string, SimTrait>(TRAITS.map((trait) => [trait.id, trait]));
@@ -150,6 +155,8 @@ let COMPONENTS = ITEMS.filter((item) => item.kind === "component" && !item.id.in
 let COMPLETED: string[] = [];
 let compTraits = new Map<string, Set<string>>();
 let unlocksByComp = new Map<string, UnlockDef[]>();
+const lateCapAddCache = new Map<string, ReadonlySet<string>>();
+const lateCapDropCache = new Map<string, ReadonlySet<string>>();
 let poolIdsByCost: Record<number, string[]> = { 1: [], 2: [], 3: [], 4: [], 5: [] };
 let initialPool: Record<string, number> = {};
 let activeRoster: SimRoster | null = null;
@@ -170,6 +177,44 @@ function costOf(id: string): number {
   const unit = champById.get(id);
   if (!unit) throw new Error(`unknown champion ${id}`);
   return unit.cost;
+}
+
+function priceOf(id: string): number {
+  const unit = champById.get(id);
+  if (!unit) throw new Error(`unknown champion ${id}`);
+  return unit.shopGold ?? unit.cost;
+}
+
+function lateCapAddSet(comp: Comp): ReadonlySet<string> {
+  const cached = lateCapAddCache.get(comp.id);
+  if (cached) return cached;
+  const cap = lateCapFor(comp.id);
+  const set = new Set<string>();
+  if (cap) {
+    for (const opt of cap.capOptions) {
+      for (const id of opt.addIds) set.add(id);
+    }
+  }
+  if (comp.id.startsWith("s19-")) {
+    set.add("DA_Smeech19");
+    set.add("DA_Rakan19");
+  }
+  lateCapAddCache.set(comp.id, set);
+  return set;
+}
+
+function lateCapDropSet(comp: Comp): ReadonlySet<string> {
+  const cached = lateCapDropCache.get(comp.id);
+  if (cached) return cached;
+  const cap = lateCapFor(comp.id);
+  const set = new Set<string>();
+  if (cap) {
+    for (const opt of cap.capOptions) {
+      for (const id of opt.dropIds) set.add(id);
+    }
+  }
+  lateCapDropCache.set(comp.id, set);
+  return set;
 }
 
 function shares(comp: Comp, id: string): boolean {
@@ -290,8 +335,7 @@ function pickWeighted(rng: () => number, weights: readonly number[]): number {
 }
 
 function sellValue(cost: number, copies: number): number {
-  const table = SELL_GOLD[cost];
-  if (!table) return 0;
+  const table = SELL_GOLD[cost] ?? (cost > 1 ? [0, cost, 3 * cost - 1, 9 * cost - 1] : [0, 1, 3, 9]);
   let left = copies;
   const threes = Math.floor(left / 9);
   left -= threes * 9;
@@ -434,6 +478,8 @@ type SimState = {
   held: HeldAnvil[];
   /** How many carousel or creep drops this trial has already started. */
   lootEpoch: number;
+  /** True inside 8-player health lobbies (enabling post-completion Level 9/10 cap & 4-cost 3★ scouting). */
+  inLobby: boolean;
 };
 
 type HeldAnvil = { kind: "component" | "completed"; epoch: number; pool?: readonly Comp[] };
@@ -507,6 +553,7 @@ function freshState(sharedPool?: Record<string, number>): SimState {
     reforgeBan: [],
     held: [],
     lootEpoch: 0,
+    inLobby: false,
   };
 }
 
@@ -595,10 +642,11 @@ function openEncounter(state: SimState, encounterId: string, rng: () => number, 
 }
 
 function sellJunk(state: SimState, comp: Comp) {
+  const capAdd = state.inLobby ? lateCapAddSet(comp) : null;
   for (const id of Object.keys(state.owned)) {
-    if (shares(comp, id)) continue;
+    if (shares(comp, id) || (capAdd != null && capAdd.has(id))) continue;
     const copies = state.owned[id] ?? 0;
-    state.gold += sellValue(costOf(id), copies);
+    state.gold += sellValue(priceOf(id), copies);
     const key = poolKey(id);
     state.pool[key] = (state.pool[key] ?? 0) + copies;
     delete state.owned[id];
@@ -1589,7 +1637,8 @@ function itemHolders(comp: Comp, units: readonly FieldUnit[], completed: readonl
 
   if (remaining.length > 0 && units.length > 0) {
     const sideMap = activeRoster?.itemSide ?? itemSide();
-    const unitPriority = (u: FieldUnit, wantSide: "tank" | "damage"): number => {
+    const subCarries = lateCapFor(comp.id)?.subCarries ?? [];
+    const unitPriority = (u: FieldUnit, wantSide: "tank" | "damage", itemId: string): number => {
       const sides = unitSides(u.championId);
       const roleMatch = wantSide === "tank" ? sides.tank : sides.damage || !sides.tank;
       const isPrimary =
@@ -1600,10 +1649,15 @@ function itemHolders(comp: Comp, units: readonly FieldUnit[], completed: readonl
         wantSide === "tank"
           ? u.championId !== comp.carryId && u.championId !== carryHolder
           : u.championId !== preferredTank && u.championId !== comp.tankId;
+      const subRow = roleMatch ? subCarries.find((row) => row.unitId === u.championId && row.items.includes(itemId)) : undefined;
+      const subBonus = subRow ? 900 : 0;
+      const finisherBonus = roleMatch && priceOf(u.championId) >= 7 ? 350 : 0;
       return (
         (roleMatch ? 10_000 : 0) +
         (avoidMismatch ? 2_000 : 0) +
         (isPrimary ? 1_000 : 0) +
+        subBonus +
+        finisherBonus +
         (comp.units.includes(u.championId) ? 200 : 0) +
         Math.round(costOf(u.championId) * starFactor(u.copies) * 10)
       );
@@ -1618,8 +1672,8 @@ function itemHolders(comp: Comp, units: readonly FieldUnit[], completed: readonl
       openUnits.sort((a, b) => {
         const aDup = (held.get(a.championId) ?? []).includes(itemId) ? 1 : 0;
         const bDup = (held.get(b.championId) ?? []).includes(itemId) ? 1 : 0;
-        const aScore = unitPriority(a, wantSide) - aDup * 500;
-        const bScore = unitPriority(b, wantSide) - bDup * 500;
+        const aScore = unitPriority(a, wantSide, itemId) - aDup * 500;
+        const bScore = unitPriority(b, wantSide, itemId) - bDup * 500;
         return bScore - aScore || a.championId.localeCompare(b.championId);
       });
       const chosen = openUnits[0];
@@ -1714,6 +1768,7 @@ type CachedField = {
   roster: SimRoster | null;
   unlockPath: boolean;
   hyperpopUnlock: boolean;
+  inLobby: boolean;
   compId: string;
   guideLevel: number;
   level: number;
@@ -1734,6 +1789,7 @@ function matchesCachedField(cached: CachedField, state: SimState, comp: Comp, gu
     cached.roster !== activeRoster ||
     cached.unlockPath !== SHOP_RULES.unlockPath ||
     cached.hyperpopUnlock !== SHOP_RULES.hyperpopUnlock ||
+    cached.inLobby !== state.inLobby ||
     cached.compId !== comp.id ||
     cached.guideLevel !== (guide ? guide.level : -1) ||
     cached.level !== state.level ||
@@ -1767,9 +1823,11 @@ function matchesCachedField(cached: CachedField, state: SimState, comp: Comp, gu
 function computeFieldBoard(state: SimState, comp: Comp, guide?: GuideFinish): { units: FieldUnit[]; items: string[] } {
   const slots = state.level;
   const compTraitSet = traitsOf(comp);
+  const capAdd = state.inLobby && state.level >= (guide?.level ?? 8) ? lateCapAddSet(comp) : null;
+  const capDrop = state.inLobby && state.level > comp.units.length ? lateCapDropSet(comp) : null;
   const candidates: string[] = [];
   for (const id in state.owned) {
-    if ((state.owned[id] ?? 0) > 0 && shares(comp, id)) candidates.push(id);
+    if ((state.owned[id] ?? 0) > 0 && (shares(comp, id) || (capAdd != null && capAdd.has(id)))) candidates.push(id);
   }
   const chosen: string[] = [];
   if ((state.owned[comp.carryId] ?? 0) > 0 && candidates.includes(comp.carryId)) chosen.push(comp.carryId);
@@ -1782,6 +1840,7 @@ function computeFieldBoard(state: SimState, comp: Comp, guide?: GuideFinish): { 
   const chosenUnits: FieldUnit[] = chosen.map((id) => ({ championId: id, copies: state.owned[id] ?? 0 }));
   if (chosenUnits.length < slots && candidates.length > 0) {
     const pivotReady = Boolean(guide && state.level >= guide.level && (state.owned[comp.carryId] ?? 0) > 0);
+    const overCapLevel = state.inLobby && state.level > comp.units.length;
     const candList: {
       id: string;
       unit: FieldUnit;
@@ -1796,15 +1855,24 @@ function computeFieldBoard(state: SimState, comp: Comp, guide?: GuideFinish): { 
       if (chosen.includes(id)) continue;
       const copies = state.owned[id] ?? 0;
       const cost = costOf(id);
+      const price = priceOf(id);
       const inCompBool = comp.units.includes(id);
+      const isCapAdd = overCapLevel && capAdd != null && capAdd.has(id);
+      const isDrop = overCapLevel && capDrop != null && capDrop.has(id);
+      let pivotBonus = pivotReady && inCompBool && (cost >= 3 || copies >= 3) ? 1 : 0;
+      if (overCapLevel && pivotReady) {
+        if (inCompBool && !isDrop) pivotBonus = 2;
+        else if (isCapAdd && (copies >= 3 || price >= 7)) pivotBonus = 2;
+        else if (inCompBool || isCapAdd) pivotBonus = 1;
+      }
       candList.push({
         id,
         unit: { championId: id, copies },
-        pivotBonus: pivotReady && inCompBool && (cost >= 3 || copies >= 3) ? 1 : 0,
-        inComp: inCompBool ? 1 : 0,
+        pivotBonus,
+        inComp: inCompBool || isCapAdd ? 1 : 0,
         threePlus: copies >= 3 ? 1 : 0,
         inKept: state.kept.includes(id) ? 1 : 0,
-        negCost: -cost,
+        negCost: -price,
       });
     }
     const used = new Uint8Array(candList.length);
@@ -1829,11 +1897,13 @@ function computeFieldBoard(state: SimState, comp: Comp, guide?: GuideFinish): { 
         chosenUnits.pop();
 
         const k0 = score.damage > 0 && score.tank > 0 ? 1 : 0;
-        let k1 = 0;
-        for (let t = 0; t < score.activeTraits.length; t += 1) {
-          if (compTraitSet.has(score.activeTraits[t]!)) {
-            k1 = 1;
-            break;
+        let k1 = overCapLevel && capAdd != null && capAdd.has(cand.id) ? 1 : 0;
+        if (k1 === 0) {
+          for (let t = 0; t < score.activeTraits.length; t += 1) {
+            if (compTraitSet.has(score.activeTraits[t]!)) {
+              k1 = 1;
+              break;
+            }
           }
         }
         const k2 = cand.pivotBonus;
@@ -1906,6 +1976,7 @@ function getCachedFieldEntry(state: SimState, comp: Comp, guide?: GuideFinish): 
     roster: activeRoster,
     unlockPath: SHOP_RULES.unlockPath,
     hyperpopUnlock: SHOP_RULES.hyperpopUnlock,
+    inLobby: state.inLobby,
     compId: comp.id,
     guideLevel: guide ? guide.level : -1,
     level: state.level,
@@ -2034,8 +2105,44 @@ function targetTankCopies(comp: Comp, tankId: string | null): number {
   return 3;
 }
 
-function copyCap(comp: Comp, guide: GuideFinish, id: string): number {
+function isReachableLateCap(state: SimState, comp: Comp, guide: GuideFinish, id: string): boolean {
+  if (!state.inLobby || state.level < guide.level) return false;
+  if (!lateCapAddSet(comp).has(id)) return false;
+  if (SET19_UNLOCK_SET.has(id) && !state.unlockedStage[id]) return false;
+  return true;
+}
+
+function canHoldFourCostThreeStar(state: SimState | undefined, comp: Comp, guide: GuideFinish, id: string): boolean {
+  if (!state || !state.inLobby || state.level < 8) return false;
+  if (comp.threeStar.includes(id)) return true;
+  const tankId = finishTankId(comp) ?? comp.tankId;
+  if (id !== comp.carryId && id !== tankId) return false;
+  if (costOf(id) !== 4) return false;
+  const have = state.owned[id] ?? 0;
+  if (have < 3) return false;
+  const pool = state.pool[poolKey(id)] ?? 0;
+  // Uncontested in the 8-player lobby: at most 1 copy held across all 7 opponents (out of 10 in pool)
+  if (have + pool < 9) return false;
+  if (!boardReady(state, comp, guide)) return false;
+  if (have >= 5) return true;
+  return state.gold >= 46;
+}
+
+function activelyChasingFourCostThreeStar(state: SimState, comp: Comp, guide: GuideFinish): boolean {
+  if (!state.inLobby || state.level < 8 || !boardReady(state, comp, guide)) return false;
+  const tankId = finishTankId(comp) ?? comp.tankId;
+  for (const id of [comp.carryId, tankId]) {
+    if (!id || costOf(id) !== 4 || comp.threeStar.includes(id)) continue;
+    const have = state.owned[id] ?? 0;
+    const pool = state.pool[poolKey(id)] ?? 0;
+    if (have >= 5 && have < 9 && have + pool >= 9) return true;
+  }
+  return false;
+}
+
+function copyCap(comp: Comp, guide: GuideFinish, id: string, state?: SimState): number {
   if (comp.threeStar.includes(id)) return 9;
+  if (canHoldFourCostThreeStar(state, comp, guide, id)) return 9;
   if (id === comp.carryId) return targetCarryCopies(comp, guide);
   return 3;
 }
@@ -2065,9 +2172,10 @@ function offerValue(
   board: { full: boolean; strong: boolean; needDamage: boolean; needTank: boolean; fieldedIds: ReadonlySet<string>; carryHolder: string | null; tankHolder: string | null },
   tankId: string | null,
 ): number {
-  const cap = copyCap(comp, guide, id);
+  const cap = copyCap(comp, guide, id, state);
   const have = state.owned[id] ?? 0;
-  if (!shares(comp, id) || have >= cap) return 0;
+  const lateCapUnit = isReachableLateCap(state, comp, guide, id);
+  if ((!shares(comp, id) && !lateCapUnit) || have >= cap) return 0;
 
   const stageNum = roundMajor(state.roundId || state.shopStage);
   const isEarlyBuildup = stageNum === 2 || stageNum === 3;
@@ -2082,6 +2190,7 @@ function offerValue(
   const needFinal = isFinal && have < 1;
   const sides = unitSides(id);
   const cost = costOf(id);
+  const price = priceOf(id);
 
   // Stage 2-1 ~ 3-7: keep pairs & complete 2-stars on fielded 1–3 cost buildup units (prioritizing tanks & item holders)
   if (isEarlyBuildup && cost <= 3 && have >= 1 && have < 3) {
@@ -2094,18 +2203,30 @@ function offerValue(
     }
   }
 
-  // Stage 4-2+ / at guide level: upgrade core carry & tank to 2★, acquire missing final units, and 2★ final comp units
+  // Stage 4-2+ / at guide level: upgrade core carry & tank to 2★, acquire missing final units, 2★ final/late-cap units, or uncontested 4-cost 3★
   if (atPivotOrLater) {
     if (needCarry) return 700 + have * 25;
     if (needTankUnit) return 560 + have * 25;
     if (needFinal) return 420 + cost * 15;
+    if (cap === 9 && !comp.threeStar.includes(id) && have >= 3) {
+      // Hold copies 4..5 only when preserving 50G interest; commit hard once >=5 copies are owned
+      if (have < 5 && state.gold - price < 50) return 0;
+      if (benchSlotsUsed(state.owned, board.fieldedIds) >= BENCH_SLOTS && have !== 5 && have !== 8) return 0;
+      return (have >= 5 ? 640 : 230) + have * 25;
+    }
+    if (lateCapUnit && have < 3 && (state.level > comp.units.length || (boardReady(state, comp, guide) && state.gold - price >= 30))) {
+      if (state.level <= comp.units.length && benchSlotsUsed(state.owned, board.fieldedIds) >= BENCH_SLOTS && have !== 2) return 0;
+      return (price >= 7 ? 390 : 320) + price * 15 + have * 25;
+    }
     if (comp.units.includes(id) && have < cap) {
       return 240 + cost * 25 + have * 20;
     }
     if (state.level > comp.units.length && cost >= 3 && (!board.full || board.fieldedIds.has(id))) {
-      return (completesTrait(comp, [...board.fieldedIds], id) ? 260 : 180) + cost * 15 + have * 15;
+      return (completesTrait(comp, [...board.fieldedIds], id) ? 260 : 180) + price * 15 + have * 15;
     }
   }
+
+  if (!shares(comp, id)) return 0;
 
   if (
     !stillWanted({
@@ -2174,12 +2295,12 @@ function buyShop(state: SimState, slots: readonly string[], comp: Comp, guide: G
   const bought = slots.map(() => false);
   let boughtAny = false;
   const order = slots
-    .map((id, index) => ({ id, index, price: costOf(id), value: offerValue(state, comp, guide, id, action, board, tankId) }))
+    .map((id, index) => ({ id, index, price: priceOf(id), value: offerValue(state, comp, guide, id, action, board, tankId) }))
     .sort((left, right) => right.value - left.value || left.price - right.price || left.index - right.index);
   for (const row of order) {
     if (bought[row.index]) continue;
     const have = state.owned[row.id] ?? 0;
-    if (have >= copyCap(comp, guide, row.id)) continue;
+    if (have >= copyCap(comp, guide, row.id, state)) continue;
     const value = boughtAny ? offerValue(state, comp, guide, row.id, action, board, tankId) : row.value;
     if (value <= 0) continue;
     const price = row.price;
@@ -2229,12 +2350,12 @@ function buyShop(state: SimState, slots: readonly string[], comp: Comp, guide: G
     const index = slots.lastIndexOf(promise.id);
     const didBuy = index >= 0 && bought[index] === true;
     const have = state.owned[promise.id] ?? 0;
-    const price = costOf(promise.id);
+    const price = priceOf(promise.id);
     const value = offerValue(state, comp, guide, promise.id, action, board, tankId);
     let reason = "buyable";
     if (!promise.placed) reason = "not-placed";
     else if (slots.at(-1) !== promise.id) reason = slots.includes(promise.id) ? "not-rightmost" : "missing-from-shop";
-    else if (have >= copyCap(comp, guide, promise.id) && !didBuy) reason = "cap";
+    else if (have >= copyCap(comp, guide, promise.id, state) && !didBuy) reason = "cap";
     else if (value <= 0 && !didBuy) reason = "not-wanted";
     else if (goldBefore < price) reason = "no-gold";
     else if (goldBefore - price < floor) reason = "level-floor";
@@ -2327,7 +2448,17 @@ function fullCapReady(state: SimState, comp: Comp, guide: GuideFinish): boolean 
     if (wantsUnlock(comp, id) && !state.unlockedStage[id]) continue;
     if ((odds[costOf(id) - 1] ?? 0) <= 0) continue;
     if ((state.pool[poolKey(id)] ?? 0) <= 0) continue;
-    if ((state.owned[id] ?? 0) < copyCap(comp, guide, id)) return false;
+    if ((state.owned[id] ?? 0) < copyCap(comp, guide, id, state)) return false;
+  }
+  if (state.inLobby && state.level > comp.units.length) {
+    const field = fieldBoard(state, comp, guide);
+    if (field.units.length < state.level) return false;
+    for (const u of field.units) {
+      if (comp.units.includes(u.championId)) continue;
+      if ((odds[costOf(u.championId) - 1] ?? 0) <= 0) continue;
+      if ((state.pool[poolKey(u.championId)] ?? 0) <= 0) continue;
+      if ((state.owned[u.championId] ?? 0) < 3) return false;
+    }
   }
   return true;
 }
@@ -2437,7 +2568,18 @@ function applyLateStageShop(
     return "save";
   }
 
-  // Core carry & main tank are stabilized at 2★+: push Level 9 when affordable, then roll to 2★ remaining comp units
+  // Route B: Uncontested 4-cost 3★ win-out when >=5 copies of an uncontested 4-cost carry/tank are already held
+  if (activelyChasingFourCostThreeStar(state, comp, guide)) {
+    const chaseFloor = Math.max(minHold(), critical ? 0 : inDanger ? 10 : stageNum >= 6 ? 10 : 20);
+    if (state.gold > chaseFloor + 2) {
+      rerollRound(state, rng, comp, guide, chaseFloor, stage, got, true);
+      return "reroll";
+    }
+    buyShop(state, rollShop(state, rng), comp, guide, "save", chaseFloor);
+    return "save";
+  }
+
+  // Route A1: Core carry & main tank stabilized at 2★+: push Level 9 when affordable, then roll for Lv9 5-cost/7G cap
   if (state.level < 9) {
     const lvGold = goldForOneLevel(state.level, state.xp, state.cheaper);
     if (!leveledNaturally && lvGold > 0 && state.gold >= lvGold + Math.max(minHold(), inDanger ? 4 : 12)) {
@@ -2464,6 +2606,33 @@ function applyLateStageShop(
     }
     buyShop(state, rollShop(state, rng), comp, guide, "save", Math.max(minHold(), interestFloor(state.gold)));
     return "save";
+  }
+
+  // Route A2: At Level 9, ensure 9th slot cap unit is fielded & stabilized, then push Level 10 when healthy & rich
+  if (state.inLobby && state.level === 9 && !inDanger) {
+    const field = fieldBoard(state, comp, guide);
+    const hasNineUnits = field.units.length >= 9;
+    const lv9CapReady = hasNineUnits && (fullCapReady(state, comp, guide) || state.gold >= 64);
+    if (lv9CapReady) {
+      const lv10Gold = goldForOneLevel(state.level, state.xp, state.cheaper);
+      if (!leveledNaturally && lv10Gold > 0 && state.gold >= lv10Gold + Math.max(minHold(), 12)) {
+        buyOneLevel(state, minHold());
+        rerollRound(state, rng, comp, guide, Math.max(minHold(), 10), stage, got, true);
+        return "level";
+      }
+      if (state.gold > 50) {
+        let guard = 0;
+        while (state.level < 10 && state.gold - XP_BUY_GOLD >= Math.max(50, minHold()) && guard < 22) {
+          guard += 1;
+          state.gold -= XP_BUY_GOLD;
+          state.spent += XP_BUY_GOLD;
+          state.xp += XP_BUY_AMOUNT;
+          levelUp(state);
+        }
+        buyShop(state, rollShop(state, rng), comp, guide, "level", Math.max(50, minHold()));
+        return "level";
+      }
+    }
   }
 
   const capFloor = Math.max(minHold(), critical ? 0 : inDanger ? 10 : stageNum >= 6 ? 10 : 30);
@@ -2503,8 +2672,8 @@ function applyShopAction(
 function refundCopies(state: SimState, id: string, nextCopies: number) {
   const have = state.owned[id] ?? 0;
   if (nextCopies >= have) return;
-  const cost = costOf(id);
-  state.gold += sellValue(cost, have) - sellValue(cost, nextCopies);
+  const price = priceOf(id);
+  state.gold += sellValue(price, have) - sellValue(price, nextCopies);
   const key = poolKey(id);
   state.pool[key] = (state.pool[key] ?? 0) + (have - nextCopies);
   if (nextCopies <= 0) delete state.owned[id];
@@ -2520,10 +2689,12 @@ function sellSpare(state: SimState, comp: Comp, guide: GuideFinish) {
   const stageNum = roundMajor(state.roundId);
   const keepBuildupPairs = stageNum === 2 || stageNum === 3;
   const pivoting = stageNum >= 4 && state.level >= guide.level && comp.pattern === "item-holder";
+  const capAdd = state.inLobby && state.level >= guide.level ? lateCapAddSet(comp) : null;
 
   for (const id of Object.keys(state.owned)) {
-    const cap = copyCap(comp, guide, id);
-    const final = comp.units.includes(id) || id === comp.carryId || id === tank;
+    const cap = copyCap(comp, guide, id, state);
+    const isCapTarget = capAdd != null && capAdd.has(id);
+    const final = comp.units.includes(id) || id === comp.carryId || id === tank || isCapTarget;
     const have = state.owned[id] ?? 0;
     if (final || fielded.has(id) || !strong) {
       if (pivoting && !final && fielded.has(id) && have === 2 && state.gold < 30) {
@@ -2544,7 +2715,7 @@ function sellSpare(state: SimState, comp: Comp, guide: GuideFinish) {
   if (benchSlotsUsed(state.owned, fielded) > BENCH_SLOTS) {
     const trimOrder = Object.keys(state.owned)
       .filter((id) => {
-        const final = comp.units.includes(id) || id === comp.carryId || id === tank;
+        const final = comp.units.includes(id) || id === comp.carryId || id === tank || (capAdd != null && capAdd.has(id));
         return !final && (state.owned[id] ?? 0) > (fielded.has(id) ? 1 : 0);
       })
       .sort((a, b) => {
@@ -2740,9 +2911,48 @@ function placeableItems(state: SimState): number {
   return state.components.length + state.completed.length;
 }
 
-function meetsUnlock(state: SimState, check: UnlockCheck, combatGold: number | null): boolean {
+function activeNonUniqueTraitCount(state: SimState, comp?: Comp, guide?: GuideFinish): number {
+  const units: FieldUnit[] =
+    comp != null
+      ? fieldBoard(state, comp, guide).units
+      : Object.entries(state.owned)
+          .filter(([, c]) => c > 0)
+          .map(([championId, copies]) => ({ championId, copies }));
+  const counts = new Map<string, number>();
+  for (const u of units) {
+    if (u.copies <= 0) continue;
+    for (const tid of champById.get(u.championId)?.traits ?? []) {
+      counts.set(tid, (counts.get(tid) ?? 0) + 1);
+    }
+  }
+  for (const itemId of state.completed) {
+    if (!itemId.endsWith("_Emblem")) continue;
+    const targetLower = itemId.slice(0, -"_Emblem".length).toLowerCase();
+    for (const tid of traitById.keys()) {
+      if (tid.toLowerCase() === targetLower) {
+        counts.set(tid, (counts.get(tid) ?? 0) + 1);
+        break;
+      }
+    }
+  }
+  let active = 0;
+  for (const [tid, cnt] of counts) {
+    if (tid.endsWith("_UniqueTrait") || tid.endsWith("_IndieTrait") || tid.endsWith("_SuperstarTrait")) continue;
+    const bp = traitById.get(tid)?.breakpoints[0];
+    if (bp != null && cnt >= bp) active += 1;
+  }
+  return active;
+}
+
+function meetsUnlock(state: SimState, check: UnlockCheck, combatGold: number | null, comp?: Comp, guide?: GuideFinish): boolean {
   if (check.kind === "front") return true;
   if (check.kind === "gold") return combatGold != null && combatGold >= check.gold;
+  if (check.kind === "streak") {
+    return combatGold != null && (state.winStreak >= check.winStreak || state.lossStreak >= check.lossStreak);
+  }
+  if (check.kind === "non-unique-traits") {
+    return activeNonUniqueTraitCount(state, comp, guide) >= check.count;
+  }
   if (check.kind === "holder") {
     return (state.owned[check.unitId] ?? 0) >= check.copies && placeableItems(state) >= check.items;
   }
@@ -2790,14 +3000,34 @@ function wantsUnlock(comp: Comp, id: string): boolean {
 }
 
 /** Flag off grants one copy outside the shop and only for a published check. A null check stays ungranted. */
-function applyUnlocks(state: SimState, comp: Comp, combatGold: number | null, got: Set<string>, stage: string) {
+function applyUnlocks(state: SimState, comp: Comp, combatGold: number | null, got: Set<string>, stage: string, guide?: GuideFinish) {
   for (const def of unlocksFor(comp)) {
     if (!def.check || got.has(def.championId) || state.unlockedStage[def.championId]) continue;
     if (!SHOP_RULES.unlockShop && (state.owned[def.championId] ?? 0) > 0) continue;
     if (def.level != null && state.level < def.level) continue;
-    if (!meetsUnlock(state, def.check, combatGold)) continue;
+    if (!meetsUnlock(state, def.check, combatGold, comp, guide)) continue;
     if (SHOP_RULES.unlockShop) openShopUnlock(state, def.championId, stage);
     else state.owned[def.championId] = 1;
+    got.add(def.championId);
+  }
+}
+
+function applyLateCapUnlocks(
+  state: SimState,
+  comp: Comp,
+  guide: GuideFinish,
+  combatGold: number | null,
+  got: Set<string>,
+  stage: string,
+) {
+  if (!state.inLobby || !SHOP_RULES.unlockShop) return;
+  const capAdd = lateCapAddSet(comp);
+  for (const def of activeRoster?.unlocks ?? []) {
+    if (!def.check || comp.units.includes(def.championId) || !capAdd.has(def.championId)) continue;
+    if (got.has(def.championId) || state.unlockedStage[def.championId]) continue;
+    if (def.level != null && state.level < def.level) continue;
+    if (!meetsUnlock(state, def.check, combatGold, comp, guide)) continue;
+    openShopUnlock(state, def.championId, stage);
     got.add(def.championId);
   }
 }
@@ -3359,8 +3589,13 @@ function stepSeat(
   if (step.kind === "creep" || step.id === "1-4") giveCreep(state, comp, step.stage, rng);
   const combatGold = step.kind === "combat" ? state.gold : null;
   state.gold += interestGold(state.gold);
+  if (index >= start && (index <= end || lobbyHp !== undefined)) {
+    applyUnlocks(state, comp, combatGold, seat.granted, step.id, guide);
+    if (lobbyHp !== undefined && index >= unitAt) {
+      applyLateCapUnlocks(state, comp, guide, combatGold, seat.granted, step.id);
+    }
+  }
   if (index >= start && index <= end) {
-    applyUnlocks(state, comp, combatGold, seat.granted, step.id);
     if ((step.id === "4-2" || step.id === "4-5") && step.id !== playStage) {
       const early = fieldBoard(state, comp, guide);
       const marked = itemSnapshot(state, comp, early.units);
@@ -3656,7 +3891,10 @@ function playHealthLobby(
     const carryTwoStar = board ? board.units.some((u) => u.id === seat.comp.carryId && u.star >= 2) : false;
     stages.push({ id: stepId, score, hp: row.hp, twoStarCount, carryTwoStar });
   };
-  for (const seat of seats) openSeat(seat);
+  for (const seat of seats) {
+    seat.state.inLobby = true;
+    openSeat(seat);
+  }
   for (let index = 0; index < ROUNDS.length && health[0]?.place == null; index += 1) {
     const step = ROUNDS[index];
     if (!step) break;

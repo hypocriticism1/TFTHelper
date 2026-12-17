@@ -98,7 +98,10 @@ export function __traceHealthLobbyGame(comp, guide, actions, trialSeed, mode, sa
     stages.push({ id: stepId, score, hp: row.hp, twoStarCount, carryTwoStar });
   };
 
-  for (const seat of seats) openSeat(seat);
+  for (const seat of seats) {
+    seat.state.inLobby = true;
+    openSeat(seat);
+  }
 
   for (let index = 0; index < ROUNDS.length && health[0]?.place == null; index += 1) {
     const step = ROUNDS[index];

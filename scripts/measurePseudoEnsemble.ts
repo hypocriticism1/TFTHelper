@@ -590,7 +590,7 @@ if (!isMainThread) {
           const s51 = r.stages.find((s) => s.id === "5-1");
           const pub = r.publicPlace == null ? "n/a" : r.publicPlace.toFixed(2);
           console.log(
-            `  ${r.compId.padEnd(28)} [${r.split.slice(0, 3)}] mean=${r.meanPlace.toFixed(2)} (pub=${pub}) top4=${(r.top4.p * 100).toFixed(1)}% | 2★ 3-2:${(s32?.meanTwoStars ?? 0).toFixed(2)} 4-2:${(s42?.meanTwoStars ?? 0).toFixed(2)} 5-1:${(s51?.meanTwoStars ?? 0).toFixed(2)} | 5-1 carry2★:${((s51?.carryTwoStarRate ?? 0) * 100).toFixed(1)}%`,
+            `  ${r.compId.padEnd(28)} [${r.split.slice(0, 3)}] mean=${r.meanPlace.toFixed(2)} (pub=${pub}) top4=${(r.top4.p * 100).toFixed(1)}% win=${(r.first.p * 100).toFixed(1)}% | 2★ 3-2:${(s32?.meanTwoStars ?? 0).toFixed(2)} 4-2:${(s42?.meanTwoStars ?? 0).toFixed(2)} 5-1:${(s51?.meanTwoStars ?? 0).toFixed(2)} | 5-1 carry2★:${((s51?.carryTwoStarRate ?? 0) * 100).toFixed(1)}%`,
           );
         }
       }

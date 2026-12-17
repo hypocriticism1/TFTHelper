@@ -12,6 +12,8 @@ export type Champion = {
   id: string;
   name: string;
   cost: 1 | 2 | 3 | 4 | 5;
+  /** Published shop purchase gold when higher than tier `cost` (e.g. Set 19 7-gold unlock finishers). */
+  shopGold?: number;
   traits: string[];
   icon: string;
 };

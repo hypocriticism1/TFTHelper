@@ -303,6 +303,67 @@ function LiveCombatPanel({ report }: { report: LiveCombatReport }) {
           </ol>
         </div>
       )}
+
+      {report.lateCap && (
+        <div className="upgrade-block" aria-label="완성 이후 1등 고점 플랜">
+          <h5>
+            8레벨 완성 이후 1등 고점 플랜{" "}
+            <small className="muted">
+              ({report.lateCap.finalLevels.map((f) => `Lv.${f.level} 평균 ${f.avgPlace.toFixed(2)}등`).join(" → ")})
+            </small>
+          </h5>
+          <ul className="upgrade-list">
+            {report.lateCap.capOptions.slice(0, 4).map((opt) => {
+              const addNames = opt.addIds.map((id) => champion(id).name).join(" + ");
+              const dropText = opt.dropIds.length > 0 ? ` (${opt.dropIds.map((id) => champion(id).name).join(", ")} 교체)` : "";
+              const lead = opt.addIds[0] ? champion(opt.addIds[0]) : null;
+              return (
+                <li key={`${opt.level}:${opt.addIds.join(",")}:${opt.dropIds.join(",")}`} className="upgrade-row">
+                  <span className="upgrade-kind upgrade-kind--synergy">Lv.{opt.level} 캡</span>
+                  <div className="upgrade-icons">
+                    {lead && <Portrait src={lead.icon} alt={lead.name} size={32} />}
+                  </div>
+                  <div className="upgrade-body">
+                    <strong>
+                      +{addNames}
+                      {dropText}
+                    </strong>
+                    <small>
+                      {opt.needsUnlock ? "후반 해금 피스 · " : "일반 상점 5코 · "}표본 {opt.games.toLocaleString()}판
+                    </small>
+                  </div>
+                  <div className="upgrade-delta">
+                    <strong className="delta-pos">{opt.avgPlace.toFixed(2)}등</strong>
+                    <small>관측 평균</small>
+                  </div>
+                </li>
+              );
+            })}
+            {report.lateCap.subCarries.slice(0, 2).map((sub) => {
+              const subChamp = champion(sub.unitId);
+              const itemNames = sub.items.map((id) => itemFace(id).name).join(" · ");
+              return (
+                <li key={`sub:${sub.unitId}`} className="upgrade-row">
+                  <span className="upgrade-kind upgrade-kind--craft">서브 캐리</span>
+                  <div className="upgrade-icons">
+                    <Portrait src={subChamp.icon} alt={subChamp.name} size={32} />
+                  </div>
+                  <div className="upgrade-body">
+                    <strong>
+                      {subChamp.name} 후반 아이템: {itemNames}
+                    </strong>
+                    <small>5~6스테이지 여분 완성템 분배 ({sub.games.toLocaleString()}판)</small>
+                  </div>
+                  <div className="upgrade-delta">
+                    <strong className="delta-pos">{sub.avgPlace.toFixed(2)}등</strong>
+                    <small>관측 평균</small>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      )}
     </section>
   );
 }

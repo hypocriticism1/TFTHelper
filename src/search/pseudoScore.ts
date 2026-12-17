@@ -456,6 +456,34 @@ function boardEffects(board: ScoreBoard, n0: number, minGames: number, excludeKe
  * In `COMBAT_ROWS`, finished Level-8 boards already have 2★ 3–4 cost cores (so their differential is 0),
  * whereas unupgraded 1★ 4-cost pivot boards in live games must not receive full 2★ comp placement.
  */
+function buildHighCostThreeStarPrior(set: ScoreSet): Readonly<Record<number, Rate>> {
+  const table = SETS[set];
+  const costs = CHAMPS_COST[set];
+  const acc: Record<number, [number, number]> = {};
+  for (const [key, rate] of Object.entries(table.stars)) {
+    if (!key.endsWith("@3") || rate[0] <= 0) continue;
+    const id = key.slice(0, -2);
+    const cost = costs.get(id) ?? 1;
+    if (cost < 4) continue;
+    const cur = acc[cost] ?? [0, 0];
+    cur[0] += rate[0];
+    cur[1] += rate[1];
+    acc[cost] = cur;
+  }
+  return acc;
+}
+
+const HIGH_COST_THREE_STAR_PRIOR: Record<ScoreSet, Readonly<Record<number, Rate>>> = {
+  "19": buildHighCostThreeStarPrior("19"),
+  "18": buildHighCostThreeStarPrior("18"),
+};
+
+/**
+ * Published star-tier placement differential for 3–4 cost core units still at 1★ (vs 2★ standard),
+ * 5-cost 2★ upgrades (vs 1★ standard on live/lobby boards), and 3★ upgrades (vs 2★),
+ * using shrunk `PSEUDO_PUBLIC` star tables (with hierarchical tier pooling for rare 4/5-cost 3★ rows).
+ * In `COMBAT_ROWS`, finished Level-8 boards have no 4/5-cost 3★ rows and no `roundId`, preserving 100% of predictions.
+ */
 function coreStarDifferential(board: ScoreBoard): number {
   const progress = stageProgress(board.stage, board.roundId);
   if (progress < 3.0) return 0;
@@ -467,9 +495,25 @@ function coreStarDifferential(board: ScoreBoard): number {
   const starShrink = 1000;
   let liftPlaces = 0;
   for (const held of seen) {
-    if (held.star === 2) continue;
     const cost = costs.get(held.id) ?? 1;
     const itemized = held.itemIds.length > 0;
+    if (held.star === 2) {
+      // On live/lobby boards, 5-cost & 7-gold cap units baseline at 1★ in 8-unit comp tables; credit 1★ -> 2★ upgrade
+      if (board.roundId != null && cost >= 5) {
+        const baseRate = table.units[held.id];
+        const uShrunk =
+          baseRate && baseRate[0] > 0
+            ? means.units - shrunkDelta(baseRate[1] / baseRate[0], baseRate[0], starShrink, means.units)
+            : means.units;
+        const uStarBase = uShrunk + (means.stars - means.units);
+        const dOne = deltaOf(table.stars[`${held.id}@1`], starShrink, uStarBase) ?? 0;
+        const dTwo = deltaOf(table.stars[`${held.id}@2`], starShrink, uStarBase);
+        if (dTwo != null && dTwo > dOne) {
+          liftPlaces += (dTwo - dOne) * (itemized ? 0.28 : 0.16) * stageScale;
+        }
+      }
+      continue;
+    }
     // Unitemized 1–2 cost and 5-cost splash units are routinely 1★ on finished boards
     if (held.star === 1 && !itemized && (cost < 3 || cost >= 5)) continue;
     const baseRate = table.units[held.id];
@@ -479,12 +523,32 @@ function coreStarDifferential(board: ScoreBoard): number {
         : means.units;
     const uStarBase = uShrunk + (means.stars - means.units);
     const dTwo = deltaOf(table.stars[`${held.id}@2`], starShrink, uStarBase) ?? 0;
-    const dCur = deltaOf(table.stars[`${held.id}@${held.star}`], starShrink, uStarBase);
+    let dCur: number | null = null;
+    if (held.star >= 3 && cost >= 4) {
+      const tierPool = HIGH_COST_THREE_STAR_PRIOR[board.set][cost] ?? HIGH_COST_THREE_STAR_PRIOR[board.set][4];
+      const tierDelta = deltaOf(tierPool, 100, uStarBase);
+      const ownRate = table.stars[`${held.id}@3`];
+      if (ownRate && ownRate[0] > 0 && tierDelta != null) {
+        const tierPlace = uStarBase - tierDelta;
+        const unitPlace = (ownRate[0] * (ownRate[1] / ownRate[0]) + 30 * tierPlace) / (ownRate[0] + 30);
+        dCur = uStarBase - unitPlace;
+      } else {
+        dCur = tierDelta;
+      }
+    } else {
+      dCur = deltaOf(table.stars[`${held.id}@${held.star}`], starShrink, uStarBase);
+    }
     if (dCur == null) continue;
     const diff = dCur - dTwo;
     const weight =
       held.star >= 3
-        ? itemized ? 0.38 : 0.18
+        ? cost >= 4
+          ? itemized
+            ? 0.75
+            : 0.55
+          : itemized
+            ? 0.38
+            : 0.18
         : itemized
           ? cost >= 4 ? 0.36 : cost === 3 ? 0.26 : 0.16
           : cost === 4 ? 0.12 : 0.07;
@@ -623,7 +687,7 @@ export function matchedBlend(
   n0: number,
   overlapFloor: number,
   excludeKey: string | null,
-): { place: number; alpha: number; overlap: number } | null {
+): { place: number; alpha: number; overlap: number; units: ReadonlySet<string> } | null {
   const progress = stageProgress(board.stage, board.roundId);
   const stageRamp = clip01((progress - STAGE_RAMP_START) / (STAGE_RAMP_END - STAGE_RAMP_START));
   if (stageRamp <= 0) return null;
@@ -658,7 +722,48 @@ export function matchedBlend(
   const baseline = SETS[board.set].baseline;
   const weight = best.n / (best.n + n0);
   const place = baseline * (1 - weight) + weight * (best.sum / best.n);
-  return { place, alpha, overlap: best.overlap };
+  return { place, alpha, overlap: best.overlap, units: best.units };
+}
+
+function traitDeltaSum(set: ScoreSet, traits: readonly ScoreTrait[], n0: number): number {
+  const table = SETS[set];
+  const mean = TABLE_MEANS[set].traits;
+  let total = 0;
+  for (const row of traits) {
+    const index = breakpointIndex(set, row.id, row.count);
+    if (index == null) continue;
+    const effect = deltaOf(table.traits[`${row.id}@${index}`], n0, mean);
+    if (effect != null) total += effect;
+  }
+  return total;
+}
+
+/**
+ * Marginal unit-quality and trait-breakpoint lift of 9th/10th units above a matched 8-unit comp,
+ * using locked calibration Ridge slopes (`PAIR_WEIGHTS[1]`, `PAIR_WEIGHTS[3]`).
+ * Evaluates to 0 on all <=8-unit boards (preserving 100% of `COMBAT_ROWS` predictions).
+ */
+function extraCapDifferential(board: ScoreBoard, matchedUnits: ReadonlySet<string>, n0: number): number {
+  const seen = [...new Map(board.units.map((unit) => [unit.id, unit])).values()];
+  if (seen.length <= 8) return 0;
+  const extra = seen.filter((unit) => !matchedUnits.has(unit.id));
+  if (extra.length === 0) return 0;
+  const table = SETS[board.set];
+  const means = TABLE_MEANS[board.set];
+  let extraUnitSum = 0;
+  for (const held of extra) {
+    const d =
+      deltaOf(table.stars[`${held.id}@${held.star}`], 1000, means.stars) ??
+      deltaOf(table.units[held.id], 1000, means.units) ??
+      0;
+    if (d > 0) extraUnitSum += d;
+  }
+  const fullTraits = board.traits.length > 0 ? board.traits : traitsFromUnits(seen.map((u) => u.id), board.set);
+  const baseTraits = traitsFromUnits([...matchedUnits], board.set);
+  const extraTrait = Math.max(0, traitDeltaSum(board.set, fullTraits, n0) - traitDeltaSum(board.set, baseTraits, n0));
+  const unitSlope = Math.abs(PAIR_WEIGHTS[1] ?? 0);
+  const traitSlope = Math.abs(PAIR_WEIGHTS[3] ?? 0);
+  return (extraUnitSum / seen.length) * unitSlope + extraTrait * traitSlope;
 }
 
 function predictRow(
@@ -1042,7 +1147,7 @@ export function pseudoPlace(board: ScoreBoard, mode: ScoreMode, excludeKey: stri
   if (mode === "full") {
     const blended = matchedBlend(board, n0, PSEUDO_FIT.overlapFloor, excludeKey);
     if (blended != null) {
-      const compTarget = blended.place - starLift;
+      const compTarget = blended.place - starLift - extraCapDifferential(board, blended.units, n0);
       const place = (1 - blended.alpha) * reg + blended.alpha * compTarget;
       return { place, score: -place, matched: true, alpha: blended.alpha, table: effects.table };
     }
