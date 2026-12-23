@@ -1,0 +1,11 @@
+{
+ "tft_set": "TFTSet19",
+ "max_avg": 4.4,
+ "min_games": 50000,
+ "comment": "names: 캐리 apiName별로 사람이 정한 덱 이름. 없으면 '특성 캐리'로 자동 작명.",
+ "names": {
+  "DA_Qiyana19": "무법자 키아나", "DA_Draven19": "일류 비트 드레이븐", "DA_Kayle19": "신속타격대 케일",
+  "DA_Jhin19": "클래식 진", "DA_Ashe19": "비치 팝 애쉬", "DA_Mordekaiser19": "펜타킬 모데카이저",
+  "DA_Jax19": "경호대 잭스", "DA_Vayne19": "전쟁기계 베인", "DA_Jinx19": "징크스 유미"
+ }
+}

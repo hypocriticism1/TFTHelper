@@ -1,0 +1,25 @@
+<p>매일 올라오는 롤토체스 덱 통계를 모아 둔 곳입니다. 최신 글이 맨 위에 있습니다.</p>
+<div id="tft-snapshots">불러오는 중입니다.</div>
+<script>
+(function () {
+  var box = document.getElementById("tft-snapshots"), found = [];
+  function show() {
+    box.textContent = found.length ? "" : "아직 올라온 스냅샷이 없습니다.";
+    found.forEach(function (e) {
+      var link = e.link.filter(function (l) { return l.rel === "alternate"; })[0]; if (!link) return;
+      var a = document.createElement("a"); a.href = link.href;
+      a.style.cssText = "display:flex;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid #ddd;text-decoration:none";
+      if (e.media$thumbnail) { var i = document.createElement("img"); i.src = e.media$thumbnail.url; i.alt = ""; i.width = 64; i.height = 64; i.style.cssText = "object-fit:cover;border-radius:8px;flex:none"; a.appendChild(i); }
+      var s = document.createElement("span"); s.textContent = e.title.$t; a.appendChild(s); box.appendChild(a);
+    });
+  }
+  function load(start) {
+    fetch("/feeds/posts/summary?alt=json&max-results=150&start-index=" + start).then(function (r) { return r.json(); }).then(function (d) {
+      var es = d.feed.entry || [];
+      es.forEach(function (e) { if (e.title.$t.indexOf("롤체 스냅샷") === 0) found.push(e); });
+      if (es.length && start < 1500) load(start + es.length); else show();
+    }).catch(function () { if (found.length) show(); else box.textContent = "목록을 불러오지 못했습니다. 잠시 뒤 다시 열어 주세요."; });
+  }
+  load(1);
+})();
+</script>
