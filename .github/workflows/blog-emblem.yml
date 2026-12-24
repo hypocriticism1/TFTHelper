@@ -1,7 +1,7 @@
 name: 롤체 상징 덱 블로그 글
 on:
   schedule:
-    - cron: "43 23 * * 3" # 한국 시간 매주 목요일 오전 8:43. GitHub 사정에 따라 몇 분에서 수십 분 늦을 수 있다.
+    - cron: "43 23 * * 0,2,4" # 한국 시간 매주 월·수·금 오전 8:43. GitHub 사정에 따라 몇 분에서 수십 분 늦을 수 있다.
   workflow_dispatch:
     inputs:
       post:

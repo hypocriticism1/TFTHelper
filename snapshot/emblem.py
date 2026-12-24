@@ -1,4 +1,4 @@
-"""상징 덱 글 만들기 (매주 목요일 자동 실행).  python3 -I emblem.py [YYYY-MM-DD] [--emblem 안무가] [--feed 파일]
+"""상징 덱 글 만들기 (매주 월·수·금 자동 실행).  python3 -I emblem.py [YYYY-MM-DD] [--emblem 안무가] [--feed 파일]
 기본은 한국 시간 오늘, 통계가 고른 상징, 실제 블로그의 글 목록이다. --feed는 시험용으로 글 목록을 파일에서 읽는다.
 상징마다 "같은 덱, 같은 레벨에서 상징이 있을 때 등수가 얼마나 좋아지나"를 8·9레벨에서 재고, 가장 많이 오르는 상징 하나를 고른다.
 최근 글에서 다룬 상징은 블로그 제목을 보고 쉰다. 오늘 글이 이미 있으면 아무것도 만들지 않는다.
@@ -118,7 +118,7 @@ for lv, b in B.items():
     body_rows += f'<tr><th>{lv}</th><td class="r">{rnd.get(lv, "–")}</td><td><ul>{cells}</ul></td><td class="no">{fmt(N[lv])}</td><td class="p">{fmt(W[lv])}</td></tr>'
 title = f"{short_em} 상징 {d['name']}"
 wear = f'<div class="wear"><p>상징을 많이 끼운 기물</p><ul>{"".join(f"<li><img data-i={pg.icon(u)} alt=><span>{E_(short(u))}</span></li>" for u in hold)}</ul></div>' if hold else ""
-card = f'''<article class="duo" style="--deck:{COLORS[day.toordinal() // 7 % len(COLORS)]}"><header><h2>{E_(title)}</h2><p>{E_(d["how"])}<time>{day:%Y.%m.%d} 기준</time></p></header>
+card = f'''<article class="duo" style="--deck:{COLORS[day.toordinal() % len(COLORS)]}"><header><h2>{E_(title)}</h2><p>{E_(d["how"])}<time>{day:%Y.%m.%d} 기준</time></p></header>
 <div class="emb"><div class="chip{" long" if len(short_em) > 4 else ""}"><b>{E_(short_em)}</b><small>상징</small></div><div class="bars"><p>9레벨 이상에서 1등 확률</p>{bar("on", "상징 있음", W[9]["win"])}{bar("off", "상징 없음", N[9]["win"])}</div>{wear}</div>
 <div class="heroes">{pg.hero("캐리", d["carry"], it[d["carry"]])}{pg.hero("메인 탱커", d["tank"], it[d["tank"]])}</div>
 <table><thead><tr><th>레벨</th><th>라운드</th><th class="l">기물</th><th>평균 등수<br>상징 없음</th><th>평균 등수<br>상징 있음</th></tr></thead><tbody>{body_rows}</tbody></table>
