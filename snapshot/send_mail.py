@@ -15,8 +15,8 @@ post = json.load(open(os.path.join(out, "post", "send.json"), encoding="utf-8"))
 body = open(os.path.join(out, "post", "email.html"), encoding="utf-8").read()
 for name in post["images"]:
     url = f"{base}/{name}"
-    if f'src="{name}"' not in body: sys.exit(f"본문에 {name} 자리가 없어요.")
-    body = body.replace(f'src="{name}"', f'src="{url}"')
+    if f'"{name}"' not in body: sys.exit(f"본문에 {name} 자리가 없어요.")
+    body = body.replace(f'"{name}"', f'"{url}"')
     for i in range(1 if dry else 6):  # 깨진 이미지가 든 글을 올리지 않는다
         try:
             size = len(urllib.request.urlopen(url, timeout=30).read())

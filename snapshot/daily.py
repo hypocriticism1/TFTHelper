@@ -96,8 +96,8 @@ if old: body.append("<p>▲는 지난 글보다 평균 등수가 좋아진 덱�
 good_art = lambda d: " 좋은 유물은 " + E_(", ".join(f'{a["name"]}({a["unit"]})' for a in d["artifacts"])) + "입니다." if d["artifacts"] else ""
 att = []
 for i, d in enumerate(S):
-    att.append(f"{i + 1:02d}.jpg")
-    body.append(f'<h2 id="{anchor(i + 1)}">{i + 1}위 {E_(d["name"])} ({d["avg"]:.2f}등)</h2><p>{E_(d["how"])} 덱입니다. {E_(d["carry_name"])} 아이템은 {E_(", ".join(d["carry_items"]))}, {E_(d["tank_name"])} 아이템은 {E_(", ".join(d["tank_items"]))}입니다.{good_art(d)}</p><p><img src="{att[i]}" alt="{E_(d["name"])} 레벨별 기물" width="480" /></p>{UP}')
+    att += [f"{i + 1:02d}.jpg", f"{i + 1:02d}-wide.jpg"]  # 휴대폰용, PC용
+    body.append(f'<h2 id="{anchor(i + 1)}">{i + 1}위 {E_(d["name"])} ({d["avg"]:.2f}등)</h2><p>{E_(d["how"])} 덱입니다. {E_(d["carry_name"])} 아이템은 {E_(", ".join(d["carry_items"]))}, {E_(d["tank_name"])} 아이템은 {E_(", ".join(d["tank_items"]))}입니다.{good_art(d)}</p><p><picture><source media="(min-width: 800px)" srcset="{att[-1]}" /><img src="{att[-2]}" alt="{E_(d["name"])} 레벨별 기물" style="width:100%;height:auto" /></picture></p>{UP}')
 body.append("<h2>표 보는 법</h2><ul>" + "".join(f"<li>{E_(x)}</li>" for x in note) + "</ul>")
 body.append(f'<p>통계 출처: <a href="https://www.metatft.com">MetaTFT</a> ({upd.month}월 {upd.day}일 {upd:%H:%M} 집계). 이 글은 자동으로 만들어졌습니다. Riot Games는 이 글을 보증하거나 후원하지 않습니다.</p><p>#end</p>')
 open(os.path.join(out, "post", "email.html"), "w", encoding="utf-8").write("\n".join(body))
