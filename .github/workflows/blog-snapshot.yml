@@ -3,6 +3,8 @@ on:
   schedule:
     - cron: "43 23 * * *" # 한국 시간 매일 오전 8:43. GitHub 사정에 따라 몇 분에서 수십 분 늦을 수 있다.
   workflow_dispatch:
+  push: # 병합 전 시험용, 확인 뒤 지운다
+    branches: [claude/project-thread-l53oca]
 permissions:
   contents: read
 concurrency: blog-snapshot
