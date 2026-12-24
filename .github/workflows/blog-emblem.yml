@@ -1,0 +1,61 @@
+name: 롤체 상징 덱 블로그 글
+on:
+  schedule:
+    - cron: "43 23 * * 3" # 한국 시간 매주 목요일 오전 8:43. GitHub 사정에 따라 몇 분에서 수십 분 늦을 수 있다.
+  workflow_dispatch:
+    inputs:
+      post:
+        description: 올릴 글
+        type: choice
+        options: [상징 덱, 프리즘 공략]
+        default: 상징 덱
+      emblem:
+        description: 상징 이름 (예 안무가). 비우면 통계로 고른다
+        type: string
+        default: ""
+permissions:
+  contents: write # 글에 넣을 이미지를 blog-images 브랜치에 올린다
+concurrency: blog-emblem # 토요일 글(blog-snapshot)과 따로 둔다
+jobs:
+  post:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: snapshot
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: pip install pillow==12.0.0
+      - run: npm install --no-audit --no-fund && npx playwright install --with-deps chromium
+      - name: 글 만들기
+        env:
+          POST: ${{ inputs.post }}
+          EMBLEM: ${{ inputs.emblem }}
+        run: |
+          if [ "$POST" = "프리즘 공략" ]; then python3 -I prism.py; else python3 -I emblem.py --emblem "$EMBLEM"; fi
+          # 오늘 글이 이미 있으면 out이 비어 있고, 아래 단계를 건너뛴다
+          if [ -d out ]; then echo "DIR=$(ls out | tail -1)" >> "$GITHUB_ENV"; fi
+      - name: 이미지를 blog-images 브랜치에 올리기
+        if: env.DIR != ''
+        run: |
+          dir=$(mktemp -d)
+          git clone -q --depth 1 -b blog-images "https://x-access-token:${GH_TOKEN}@github.com/$GITHUB_REPOSITORY" "$dir"
+          mkdir -p "$dir/$DIR" && cp "out/$DIR"/post/*.jpg "$dir/$DIR/"
+          cd "$dir" && git add -A
+          git -c user.name=blog-snapshot -c user.email=blog-snapshot@users.noreply.github.com commit -qm "$DIR 이미지" || exit 0
+          git push -q "https://x-access-token:${GH_TOKEN}@github.com/$GITHUB_REPOSITORY" blog-images
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - name: Blogger로 보내기
+        if: env.DIR != ''
+        env:
+          GMAIL_USER: ${{ secrets.GMAIL_USER }}
+          GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
+          BLOGGER_EMAIL: ${{ secrets.BLOGGER_EMAIL }}
+        run: python3 -I send_mail.py "out/$DIR" "https://raw.githubusercontent.com/$GITHUB_REPOSITORY/blog-images/$DIR"
