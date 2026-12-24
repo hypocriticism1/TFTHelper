@@ -36,6 +36,8 @@ li b{position:absolute;top:-7px;left:0;right:0;font-size:12px;line-height:1;colo
 nav{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:24px}nav a{background:var(--deck);color:#062a33;text-decoration:none;font-weight:600;font-size:15px;padding:9px 12px;border-radius:10px}nav b{margin-left:4px}
 @media(min-width:1500px){main{max-width:1640px}section{display:grid;grid-template-columns:1fr 1fr;gap:0 24px;align-items:start}}
 footer{font-size:14px;color:var(--dim)}footer p{margin:0 0 6px;max-width:75ch}
+/* 넓은 화면: 덱 하나가 스크롤 없이 보이도록 낮게 */
+@media(min-width:601px){header{padding:9px 20px}header time{display:inline}header time::before{content:" · "}h2{font-size:28px}.top{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 12px;align-items:center;padding:7px 20px 4px}.heroes{padding:0;gap:12px}.arts{padding:0}.arts p{margin:0 0 2px;font-size:13px}.arts ul{grid-template-columns:1fr;gap:3px}.arts li img{width:24px;height:24px;border-radius:4px}.arts li div{display:flex;gap:6px;white-space:nowrap}thead th{padding:0}tbody th,td{padding:8px 0 2px}}
 @media(max-width:600px){.heroes{grid-template-columns:1fr;gap:10px;padding:14px}ul{grid-template-columns:repeat(5,minmax(0,1fr))}thead th:nth-child(1){width:34px}thead th:nth-child(2){width:38px}thead th:nth-child(4){width:56px}li{font-size:12px;letter-spacing:-.8px}ul{gap:4px}.r{font-size:15px}.p,tbody th{font-size:23px}}
 </style></head><body><main><h1>{{title}}</h1><p>{{meta}}</p>
 <nav>{{nav}}</nav>
