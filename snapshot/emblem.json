@@ -1,0 +1,7 @@
+{
+ "tft_set": "TFTSet19",
+ "comment": "min_deck: 후보 덱의 최소 판 수. min_level9·min_level8: 그 레벨에서 상징을 쓴 판의 최소 수. max_avg: 상징을 쓴 9레벨 판의 평균 등수 상한. min_gain: 등수가 평균 얼마나 좋아져야 하는지. rest, rest_deck: 최근 몇 개 글에서 다룬 상징과 덱을 쉴지. decks: 통계가 고른 캐리별로 바꿀 이름과 캐리(need가 덱에 있을 때만). unlock: 게임 데이터의 해금 조건 문장이 모호한 기물.",
+ "min_deck": 15000, "min_level9": 300, "min_level8": 300, "max_avg": 2.6, "min_gain": 0.1, "rest": 12, "rest_deck": 5,
+ "decks": { "DA_Seraphine19_Indie": { "need": "DA_Ziggs19", "carry": "DA_Ziggs19", "name": "하이퍼팝" } },
+ "unlock": { "DA_BaronNashor19": "악기 5개를 모두 모으고 말자하로 60000의 피해 입히기" }
+}
