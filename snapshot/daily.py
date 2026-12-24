@@ -86,11 +86,12 @@ def delta(d):
     x = round(d["avg"], 2) - round(old[d["name"]], 2)
     return "그대로" if abs(x) < .005 else f"{'▲' if x < 0 else '▼'} {abs(x):.2f}"
 anchor = lambda i: f"deck-{day:%Y%m%d}-{i}"  # 홈 화면에 여러 날 글이 함께 떠도 겹치지 않게 날짜를 넣는다
+CELL = ' style="padding:6px 10px"'  # 블로그 테마가 cellpadding을 무시한다
 UP = '<p style="text-align:right"><a href="#top" style="display:inline-block;padding:8px 14px;border:1px solid #bbb;border-radius:8px;text-decoration:none">▲ 맨 위로</a></p>'
 head = ["순위", "덱", "운영", "평균 등수"] + (["지난 글 대비"] if old else [])
-rows = "".join("<tr>" + "".join(f"<td>{v}</td>" for v in [i, f'<a href="#{anchor(i)}">{E_(d["name"])}</a>', E_(d["how"]), f'{d["avg"]:.2f}'] + ([delta(d)] if old else [])) + "</tr>" for i, d in enumerate(S, 1))
+rows = "".join("<tr>" + "".join(f"<td{CELL}>{v}</td>" for v in [i, f'<a href="#{anchor(i)}">{E_(d["name"])}</a>', E_(d["how"]), f'{d["avg"]:.2f}'] + ([delta(d)] if old else [])) + "</tr>" for i, d in enumerate(S, 1))
 body = [f"<p>{label} 기준으로 평균 등수가 좋은 롤토체스 덱 {len(S)}개를 정리했습니다. 평균 {pre['max_avg']}등 이내이고 {pre['min_games'] // 10000}만 판 이상 쓰인 덱만 골랐습니다.</p>",
-        f'<table border="1" cellpadding="6" style="border-collapse:collapse"><tr>{"".join(f"<th>{h}</th>" for h in head)}</tr>{rows}</table>']
+        f'<table border="1" style="border-collapse:collapse"><tr>{"".join(f"<th{CELL}>{h}</th>" for h in head)}</tr>{rows}</table>']
 if old: body.append("<p>▲는 지난 글보다 평균 등수가 좋아진 덱입니다.</p>")
 good_art = lambda d: " 좋은 유물은 " + E_(", ".join(f'{a["name"]}({a["unit"]})' for a in d["artifacts"])) + "입니다." if d["artifacts"] else ""
 att = []
