@@ -1,0 +1,134 @@
+{
+"DA_Artifact_AegisOfDawn": {
+"name": "새벽의 방패",
+"icon": "https://raw.communitydragon.org/latest/game/assets/maps/tft/icons/items/hexcore/tft_item_artifact_aegisofdawn.png"
+},
+"DA_Artifact_AegisOfDusk": {
+"name": "황혼의 방패",
+"icon": "https://raw.communitydragon.org/latest/game/assets/maps/tft/icons/items/hexcore/tft_item_artifact_aegisofdusk.png"
+},
+"DA_Artifact_BlightingJewel": {
+"name": "역병의 보석",
+"icon": "https://raw.communitydragon.org/latest/game/assets/maps/tft/icons/items/hexcore/tft_item_artifact_blightingjewel.png"
+},
+"DA_Artifact_CappaJuice": {
+"name": "카파 주스",
+"icon": "https://raw.communitydragon.org/latest/game/assets/maps/tft/icons/items/hexcore/tft16_artifact_kappajuice.png"
+},
+"DA_Artifact_Dawncore": {
+"name": "새벽심장",
+"icon": "https://raw.communitydragon.org/latest/game/assets/maps/tft/icons/items/hexcore/tft_item_artifact_dawncore.png"
+},
+"DA_Artifact_DeathsDefiance": {
+"name": "죽음의 저항",
+"icon": "https://raw.communitydragon.org/latest/game/assets/maps/tft/icons/items/hexcore/tft4_item_ornndeathsdefiance.png"
+},
+"DA_Artifact_EternalPact": {
+"name": "영원한 서약",
+"icon": "https://raw.communitydragon.org/latest/game/assets/maps/tft/icons/items/hexcore/tft16_artifact_eternalpact.png"
+},
+"DA_Artifact_Fishbones": {
+"name": "생선대가리",
+"icon": "https://raw.communitydragon.org/latest/game/assets/maps/tft/icons/items/hexcore/tft_item_artifact_fishbones.png"
+},
+"DA_Artifact_ForbiddenIdol": {
+"name": "금지된 우상",
+"icon": "https://raw.communitydragon.org/latest/game/assets/maps/tft/icons/items/hexcore/tft_item_artifact_forbiddenidol.png"
+},
+"DA_Artifact_GamblersBlade": {
+"name": "도박꾼의 칼날",
+"icon": "https://raw.communitydragon.org/latest/game/assets/maps/tft/icons/items/hexcore/tft7_item_shimmerscalegamblersblade.png"
+},
+"DA_Artifact_GoldCollector": {
+"name": "황금 징수의 총",
+"icon": "https://raw.communitydragon.org/latest/game/assets/maps/tft/icons/items/hexcore/tft4_item_ornnthecollector.png"
+},
+"DA_Artifact_HellfireHatchet": {
+"name": "지옥불 손도끼",
+"icon": "https://raw.communitydragon.org/latest/game/assets/maps/tft/icons/items/hexcore/tft_item_artifact_hellfirehatchet.png"
+},
+"DA_Artifact_HorizonFocus": {
+"name": "지평선의 초점",
+"icon": "https://raw.communitydragon.org/latest/game/assets/maps/tft/icons/items/hexcore/tft_item_artifact_horizonfocus.png"
+},
+"DA_Artifact_Hullcrusher": {
+"name": "선체분쇄자",
+"icon": "https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/item_icons/ornn_items/tft9_ornnitem_hullbreaker.png"
+},
+"DA_Artifact_InfinityForce": {
+"name": "무한한 삼위일체",
+"icon": "https://raw.communitydragon.org/latest/game/assets/maps/tft/icons/items/hexcore/tft4_item_ornninfinityforce.png"
+},
+"DA_Artifact_LichBane": {
+"name": "리치베인",
+"icon": "https://raw.communitydragon.org/latest/game/assets/maps/particles/tft/item_icons/ornn_items/tft_item_artifact_lichbane.png"
+},
+"DA_Artifact_LightshieldCrest": {
+"name": "라이트실드 문장",
+"icon": "https://raw.communitydragon.org/latest/game/assets/maps/tft/icons/items/hexcore/tft_item_artifact_lightshieldcrest.png"
+},
+"DA_Artifact_LudensTempest": {
+"name": "루덴의 폭풍",
+"icon": "https://raw.communitydragon.org/latest/game/assets/maps/tft/icons/items/hexcore/tft_item_artifact_ludenstempest.png"
+},
+"DA_Artifact_Manazane": {
+"name": "마나자네",
+"icon": "https://raw.communitydragon.org/latest/game/assets/maps/tft/icons/items/hexcore/tft4_item_ornnmuramana.png"
+},
+"DA_Artifact_Mittens": {
+"name": "방한 장갑",
+"icon": "https://raw.communitydragon.org/latest/game/assets/maps/tft/icons/items/hexcore/tft_item_artifact_mittens.png"
+},
+"DA_Artifact_MogulsMail": {
+"name": "거물의 갑옷",
+"icon": "https://raw.communitydragon.org/latest/game/assets/maps/tft/icons/items/hexcore/tft7_item_shimmerscalemogulsmail.png"
+},
+"DA_Artifact_NavoriFlickerblade": {
+"name": "명멸검",
+"icon": "https://raw.communitydragon.org/latest/game/assets/maps/tft/icons/items/hexcore/tft_item_artifact_navoriflickerplade.png"
+},
+"DA_Artifact_RapidFireCannon": {
+"name": "고속 연사포",
+"icon": "https://raw.communitydragon.org/latest/game/assets/maps/tft/icons/items/hexcore/tft_item_artifact_rapidfirecannon.png"
+},
+"DA_Artifact_SeekersArmguard": {
+"name": "추적자의 팔목 보호대",
+"icon": "https://raw.communitydragon.org/latest/game/assets/maps/tft/icons/items/hexcore/tft_item_artifact_seekersarmguard.png"
+},
+"DA_Artifact_SilvermereDawn": {
+"name": "은빛 여명",
+"icon": "https://raw.communitydragon.org/latest/game/assets/maps/tft/icons/items/hexcore/tft_item_artifact_silvermeredawn.png"
+},
+"DA_Artifact_SnipersFocus": {
+"name": "저격수의 집중",
+"icon": "https://raw.communitydragon.org/latest/game/assets/maps/tft/icons/items/hexcore/tft9_item_ornnhorizonfocus.png"
+},
+"DA_Artifact_StatikkShiv": {
+"name": "스태틱의 단검",
+"icon": "https://raw.communitydragon.org/latest/game/assets/maps/tft/icons/items/hexcore/tft_item_artifact_stattikshiv.png"
+},
+"DA_Item_Artifact_TalismanOfAscension": {
+"name": "승천의 부적",
+"icon": "https://raw.communitydragon.org/latest/game/assets/maps/tft/icons/items/hexcore/tft_item_artifact_talismanofascension.png"
+},
+"DA_Artifact_TheIndomitable": {
+"name": "불굴",
+"icon": "https://raw.communitydragon.org/latest/game/assets/maps/tft/icons/items/hexcore/tft_item_artifact_theindomitable.png"
+},
+"DA_Artifact_TitanicHydra": {
+"name": "거대한 히드라",
+"icon": "https://raw.communitydragon.org/latest/game/assets/maps/tft/icons/items/hexcore/tft_item_artifact_titanichydra.png"
+},
+"DA_Artifact_VoidGauntlet": {
+"name": "공허 건틀릿",
+"icon": "https://raw.communitydragon.org/latest/game/assets/maps/tft/icons/items/hexcore/tft16_artifact_voidgauntlet.png"
+},
+"DA_Artifact_WitsEnd": {
+"name": "마법사의 최후",
+"icon": "https://raw.communitydragon.org/latest/game/assets/maps/tft/icons/items/hexcore/tft_item_artifact_witsend.png"
+},
+"DA_Artifact_ZhonyasParadox": {
+"name": "존야의 역설",
+"icon": "https://raw.communitydragon.org/latest/game/assets/maps/tft/icons/items/hexcore/tft4_item_ornnzhonyasparadox.png"
+}
+}

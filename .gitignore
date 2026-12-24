@@ -3,3 +3,7 @@ dist
 agent-tools
 .DS_Store
 *.local
+
+snapshot/out/
+snapshot/cache/
+snapshot/node_modules/
