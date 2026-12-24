@@ -84,17 +84,18 @@ def delta(d):
     if d["name"] not in old: return "새로 진입"
     x = round(d["avg"], 2) - round(old[d["name"]], 2)
     return "그대로" if abs(x) < .005 else f"{'▲' if x < 0 else '▼'} {abs(x):.2f}"
-TD = ''
+anchor = lambda i: f"deck-{day:%Y%m%d}-{i}"  # 홈 화면에 여러 날 글이 함께 떠도 겹치지 않게 날짜를 넣는다
+UP = '<p style="text-align:right"><a href="#top" style="display:inline-block;padding:8px 14px;border:1px solid #bbb;border-radius:8px;text-decoration:none">▲ 맨 위로</a></p>'
 head = ["순위", "덱", "운영", "평균 등수"] + (["지난 글 대비"] if old else [])
-rows = "".join("<tr>" + "".join(f"<td{TD}>{E_(str(v))}</td>" for v in [i, d["name"], d["how"], f'{d["avg"]:.2f}'] + ([delta(d)] if old else [])) + "</tr>" for i, d in enumerate(S, 1))
+rows = "".join("<tr>" + "".join(f"<td>{v}</td>" for v in [i, f'<a href="#{anchor(i)}">{E_(d["name"])}</a>', E_(d["how"]), f'{d["avg"]:.2f}'] + ([delta(d)] if old else [])) + "</tr>" for i, d in enumerate(S, 1))
 body = [f"<p>{label} 기준으로 평균 등수가 좋은 롤토체스 덱 {len(S)}개를 정리했습니다. 평균 {pre['max_avg']}등 이내이고 {pre['min_games'] // 10000}만 판 이상 쓰인 덱만 골랐습니다.</p>",
-        f'<table border="1" cellpadding="6" style="border-collapse:collapse"><tr>{"".join(f"<th{TD}>{h}</th>" for h in head)}</tr>{rows}</table>']
+        f'<table border="1" cellpadding="6" style="border-collapse:collapse"><tr>{"".join(f"<th>{h}</th>" for h in head)}</tr>{rows}</table>']
 if old: body.append("<p>▲는 지난 글보다 평균 등수가 좋아진 덱입니다.</p>")
 att = []
 for i, d in enumerate(S):
     f = os.path.join(out, "post", f"{i + 1:02d}.jpg")
     att.append({"path": f, "filename": f"{day.isoformat()}-{i + 1:02d}.jpg", "cid": f"att{i}"})
-    body.append(f'<h2>{i + 1}위 {E_(d["name"])} ({d["avg"]:.2f}등)</h2><p>{E_(d["how"])} 덱입니다. {E_(d["carry_name"])} 아이템은 {E_(", ".join(d["carry_items"]))}, {E_(d["tank_name"])} 아이템은 {E_(", ".join(d["tank_items"]))}입니다.</p><p><img src="cid:att{i}" alt="{E_(d["name"])} 레벨별 기물" width="480" /></p>')
+    body.append(f'<h2 id="{anchor(i + 1)}">{i + 1}위 {E_(d["name"])} ({d["avg"]:.2f}등)</h2><p>{E_(d["how"])} 덱입니다. {E_(d["carry_name"])} 아이템은 {E_(", ".join(d["carry_items"]))}, {E_(d["tank_name"])} 아이템은 {E_(", ".join(d["tank_items"]))}입니다.</p><p><img src="cid:att{i}" alt="{E_(d["name"])} 레벨별 기물" width="480" /></p>{UP}')
 body.append("<h2>표 보는 법</h2><ul>" + "".join(f"<li>{E_(x)}</li>" for x in note) + "</ul>")
 body.append(f'<p>통계 출처: <a href="https://www.metatft.com">MetaTFT</a> ({upd.month}월 {upd.day}일 {upd:%H:%M} 집계). 이 글은 자동으로 만들어졌습니다. Riot Games는 이 글을 보증하거나 후원하지 않습니다.</p><p>#end</p>')
 open(os.path.join(out, "post", "email.html"), "w", encoding="utf-8").write("\n".join(body))
