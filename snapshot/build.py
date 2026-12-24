@@ -85,7 +85,7 @@ for d in cfg["decks"]:
     artrow = f'<div class="arts"><p>좋은 유물</p><ul>{chips}</ul></div>' if good else ""
     summary.append({**d, "artifacts": [{"name": arts[a["item"]]["name"], "unit": names[a["units"]]["name"], "avg": a["avg"], "count": a["count"], "change": a["place_change"]} for a in good], "avg": r["overall"]["avg"], "games": r["overall"]["count"], "carry_name": names[d["carry"]]["name"], "tank_name": names[d["tank"]]["name"], "carry_items": [n for _, n in ci], "tank_items": [n for _, n in ti], "levels": lvavg})
     nav.append(f'<a href="#d{d["cluster"]}" style="--deck:{d["color"]}">{E_(d["name"])} <b>{r["overall"]["avg"]:.2f}</b></a>')
-    cards.append(f'''<article id="d{d["cluster"]}" style="--deck:{d["color"]}"><header><h2>{E_(d["name"])}</h2><p>{E_(d["how"])}</p></header>
+    cards.append(f'''<article id="d{d["cluster"]}" style="--deck:{d["color"]}"><header><h2>{E_(d["name"])}</h2><p>{E_(d["how"])}<time>{E_(cfg["date"])} 기준</time></p></header>
 <div class="heroes">{hero("캐리", d["carry"], ci)}{hero("메인 탱커", d["tank"], ti)}</div>{artrow}
 <table><thead><tr><th>레벨</th><th>라운드</th><th class="l">기물</th><th>평균 등수</th></tr></thead><tbody>{"".join(rows)}</tbody></table></article>''')
 page = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "template.html")).read()

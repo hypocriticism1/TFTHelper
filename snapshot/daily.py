@@ -70,7 +70,7 @@ note = ["평균 등수는 그 레벨 이상까지 올라간 모든 판의 평균
         "기물은 레벨별로 많이 쓰인 조합입니다. 빠른 8·9레벨 덱의 6·7레벨과 모든 덱의 10레벨은 판마다 조합이 갈려서 예시로 보세요.",
         "★★★은 3성 목표(3성 비율 60% 이상), 테두리 색은 기물 코스트, 빨간 이름은 새로 들어온 기물입니다. 아이템은 가장 많이 쓰인 3개입니다.",
         "유물은 그 덱에서 1% 이상 쓰였고 든 기물의 평소 성적보다 등수가 좋았던 것입니다. 숫자는 그 기물이 유물을 들었을 때의 평균 등수입니다."]
-save(os.path.join(out, "decks.json"), {"title": f"{label} 롤체 덱 스냅샷", "meta": "MetaTFT 랭크 통계 · 평균 등수가 좋은 순", "note": note, "decks": decks})
+save(os.path.join(out, "decks.json"), {"title": f"{label} 롤체 덱 스냅샷", "date": f"{day:%Y.%m.%d}", "meta": "MetaTFT 랭크 통계 · 평균 등수가 좋은 순", "note": note, "decks": decks})
 subprocess.run([sys.executable, "-I", os.path.join(ROOT, "build.py"), out], check=True)
 for f in os.listdir(os.path.join(out, "post")): os.remove(os.path.join(out, "post", f))
 subprocess.run(["node", os.path.join(ROOT, "shots.js"), out], check=True)
