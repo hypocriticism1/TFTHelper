@@ -91,7 +91,7 @@ UP = '<p style="text-align:right"><a href="#top" style="display:inline-block;pad
 head = ["순위", "덱", "운영", "평균 등수"] + (["지난 글 대비"] if old else [])
 rows = "".join("<tr>" + "".join(f"<td{CELL}>{v}</td>" for v in [i, f'<a href="#{anchor(i)}">{E_(d["name"])}</a>', E_(d["how"]), f'{d["avg"]:.2f}'] + ([delta(d)] if old else [])) + "</tr>" for i, d in enumerate(S, 1))
 body = [f"<p>{label} 기준으로 평균 등수가 좋은 롤토체스 덱 {len(S)}개를 정리했습니다. 평균 {pre['max_avg']}등 이내이고 {pre['min_games'] // 10000}만 판 이상 쓰인 덱만 골랐습니다.</p>",
-        f'<table border="1" style="border-collapse:collapse"><tr>{"".join(f"<th{CELL}>{h}</th>" for h in head)}</tr>{rows}</table>']
+        f'<table border="1" style="border-collapse:collapse;width:100%"><tr>{"".join(f"<th{CELL}>{h}</th>" for h in head)}</tr>{rows}</table>']
 if old: body.append("<p>▲는 지난 글보다 평균 등수가 좋아진 덱입니다.</p>")
 good_art = lambda d: " 좋은 유물은 " + E_(", ".join(f'{a["name"]}({a["unit"]})' for a in d["artifacts"])) + "입니다." if d["artifacts"] else ""
 att = []

@@ -1,19 +1,55 @@
 name: 롤체 스냅샷 블로그 글
 on:
-  push: # 임시: 병합 전 발송 시험
-    branches: [claude/project-thread-l53oca]
+  schedule:
+    - cron: "43 23 * * 5" # 한국 시간 매주 토요일 오전 8:43. GitHub 사정에 따라 몇 분에서 수십 분 늦을 수 있다.
+  workflow_dispatch:
 permissions:
-  contents: read
+  contents: write # 글에 넣을 이미지를 blog-images 브랜치에 올린다
+  actions: read # 지난 실행이 남긴 비교용 평균 등수를 받는다
+concurrency: blog-snapshot
 jobs:
   post:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: snapshot
     steps:
       - uses: actions/checkout@v4
-      - env:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: 지난 글의 평균 등수 받기 (처음이면 없음)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          id=$(gh run list -R "$GITHUB_REPOSITORY" -w blog-snapshot.yml -s success -L 1 --json databaseId -q '.[0].databaseId')
+          if [ -n "$id" ]; then gh run download "$id" -R "$GITHUB_REPOSITORY" -n last -D cache || echo "비교할 지난 글이 없어요."; fi
+      - run: pip install pillow==12.0.0
+      - run: npm install --no-audit --no-fund && npx playwright install --with-deps chromium
+      - run: python3 -I daily.py
+      - run: echo "DAY=$(ls out | tail -1)" >> "$GITHUB_ENV"
+      - name: 이미지를 blog-images 브랜치에 올리기
+        run: |
+          dir=$(mktemp -d)
+          git clone -q --depth 1 -b blog-images "https://x-access-token:${GH_TOKEN}@github.com/$GITHUB_REPOSITORY" "$dir" || git init -q -b blog-images "$dir"
+          mkdir -p "$dir/$DAY" && cp "out/$DAY"/post/*.jpg "$dir/$DAY/"
+          cd "$dir" && git add -A
+          git -c user.name=blog-snapshot -c user.email=blog-snapshot@users.noreply.github.com commit -qm "$DAY 이미지" || exit 0
+          git push -q "https://x-access-token:${GH_TOKEN}@github.com/$GITHUB_REPOSITORY" blog-images
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - name: Blogger로 보내기
+        env:
           GMAIL_USER: ${{ secrets.GMAIL_USER }}
           GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
           BLOGGER_EMAIL: ${{ secrets.BLOGGER_EMAIL }}
-        run: |
-          mkdir -p out/T/post && cp snapshot/blog-test/* out/T/post/
-          python3 -I snapshot/send_mail.py out/T "https://raw.githubusercontent.com/$GITHUB_REPOSITORY/$GITHUB_SHA/snapshot/blog-test"
+        run: python3 -I send_mail.py "out/$DAY" "https://raw.githubusercontent.com/$GITHUB_REPOSITORY/blog-images/$DAY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: last
+          path: snapshot/cache/last.json
+          retention-days: 90
