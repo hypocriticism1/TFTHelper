@@ -2,7 +2,7 @@
 1) MetaTFT에서 덱 목록·상세 통계를 받아 out/<날짜>/data 에 저장
 2) presets.json 기준(평균 등수·판 수)으로 덱을 고르고 decks.json 작성
 3) build.py로 도표 생성, shots.js로 덱마다 이미지 생성
-4) out/<날짜>/post/ 에 email.html(본문)과 send.json(제목·첨부 목록) 작성
+4) out/<날짜>/post/ 에 email.html(본문)과 send.json(제목·이미지 목록) 작성
 cache/last.json 에는 지난 글과 비교할 평균 등수를 남긴다.
 실패하면 0이 아닌 코드로 끝난다. 그때는 글을 올리지 말 것.
 """
@@ -95,12 +95,11 @@ if old: body.append("<p>▲는 지난 글보다 평균 등수가 좋아진 덱�
 good_art = lambda d: " 좋은 유물은 " + E_(", ".join(f'{a["name"]}({a["unit"]})' for a in d["artifacts"])) + "입니다." if d["artifacts"] else ""
 att = []
 for i, d in enumerate(S):
-    f = os.path.join(out, "post", f"{i + 1:02d}.jpg")
-    att.append({"path": f, "filename": f"{day.isoformat()}-{i + 1:02d}.jpg", "cid": f"att{i}"})
-    body.append(f'<h2 id="{anchor(i + 1)}">{i + 1}위 {E_(d["name"])} ({d["avg"]:.2f}등)</h2><p>{E_(d["how"])} 덱입니다. {E_(d["carry_name"])} 아이템은 {E_(", ".join(d["carry_items"]))}, {E_(d["tank_name"])} 아이템은 {E_(", ".join(d["tank_items"]))}입니다.{good_art(d)}</p><p><img src="cid:att{i}" alt="{E_(d["name"])} 레벨별 기물" width="480" /></p>{UP}')
+    att.append(f"{i + 1:02d}.jpg")
+    body.append(f'<h2 id="{anchor(i + 1)}">{i + 1}위 {E_(d["name"])} ({d["avg"]:.2f}등)</h2><p>{E_(d["how"])} 덱입니다. {E_(d["carry_name"])} 아이템은 {E_(", ".join(d["carry_items"]))}, {E_(d["tank_name"])} 아이템은 {E_(", ".join(d["tank_items"]))}입니다.{good_art(d)}</p><p><img src="{att[i]}" alt="{E_(d["name"])} 레벨별 기물" width="480" /></p>{UP}')
 body.append("<h2>표 보는 법</h2><ul>" + "".join(f"<li>{E_(x)}</li>" for x in note) + "</ul>")
 body.append(f'<p>통계 출처: <a href="https://www.metatft.com">MetaTFT</a> ({upd.month}월 {upd.day}일 {upd:%H:%M} 집계). 이 글은 자동으로 만들어졌습니다. Riot Games는 이 글을 보증하거나 후원하지 않습니다.</p><p>#end</p>')
 open(os.path.join(out, "post", "email.html"), "w", encoding="utf-8").write("\n".join(body))
-save(os.path.join(out, "post", "send.json"), {"subject": f"롤체 스냅샷 {day.year}년 {label}: 1위 {S[0]['name']}", "body": os.path.join(out, "post", "email.html"), "attachments": att})
+save(os.path.join(out, "post", "send.json"), {"subject": f"롤체 스냅샷 {day.year}년 {label}: 1위 {S[0]['name']}", "images": att})
 save(LAST, {"day": day.isoformat(), "avg": {d["name"]: d["avg"] for d in S}, "before": old})
-print("완료", out, len(S), "덱", sum(os.path.getsize(a["path"]) for a in att) // 1024, "KB")
+print("완료", out, len(S), "덱", sum(os.path.getsize(os.path.join(out, "post", a)) for a in att) // 1024, "KB")
