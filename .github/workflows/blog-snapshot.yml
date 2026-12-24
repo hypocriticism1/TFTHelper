@@ -1,12 +1,13 @@
 name: 롤체 스냅샷 블로그 글
 on:
   schedule:
-    - cron: "43 23 * * *" # 한국 시간 매일 오전 8:43. GitHub 사정에 따라 몇 분에서 수십 분 늦을 수 있다.
+    - cron: "43 23 * * 5" # 한국 시간 매주 토요일 오전 8:43. GitHub 사정에 따라 몇 분에서 수십 분 늦을 수 있다.
   workflow_dispatch:
   push: # 병합 전 시험용, 확인 뒤 지운다
     branches: [claude/project-thread-l53oca]
 permissions:
   contents: read
+  actions: read # 지난 실행이 남긴 비교용 평균 등수를 받는다
 concurrency: blog-snapshot
 jobs:
   post:
@@ -23,11 +24,12 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - uses: actions/cache@v4
-        with:
-          path: snapshot/cache
-          key: blog-snapshot-${{ github.run_id }}
-          restore-keys: blog-snapshot-
+      - name: 지난 글의 평균 등수 받기 (처음이면 없음)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          id=$(gh run list -R "$GITHUB_REPOSITORY" -w blog-snapshot.yml -s success -L 1 --json databaseId -q '.[0].databaseId')
+          if [ -n "$id" ]; then gh run download "$id" -R "$GITHUB_REPOSITORY" -n last -D cache || echo "비교할 지난 글이 없어요."; fi
       - run: pip install pillow==12.0.0
       - run: npm install --no-audit --no-fund && npx playwright install --with-deps chromium
       - run: python3 -I daily.py
@@ -37,3 +39,8 @@ jobs:
           GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
           BLOGGER_EMAIL: ${{ secrets.BLOGGER_EMAIL }}
         run: python3 -I send_mail.py "$(ls -d out/*/ | tail -1)"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: last
+          path: snapshot/cache/last.json
+          retention-days: 90

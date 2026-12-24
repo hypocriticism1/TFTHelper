@@ -1,9 +1,9 @@
-"""매일 블로그 글 만들기.  python3 -I daily.py [YYYY-MM-DD]   (기본: 한국 시간 오늘)
+"""블로그 글 만들기 (매주 토요일 자동 실행).  python3 -I daily.py [YYYY-MM-DD]   (기본: 한국 시간 오늘)
 1) MetaTFT에서 덱 목록·상세 통계를 받아 out/<날짜>/data 에 저장
 2) presets.json 기준(평균 등수·판 수)으로 덱을 고르고 decks.json 작성
 3) build.py로 도표 생성, shots.js로 덱마다 이미지 생성
 4) out/<날짜>/post/ 에 email.html(본문)과 send.json(제목·첨부 목록) 작성
-cache/ 에는 지난 글의 평균 등수(비교용)와 아이콘을 남긴다.
+cache/last.json 에는 지난 글과 비교할 평균 등수를 남긴다.
 실패하면 0이 아닌 코드로 끝난다. 그때는 글을 올리지 말 것.
 """
 import datetime, html, json, os, shutil, subprocess, sys, time, urllib.request
@@ -29,10 +29,8 @@ day = datetime.date.fromisoformat(sys.argv[1]) if len(sys.argv) > 1 else datetim
 out = os.path.join(ROOT, "out", day.isoformat())
 pre = load(os.path.join(ROOT, "presets.json"))
 for d in ("data", "img", "post"): os.makedirs(os.path.join(out, d), exist_ok=True)
-for f in ("units.json", "items.json"): shutil.copyfile(os.path.join(ROOT, "seed", f), os.path.join(out, "data", f))
-CACHE = os.path.join(ROOT, "cache"); LAST = os.path.join(CACHE, "last.json"); ICONS = os.path.join(CACHE, "img")
-os.makedirs(ICONS, exist_ok=True)
-for f in os.listdir(ICONS): shutil.copyfile(os.path.join(ICONS, f), os.path.join(out, "img", f))
+for f in ("units.json", "items.json", "artifacts.json"): shutil.copyfile(os.path.join(ROOT, "seed", f), os.path.join(out, "data", f))
+LAST = os.path.join(ROOT, "cache", "last.json"); os.makedirs(os.path.dirname(LAST), exist_ok=True)
 
 comps = get(API + "comps_data"); res = comps["results"]["data"]
 if res["tft_set"] != pre["tft_set"]:
@@ -44,7 +42,7 @@ trait = {t["apiName"]: t["name"] for t in lk["traits"]}
 names = {u["apiName"]: u for u in load(os.path.join(out, "data", "units.json"))}
 
 picked = sorted((c for c in res["cluster_details"].values() if c["overall"]["avg"] <= pre["max_avg"] and c["overall"]["count"] >= pre["min_games"]), key=lambda c: c["overall"]["avg"])
-decks, seen = [], set()
+decks, seen, pairs = [], set(), set()
 for c in picked:
     cid = str(c["Cluster"]); n = {}
     for b in c["builds"]:
@@ -56,6 +54,8 @@ for c in picked:
     cost = names[carry]["cost"]
     how = f"{ {1: 5, 2: 6, 3: 7}[cost]}레벨 리롤" if carry in c["stars"] and cost <= 3 else f"빠른 {9 if cost >= 5 else 8}레벨"
     tr = next((trait.get(x["name"]) for x in c["name"] if x["type"] == "trait"), None)
+    if (carry, tank) in pairs: print("건너뜀(캐리와 탱커가 같은 덱이 더 위에 있음)", cid, c["name_string"]); continue
+    pairs.add((carry, tank))
     name = pre["names"].get(carry) or " ".join(x for x in (tr, names[carry]["name"]) if x)
     if name in seen: name += f" ({names[tank]['name']})"
     seen.add(name)
@@ -68,7 +68,8 @@ upd = datetime.datetime.fromtimestamp(comps["updated"] / 1000, KST)
 note = ["평균 등수는 그 레벨 이상까지 올라간 모든 판의 평균입니다. 잘 풀린 판일수록 레벨이 높아서, 레벨만 올린다고 이 등수가 나오지는 않습니다.",
         "라운드는 유저들이 보통 도달한 시점이고, –는 집계가 없는 경우입니다.",
         "기물은 레벨별로 많이 쓰인 조합입니다. 빠른 8·9레벨 덱의 6·7레벨과 모든 덱의 10레벨은 판마다 조합이 갈려서 예시로 보세요.",
-        "★★★은 3성 목표(3성 비율 60% 이상), 테두리 색은 기물 코스트, 빨간 이름은 새로 들어온 기물입니다. 아이템은 가장 많이 쓰인 3개입니다."]
+        "★★★은 3성 목표(3성 비율 60% 이상), 테두리 색은 기물 코스트, 빨간 이름은 새로 들어온 기물입니다. 아이템은 가장 많이 쓰인 3개입니다.",
+        "유물은 그 덱에서 1% 이상 쓰였고 든 기물의 평소 성적보다 등수가 좋았던 것입니다. 숫자는 그 기물이 유물을 들었을 때의 평균 등수입니다."]
 save(os.path.join(out, "decks.json"), {"title": f"{label} 롤체 덱 스냅샷", "meta": "MetaTFT 랭크 통계 · 평균 등수가 좋은 순", "note": note, "decks": decks})
 subprocess.run([sys.executable, "-I", os.path.join(ROOT, "build.py"), out], check=True)
 for f in os.listdir(os.path.join(out, "post")): os.remove(os.path.join(out, "post", f))
@@ -91,15 +92,15 @@ rows = "".join("<tr>" + "".join(f"<td>{v}</td>" for v in [i, f'<a href="#{anchor
 body = [f"<p>{label} 기준으로 평균 등수가 좋은 롤토체스 덱 {len(S)}개를 정리했습니다. 평균 {pre['max_avg']}등 이내이고 {pre['min_games'] // 10000}만 판 이상 쓰인 덱만 골랐습니다.</p>",
         f'<table border="1" cellpadding="6" style="border-collapse:collapse"><tr>{"".join(f"<th>{h}</th>" for h in head)}</tr>{rows}</table>']
 if old: body.append("<p>▲는 지난 글보다 평균 등수가 좋아진 덱입니다.</p>")
+good_art = lambda d: " 좋은 유물은 " + E_(", ".join(f'{a["name"]}({a["unit"]})' for a in d["artifacts"])) + "입니다." if d["artifacts"] else ""
 att = []
 for i, d in enumerate(S):
     f = os.path.join(out, "post", f"{i + 1:02d}.jpg")
     att.append({"path": f, "filename": f"{day.isoformat()}-{i + 1:02d}.jpg", "cid": f"att{i}"})
-    body.append(f'<h2 id="{anchor(i + 1)}">{i + 1}위 {E_(d["name"])} ({d["avg"]:.2f}등)</h2><p>{E_(d["how"])} 덱입니다. {E_(d["carry_name"])} 아이템은 {E_(", ".join(d["carry_items"]))}, {E_(d["tank_name"])} 아이템은 {E_(", ".join(d["tank_items"]))}입니다.</p><p><img src="cid:att{i}" alt="{E_(d["name"])} 레벨별 기물" width="480" /></p>{UP}')
+    body.append(f'<h2 id="{anchor(i + 1)}">{i + 1}위 {E_(d["name"])} ({d["avg"]:.2f}등)</h2><p>{E_(d["how"])} 덱입니다. {E_(d["carry_name"])} 아이템은 {E_(", ".join(d["carry_items"]))}, {E_(d["tank_name"])} 아이템은 {E_(", ".join(d["tank_items"]))}입니다.{good_art(d)}</p><p><img src="cid:att{i}" alt="{E_(d["name"])} 레벨별 기물" width="480" /></p>{UP}')
 body.append("<h2>표 보는 법</h2><ul>" + "".join(f"<li>{E_(x)}</li>" for x in note) + "</ul>")
 body.append(f'<p>통계 출처: <a href="https://www.metatft.com">MetaTFT</a> ({upd.month}월 {upd.day}일 {upd:%H:%M} 집계). 이 글은 자동으로 만들어졌습니다. Riot Games는 이 글을 보증하거나 후원하지 않습니다.</p><p>#end</p>')
 open(os.path.join(out, "post", "email.html"), "w", encoding="utf-8").write("\n".join(body))
 save(os.path.join(out, "post", "send.json"), {"subject": f"롤체 스냅샷 {day.year}년 {label}: 1위 {S[0]['name']}", "body": os.path.join(out, "post", "email.html"), "attachments": att})
-for f in os.listdir(os.path.join(out, "img")): shutil.copyfile(os.path.join(out, "img", f), os.path.join(ICONS, f))
 save(LAST, {"day": day.isoformat(), "avg": {d["name"]: d["avg"] for d in S}, "before": old})
 print("완료", out, len(S), "덱", sum(os.path.getsize(a["path"]) for a in att) // 1024, "KB")

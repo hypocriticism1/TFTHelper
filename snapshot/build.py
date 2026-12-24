@@ -9,13 +9,13 @@ import base64, json, os, re, sys, html, urllib.request, ssl, io
 from PIL import Image
 out = sys.argv[1]; J = lambda p: json.load(open(os.path.join(out, p)))
 cfg = J("decks.json"); names = {u["apiName"]: u for u in J("data/units.json")}
-items = J("data/items.json")
+items = J("data/items.json"); arts = J("data/artifacts.json")
 used = {}
 SHORT = {"트위스티드 페이트": "트페", "레나타 글라스크": "레나타", "미스 포츈": "미포", "문도 박사": "문도", "모데카이저": "모데", "블라디미르": "블라디", "그레이브즈": "그브", "카타리나": "카타"}
 def icon(kind, api, size):
     f = f"img/{api.lower()}.webp"; p = os.path.join(out, f)
     if not os.path.exists(p):
-        url = (names if kind == "u" else items)[api]["icon"]
+        url = {"u": names, "i": items, "a": arts}[kind][api]["icon"]
         raw = urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"}), timeout=60).read()
         Image.open(io.BytesIO(raw)).convert("RGB").resize((size, size), Image.LANCZOS).save(p, "WEBP", quality=88)
     used[api.lower()] = "data:image/webp;base64," + base64.b64encode(open(p, "rb").read()).decode()
@@ -44,6 +44,16 @@ def build(r, u):
     b = max((x for x in r["builds"] if x["unit"] == u and x["num_items"] == 3 and all(i in items for i in x["buildName"])), key=lambda x: x["count"])
     print("   items", names[u]["name"], b["count"], b["avg"], [items[i]["name"] for i in b["buildName"]])
     return [(i, items[i]["name"]) for i in b["buildName"]]
+def artifacts(r, board):
+    """덱 판 수의 1% 이상 쓰였고 그 기물의 평소 성적보다 등수를 올린 유물, 많이 올린 순으로 3개 (도표에 나오는 기물만, 유물마다 가장 좋은 기물 하나)."""
+    best = {}
+    for x in r["itemNames"]:
+        if x["itemNames"] not in arts: continue
+        for u in x["units"]:
+            if u["count"] >= r["overall"]["count"] * .01 and u["place_change"] <= -.1 and u["units"] in board:
+                k = x["itemNames"]
+                if k not in best or u["place_change"] < best[k]["place_change"]: best[k] = {**u, "item": k}
+    return sorted(best.values(), key=lambda u: u["place_change"])[:3]
 E_ = html.escape; cards = []; nav = []; summary = []
 for d in cfg["decks"]:
     r = J(f"data/{d['cluster']}.json")["results"]
@@ -70,10 +80,13 @@ for d in cfg["decks"]:
         its = "".join(f'<img data-i="{icon("i",i,96)}" alt="{E_(nm)}" title="{E_(nm)}">' for i, nm in items)
         return f'<div class="hero"><img data-i="{icon("u",u,240)}" alt=""><div><p>{role} <strong>{E_(names[u]["name"])}</strong></p><div class="items">{its}</div></div></div>'
     ci, ti = build(r, d["carry"]), build(r, d["tank"])
-    summary.append({**d, "avg": r["overall"]["avg"], "games": r["overall"]["count"], "carry_name": names[d["carry"]]["name"], "tank_name": names[d["tank"]]["name"], "carry_items": [n for _, n in ci], "tank_items": [n for _, n in ti], "levels": lvavg})
+    good = artifacts(r, frozenset().union(*(b for b, _ in bs.values())))
+    chips = "".join(f'<li><img data-i="{icon("a", a["item"], 96)}" alt=""><div><strong>{E_(arts[a["item"]]["name"])}</strong><small>{E_(SHORT.get(names[a["units"]]["name"], names[a["units"]]["name"]))} {a["avg"]:.2f}등</small></div></li>' for a in good)
+    artrow = f'<div class="arts"><p>좋은 유물</p><ul>{chips}</ul></div>' if good else ""
+    summary.append({**d, "artifacts": [{"name": arts[a["item"]]["name"], "unit": names[a["units"]]["name"], "avg": a["avg"], "count": a["count"], "change": a["place_change"]} for a in good], "avg": r["overall"]["avg"], "games": r["overall"]["count"], "carry_name": names[d["carry"]]["name"], "tank_name": names[d["tank"]]["name"], "carry_items": [n for _, n in ci], "tank_items": [n for _, n in ti], "levels": lvavg})
     nav.append(f'<a href="#d{d["cluster"]}" style="--deck:{d["color"]}">{E_(d["name"])} <b>{r["overall"]["avg"]:.2f}</b></a>')
     cards.append(f'''<article id="d{d["cluster"]}" style="--deck:{d["color"]}"><header><h2>{E_(d["name"])}</h2><p>{E_(d["how"])}</p></header>
-<div class="heroes">{hero("캐리", d["carry"], ci)}{hero("메인 탱커", d["tank"], ti)}</div>
+<div class="heroes">{hero("캐리", d["carry"], ci)}{hero("메인 탱커", d["tank"], ti)}</div>{artrow}
 <table><thead><tr><th>레벨</th><th>라운드</th><th class="l">기물</th><th>평균 등수</th></tr></thead><tbody>{"".join(rows)}</tbody></table></article>''')
 page = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "template.html")).read()
 page = page.replace("{{note}}", "".join(f"<p>{E_(x)}</p>" for x in cfg["note"])).replace("{{nav}}", "".join(nav))
