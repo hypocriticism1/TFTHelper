@@ -38,7 +38,7 @@ jobs:
           GMAIL_USER: ${{ secrets.GMAIL_USER }}
           GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
           BLOGGER_EMAIL: ${{ secrets.BLOGGER_EMAIL }}
-        run: python3 -I send_mail.py "$(ls -d out/*/ | tail -1)"
+        run: python3 -I mailtest.py
       - uses: actions/upload-artifact@v4
         with:
           name: last
