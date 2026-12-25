@@ -1,0 +1,21 @@
+<script>
+/* Blogger 설정에는 우리말 순서 날짜가 없어서 화면에서 바꾼다. "12월 25, 2026" -> "2026년 12월 25일", "12월 2026" -> "2026년 12월"
+   레이아웃의 HTML/자바스크립트 가젯에 붙여 넣는다. 글 본문은 건드리지 않는다. */
+(function () {
+  var WHERE = "time.published, .archivedate a, .comment .datetime", me = document.currentScript;
+  function fix() {
+    document.querySelectorAll(WHERE).forEach(function (el) {
+      var w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT), n;
+      while ((n = w.nextNode())) {
+        var t = n.data.replace(/(\d{1,2})월 (\d{1,2}), (\d{4})/, "$3년 $1월 $2일").replace(/(\d{1,2})월 (\d{4})/, "$2년 $1월");
+        if (t !== n.data) n.data = t;
+      }
+    });
+  }
+  function start() {
+    var box = me && me.closest(".widget"); if (box) box.style.display = "none";
+    fix(); new MutationObserver(fix).observe(document.body, { childList: true, subtree: true });
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start); else start();
+})();
+</script>
