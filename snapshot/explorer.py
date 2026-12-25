@@ -8,6 +8,7 @@ ROOT = os.path.dirname(os.path.abspath(__file__))
 API = "https://api-hc.metatft.com/"
 LOOKUP = "https://data.metatft.com/lookups/TFTSet19_latest_ko_kr.json"
 QUERY = "formatnoarray=true&compact=true&queue=1100&patch=current&days=3&rank=CHALLENGER,DIAMOND,EMERALD,GRANDMASTER,MASTER,PLATINUM&permit_filter_adjustment=true"
+EMBLEM = "https://ap.tft.tools/img/items_s14/{}.png"  # 상징 아이콘 (신동은 TFT_Emblem_CHANGEME)
 SHORT = {"트위스티드 페이트": "트페", "레나타 글라스크": "레나타", "미스 포츈": "미포", "문도 박사": "문도", "모데카이저": "모데", "블라디미르": "블라디",
          "그레이브즈": "그브", "카타리나": "카타", "트리스타나": "트리", "누누와 윌럼프": "누누", "내셔 남작": "남작", "아펠리오스": "아펠", "이즈리얼": "이즈"}
 CELL = ' style="padding:6px 10px"'  # 블로그 테마가 cellpadding을 무시한다
@@ -77,6 +78,14 @@ class Page:
             Image.open(io.BytesIO(raw((names if unit else items)[api]["icon"]))).convert("RGB").resize((size, size), Image.LANCZOS).save(p, "WEBP", quality=88)
         self.used[k] = "data:image/webp;base64," + base64.b64encode(open(p, "rb").read()).decode()
         return k
+    def emblem(self, api, alt):
+        """상징 아이콘 <img>. 그림을 받지 못하면 빈 문자열을 주고, 부르는 쪽이 글자로 대신 그린다."""
+        k = api.lower(); p = os.path.join(self.out, "img", k + ".webp")
+        try:
+            if not os.path.exists(p): Image.open(io.BytesIO(raw(EMBLEM.format(api)))).convert("RGB").resize((192, 192), Image.LANCZOS).save(p, "WEBP", quality=88)
+        except OSError as e: print("상징 아이콘을 받지 못했어요:", api, e); return ""
+        self.used[k] = "data:image/webp;base64," + base64.b64encode(open(p, "rb").read()).decode()
+        return f'<img class="emblem" data-i="{k}" alt="{E_(alt)}">'
     def hero(self, role, u, build):
         its = "".join(f'<img data-i="{self.icon(i)}" alt="{E_(items[i]["name"])}">' for i in build)
         return f'<div class="hero"><img data-i="{self.icon(u)}" alt=""><div><p>{role} <strong>{E_(name(u))}</strong></p><div class="items">{its}</div></div></div>'

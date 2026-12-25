@@ -1,6 +1,7 @@
 /* 상징 덱과 프리즘 공략 카드. template.html 뒤에 붙는다 */
 .emb{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:22px;align-items:center;padding:14px 20px 10px}.emb p,.cond p,.goal p{margin:0 0 6px;color:var(--dim);font-size:14px}
 .chip{width:82px;height:82px;border-radius:50%;background:var(--deck);color:#062a33;display:grid;place-content:center;text-align:center;word-break:keep-all}.chip b{font:400 22px/1.1 "Black Han Sans",sans-serif}.chip.long b{font-size:15px}.chip small{font-weight:700;font-size:13px}
+.emb .emblem{width:82px;height:82px;border-radius:12px;display:block}
 .bar{display:grid;grid-template-columns:62px minmax(0,1fr) 50px;gap:8px;align-items:center;font-size:14px}.bar i{height:16px;border-radius:4px;background:var(--line)}.bar em{display:block;height:100%;border-radius:4px;background:#8a9ba2}.on em{background:var(--hot)}.bar strong{font:400 24px/1.25 "Black Han Sans",sans-serif;color:var(--dim)}.on strong{color:var(--hot)}
 .wear ul{display:flex;gap:8px}.wear li{width:54px}.wear img{border:0;border-radius:8px}
 .heroes{padding:6px 20px 8px!important}thead th{line-height:1.25;vertical-align:bottom}.duo thead th:nth-child(4),.duo thead th:nth-child(5){width:74px!important}.no{font:400 22px/1 "Black Han Sans",sans-serif;color:var(--dim)}

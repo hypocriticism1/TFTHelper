@@ -118,8 +118,9 @@ for lv, b in B.items():
     body_rows += f'<tr><th>{lv}</th><td class="r">{rnd.get(lv, "–")}</td><td><ul>{cells}</ul></td><td class="no">{fmt(N[lv])}</td><td class="p">{fmt(W[lv])}</td></tr>'
 title = f"{short_em} 상징 {d['name']}"
 wear = f'<div class="wear"><p>상징을 많이 끼운 기물</p><ul>{"".join(f"<li><img data-i={pg.icon(u)} alt=><span>{E_(short(u))}</span></li>" for u in hold)}</ul></div>' if hold else ""
+badge = pg.emblem(em, f"{short_em} 상징") or f'<div class="chip{" long" if len(short_em) > 4 else ""}"><b>{E_(short_em)}</b><small>상징</small></div>'
 card = f'''<article class="duo" style="--deck:{COLORS[day.toordinal() % len(COLORS)]}"><header><h2>{E_(title)}</h2><p>{E_(d["how"])}<time>{day:%Y.%m.%d} 기준</time></p></header>
-<div class="emb"><div class="chip{" long" if len(short_em) > 4 else ""}"><b>{E_(short_em)}</b><small>상징</small></div><div class="bars"><p>9레벨 이상에서 1등 확률</p>{bar("on", "상징 있음", W[9]["win"])}{bar("off", "상징 없음", N[9]["win"])}</div>{wear}</div>
+<div class="emb">{badge}<div class="bars"><p>9레벨 이상에서 1등 확률</p>{bar("on", "상징 있음", W[9]["win"])}{bar("off", "상징 없음", N[9]["win"])}</div>{wear}</div>
 <div class="heroes">{pg.hero("캐리", d["carry"], it[d["carry"]])}{pg.hero("메인 탱커", d["tank"], it[d["tank"]])}</div>
 <table><thead><tr><th>레벨</th><th>라운드</th><th class="l">기물</th><th>평균 등수<br>상징 없음</th><th>평균 등수<br>상징 있음</th></tr></thead><tbody>{body_rows}</tbody></table>
 {cond("알아 둘 조건", conds)}</article>'''
