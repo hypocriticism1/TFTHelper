@@ -1,0 +1,60 @@
+name: 롤체 별난 1등 블로그 글
+on:
+  schedule:
+    # 한국 시간 매주 화·목·일 오전 4:43, 6:43, 8:43. GitHub가 예약을 몇 시간씩 늦게 실행할 때가 있어(2026-12-25에 3시간 39분) 일찍부터 세 번 건다.
+    # 먼저 시작한 실행이 8:43까지 기다렸다가 올리고, 나머지는 오늘 글이 있는 것을 보고 그냥 끝난다.
+    - cron: "43 19,21,23 * * 1,3,6"
+  workflow_dispatch:
+permissions:
+  contents: write # 글에 넣을 이미지를 blog-images 브랜치에 올린다
+concurrency: blog-outlier # 다른 글과 같은 날 올라가도 서로 기다리지 않는다
+jobs:
+  post:
+    runs-on: ubuntu-latest
+    timeout-minutes: 330 # 기다리는 시간 최대 4시간 포함
+    defaults:
+      run:
+        working-directory: snapshot
+    steps:
+      - name: 오전 8:43까지 기다리기
+        if: github.event_name == 'schedule'
+        working-directory: .
+        run: |
+          left=$(( $(TZ=Asia/Seoul date -d "today 08:43" +%s) - $(date +%s) ))
+          if [ "$left" -gt 0 ]; then echo "${left}초 기다려요."; sleep "$left"; fi
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: pip install pillow==12.0.0
+      - run: npm install --no-audit --no-fund && npx playwright install --with-deps chromium
+      - name: 지난 글에서 다룬 판 받기
+        run: git clone -q --depth 1 -b blog-images "https://github.com/$GITHUB_REPOSITORY" "$RUNNER_TEMP/past"
+      - name: 글 만들기
+        run: |
+          python3 -I outlier.py --past "$RUNNER_TEMP/past"
+          # 오늘 글이 이미 있으면 out이 비어 있고, 아래 단계를 건너뛴다
+          if [ -d out ]; then echo "DIR=$(ls out | tail -1)" >> "$GITHUB_ENV"; fi
+      - name: 이미지와 고른 판을 blog-images 브랜치에 올리기
+        if: env.DIR != ''
+        run: |
+          dir=$(mktemp -d)
+          git clone -q -b blog-images "https://x-access-token:${GH_TOKEN}@github.com/$GITHUB_REPOSITORY" "$dir"
+          mkdir -p "$dir/$DIR" && cp "out/$DIR"/post/*.jpg "out/$DIR/post/games.json" "$dir/$DIR/" # games.json은 다음 글이 같은 판을 피하는 데 쓴다
+          cd "$dir" && git add -A
+          git config user.name blog-snapshot; git config user.email blog-snapshot@users.noreply.github.com
+          git commit -qm "$DIR 이미지" || exit 0
+          for i in 1 2 3; do git push -q origin blog-images && exit 0; sleep 5; git pull -q --rebase origin blog-images; done # 다른 글이 먼저 올렸으면 이어 붙인다
+          exit 1
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - name: Blogger로 보내기
+        if: env.DIR != ''
+        env:
+          GMAIL_USER: ${{ secrets.GMAIL_USER }}
+          GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
+          BLOGGER_EMAIL: ${{ secrets.BLOGGER_EMAIL }}
+        run: python3 -I send_mail.py "out/$DIR" "https://raw.githubusercontent.com/$GITHUB_REPOSITORY/blog-images/$DIR"
