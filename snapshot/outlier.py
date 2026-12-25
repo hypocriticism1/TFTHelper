@@ -117,7 +117,7 @@ for k, g in enumerate(games, 1):
 <div class="syn"><p>시너지</p><div>{"".join(f"<span><b>{c}</b> {E_(t)}</span>" for c, t in syn)}</div></div></article>''')
     im, pic = picture(k, f"{g['title']} 1등 보드"); imgs += im
     res = "이 판 하나뿐이었습니다" if n == 1 else f"{n:,}번 나왔고, 그중 {p[0]:,}번이 1등이었습니다"
-    body += [f"<h2>{E_(g['title'])}</h2>", pic, f"<p>{E_(g['note'])} 이 기물 구성은 최종 보드 {every} 개 중 {res}.</p>", UP]
+    body += [f"<h2>{E_(g['title'])}</h2>", pic, f"<p>{E_(g['note'])} 이 기물 구성은 최종 보드 {every} 개 중 {res}.</p>"]
 pg.write(PREFIX, cards); subprocess.run(["node", os.path.join(ROOT, "shots.js"), out], check=True)
 body.insert(0, f"<p>최근 3일 최종 보드 {every} 개에서 아주 적은 사람만 쓴 구성으로 1등한 판 {len(games)}개를 골랐습니다. 승률이 높은 덱이 아니라, 드물게 나온 실제 1등 판입니다.</p>")
 body.append("<h2>고른 방법</h2><ul>" + "".join(f"<li>{x}</li>" for x in [
