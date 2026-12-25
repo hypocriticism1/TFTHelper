@@ -1,0 +1,229 @@
+[
+ {
+  "title": "일류 비트 키아나 이블린",
+  "color": "#8fc4ff",
+  "note": "키아나에게 일류 비트 상징, 이블린에게 비전 마법사 상징을 끼웠습니다. 5코스트 없이 8레벨에서 이겼습니다.",
+  "match_id": "NA1_5704553071",
+  "rank": "CHALLENGER",
+  "server": "NA1",
+  "level": "8",
+  "last_round": 37,
+  "traits": [
+   "DA_Arcanist19_1",
+   "DA_Frontman19_1",
+   "DA_Illbeats19_3",
+   "DA_Juggernaut19_1",
+   "DA_KDA19_2",
+   "DA_Renegade19_2"
+  ],
+  "unit_tier_numitems": [
+   "DA_Aurora19_2_3",
+   "DA_Braum19_3_3",
+   "DA_Evelynn19_3_3",
+   "DA_Gragas19_2_0",
+   "DA_Illaoi19_3_0",
+   "DA_Qiyana19_3_3",
+   "DA_Swain19_2_0",
+   "DA_Yuumi19_1_0"
+  ],
+  "unit_buildNames": [
+   "DA_Aurora19&DA_BlueBuff|DA_RedBuff|DA_VoidStaff",
+   "DA_Braum19&DA_Evenshroud|DA_GargoyleStoneplate|DA_WarmogsArmor",
+   "DA_Evelynn19&DA_Arcanist19_Emblem|DA_NashorsTooth|DA_StrikersFlail",
+   "DA_Qiyana19&DA_EdgeOfNight|DA_HandOfJustice|DA_IllBeats19_Emblem"
+  ],
+  "__time": 1798088989433
+ },
+ {
+  "title": "콜라보 카서스 레넥톤",
+  "color": "#38cfd6",
+  "note": "보통 다른 덱에서 쓰는 카서스, 레넥톤, 애니, 세라핀을 모두 3성으로 만들었습니다. 상징은 하나도 쓰지 않았습니다.",
+  "match_id": "SG2_191488110",
+  "rank": "MASTER",
+  "server": "SG2",
+  "level": "9",
+  "last_round": 34,
+  "traits": [
+   "DA_Arcanist19_1",
+   "DA_Collab19_2",
+   "DA_Frontman19_1",
+   "DA_Heartsteel19_1",
+   "DA_Illbeats19_2",
+   "DA_Juggernaut19_1",
+   "DA_Seraphine19_SuperstarTrait_1"
+  ],
+  "unit_tier_numitems": [
+   "DA_Annie19_3_3",
+   "DA_Braum19_2_1",
+   "DA_Draven19_2_0",
+   "DA_Illaoi19_2_0",
+   "DA_Karthus19_3_3",
+   "DA_Kennen19_2_0",
+   "DA_Renekton19_3_3",
+   "DA_Seraphine19_Indie_3_3",
+   "DA_Yone19_1_0"
+  ],
+  "unit_buildNames": [
+   "DA_Annie19&DA_Crownguard|DA_GargoyleStoneplate|DA_WarmogsArmor",
+   "DA_Braum19&DA_WarmogsArmor",
+   "DA_Karthus19&DA_BlueBuff|DA_JeweledGauntlet|DA_StrikersFlail",
+   "DA_Renekton19&DA_Artifact_TheIndomitable|DA_GargoyleStoneplate|DA_HandOfJustice",
+   "DA_Seraphine19_Indie&DA_RedBuff|DA_SpearOfShojin|DA_VoidStaff"
+  ],
+  "__time": 1798145500801
+ },
+ {
+  "title": "프론트맨 키아나 드레이븐",
+  "color": "#ff9f6b",
+  "note": "키아나에게 프론트맨 상징을 끼웠고, 드레이븐, 사미라, 일라오이까지 네 기물이 3성입니다.",
+  "match_id": "KR_8518855525",
+  "rank": "MASTER",
+  "server": "KR",
+  "level": "8",
+  "last_round": 37,
+  "traits": [
+   "DA_Frontman19_3",
+   "DA_Heartsteel19_1",
+   "DA_Illbeats19_1",
+   "DA_Nunu19_UniqueTrait_1",
+   "DA_Renegade19_1",
+   "DA_Trickshot19_1",
+   "DA_Virtuosos19_1"
+  ],
+  "unit_tier_numitems": [
+   "DA_Draven19_3_3",
+   "DA_Illaoi19_3_3",
+   "DA_Nunu19_1_0",
+   "DA_Qiyana19_3_3",
+   "DA_Samira19_3_3",
+   "DA_Sett19_2_0",
+   "DA_Shyvana19_2_0",
+   "DA_Thresh19_2_2"
+  ],
+  "unit_buildNames": [
+   "DA_Draven19&DA_Deathblade|DA_HextechGunblade|DA_SpearOfShojin",
+   "DA_Illaoi19&DA_Crownguard|DA_ProtectorsVow|DA_SpiritVisage",
+   "DA_Qiyana19&DA_Frontman19_Emblem|DA_HandOfJustice|DA_Quicksilver",
+   "DA_Samira19&DA_LastWhisper|DA_SpearOfShojin|DA_StrikersFlail",
+   "DA_Thresh19&DA_Component_NegatronCloak|DA_SunfireCape"
+  ],
+  "__time": 1798092291809
+ },
+ {
+  "title": "K/DA 멜",
+  "color": "#ff9ad0",
+  "note": "K/DA가 아닌 멜을 3성으로 만들고 K/DA 상징을 끼워 캐리로 썼습니다.",
+  "match_id": "VN2_1682222915",
+  "rank": "DIAMOND",
+  "server": "VN2",
+  "level": "8",
+  "last_round": 37,
+  "traits": [
+   "DA_Bodyguard19_1",
+   "DA_Choreographer19_1",
+   "DA_Garen19_UniqueTrait_1",
+   "DA_KDA19_6",
+   "DA_RnB19_1"
+  ],
+  "unit_tier_numitems": [
+   "DA_19_Ahri_2_3",
+   "DA_Evelynn19_2_0",
+   "DA_Garen19_2_1",
+   "DA_Leona19_2_3",
+   "DA_Lillia19_3_2",
+   "DA_Mel19_3_3",
+   "DA_Neeko19_3_1",
+   "DA_Yorick19_2_0"
+  ],
+  "unit_buildNames": [
+   "DA_19_Ahri&DA_Morellonomicon|DA_StrikersFlail|DA_VoidStaff",
+   "DA_Garen19&DA_Deathblade",
+   "DA_Leona19&DA_Crownguard|DA_GargoyleStoneplate|DA_WarmogsArmor",
+   "DA_Lillia19&DA_GargoyleStoneplate|DA_ProtectorsVow",
+   "DA_Mel19&DA_JeweledGauntlet|DA_KDA19_Emblem|DA_SpearOfShojin",
+   "DA_Neeko19&DA_RedBuff"
+  ],
+  "__time": 1798127427674
+ },
+ {
+  "title": "무법자 이즈리얼",
+  "color": "#c9b8ff",
+  "note": "무법자 상징을 세 개 써서 이즈리얼, 에코, 아칼리까지 무법자로 만들었습니다.",
+  "match_id": "KR_8520236863",
+  "rank": "MASTER",
+  "server": "KR",
+  "level": "9",
+  "last_round": 34,
+  "traits": [
+   "DA_Akali_TrueDamage19_UniqueTrait_1",
+   "DA_Collab19_1",
+   "DA_Encore19_1",
+   "DA_Heartsteel19_1",
+   "DA_Illbeats19_2",
+   "DA_Juggernaut19_1",
+   "DA_KDA19_1",
+   "DA_Renegade19_4",
+   "DA_TrueDamage19_2"
+  ],
+  "unit_tier_numitems": [
+   "DA_Akali_TrueDamage19_1_2",
+   "DA_Braum19_2_0",
+   "DA_Ekko19_3_3",
+   "DA_Evelynn19_3_1",
+   "DA_Ezreal19_3_3",
+   "DA_Kennen19_2_0",
+   "DA_Qiyana19_3_3",
+   "DA_Senna19_1_0",
+   "DA_Yuumi19_2_0"
+  ],
+  "unit_buildNames": [
+   "DA_Akali_TrueDamage19&DA_Renegade19_Emblem|DA_SpearOfShojin",
+   "DA_Ekko19&DA_Crownguard|DA_Renegade19_Emblem|DA_SpiritVisage",
+   "DA_Evelynn19&DA_ThiefsGloves",
+   "DA_Ezreal19&DA_LastWhisper|DA_Renegade19_Emblem|DA_StrikersFlail",
+   "DA_Qiyana19&DA_EdgeOfNight|DA_HandOfJustice|DA_IllBeats19_Emblem"
+  ],
+  "__time": 1798165256135
+ },
+ {
+  "title": "말자하 바루스 남작",
+  "color": "#b9d86a",
+  "note": "말자하, 바루스, 세트를 3성으로 만들고 내셔 남작과 오로라를 더했습니다. 모은 1등 판 가운데 기물끼리 함께 쓰이는 일이 가장 드문 판입니다.",
+  "match_id": "EUW1_8086785526",
+  "rank": "PLATINUM",
+  "server": "EUW1",
+  "level": "9",
+  "last_round": 37,
+  "traits": [
+   "DA_BaronNashor19_UniqueTrait_1",
+   "DA_Collab19_2",
+   "DA_DemonVision19_1",
+   "DA_Encore19_1",
+   "DA_Frontman19_1",
+   "DA_Heartsteel19_1",
+   "DA_Malzahar19_UniqueTrait_1",
+   "DA_Virtuosos19_1"
+  ],
+  "unit_tier_numitems": [
+   "DA_Aurora19_2_3",
+   "DA_BaronNashor19_2_3",
+   "DA_Jhin19_1_0",
+   "DA_Locke19_2_0",
+   "DA_Malzahar19_3_3",
+   "DA_Nasus19_3_2",
+   "DA_Sett19_3_3",
+   "DA_Swain19_2_1",
+   "DA_Varus19_3_3"
+  ],
+  "unit_buildNames": [
+   "DA_Aurora19&DA_HextechGunblade|DA_JeweledGauntlet|DA_RabadonsDeathcap",
+   "DA_BaronNashor19&DA_HandOfJustice|DA_Quicksilver|DA_TitansResolve",
+   "DA_Malzahar19&DA_GiantSlayer|DA_JeweledGauntlet|DA_RabadonsDeathcap",
+   "DA_Nasus19&DA_IonicSpark|DA_TacticiansCrown",
+   "DA_Sett19&DA_GargoyleStoneplate|DA_SpiritVisage|DA_SunfireCape",
+   "DA_Swain19&DA_ZZRotPortal",
+   "DA_Varus19&DA_InfinityEdge|DA_SpearOfShojin|DA_StrikersFlail"
+  ],
+  "__time": 1798150625457
+ }
+]
