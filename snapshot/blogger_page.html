@@ -1,23 +1,40 @@
-<p>매주 올라오는 롤토체스 덱 통계를 모아 둔 곳입니다. 최신 글이 맨 위에 있습니다.</p>
-<div id="tft-snapshots">불러오는 중입니다.</div>
+<p>롤토체스 글을 모두 모아 둔 곳입니다. 최신 글이 맨 위에 있습니다.</p>
+<div id="tft-kinds" style="display:flex;flex-wrap:wrap;gap:8px;margin:12px 0"></div>
+<div id="tft-posts">불러오는 중입니다.</div>
 <script>
+/* 제목이 "롤체"로 시작하거나 "롤체" 라벨이 달린 글을 모은다. 새 연재는 KINDS에 [버튼 이름, 제목 앞부분]을 더한다. */
 (function () {
-  var box = document.getElementById("tft-snapshots"), found = [];
+  var KINDS = [["스냅샷", "롤체 스냅샷"], ["상징 덱", "롤체 상징 덱"], ["별난 1등", "롤체 별난 1등"]], ETC = "공략·기타", PAGE = 30;
+  var box = document.getElementById("tft-posts"), bar = document.getElementById("tft-kinds"), found = [], kind = "전체", limit = PAGE;
+  function kindOf(t) { var k = KINDS.filter(function (x) { return t.indexOf(x[1]) === 0; })[0]; return k ? k[0] : ETC; }
+  function button(text, on, act) {
+    var b = document.createElement("button"); b.type = "button"; b.textContent = text; b.setAttribute("aria-pressed", on);
+    b.style.cssText = "font:inherit;font-weight:600;padding:8px 14px;border-radius:8px;cursor:pointer;border:1px solid " + (on ? "#1f4e63;background:#1f4e63;color:#fff" : "#bbb;background:#fff;color:#333");
+    b.addEventListener("click", act); return b;
+  }
   function show() {
-    box.textContent = found.length ? "" : "아직 올라온 스냅샷이 없습니다.";
-    found.forEach(function (e) {
-      var link = e.link.filter(function (l) { return l.rel === "alternate"; })[0]; if (!link) return;
-      var a = document.createElement("a"); a.href = link.href;
-      a.style.cssText = "display:flex;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid #ddd;text-decoration:none";
-      if (e.media$thumbnail) { var i = document.createElement("img"); i.src = e.media$thumbnail.url; i.alt = ""; i.width = 64; i.height = 64; i.style.cssText = "object-fit:cover;border-radius:8px;flex:none"; a.appendChild(i); }
-      var s = document.createElement("span"); s.textContent = e.title.$t; a.appendChild(s); box.appendChild(a);
+    box.textContent = found.length ? "" : "아직 올라온 글이 없습니다."; bar.textContent = "";
+    if (!found.length) return;
+    ["전체"].concat(KINDS.map(function (k) { return k[0]; }), ETC).forEach(function (k) {
+      var n = found.filter(function (e) { return k === "전체" || e.kind === k; }).length;
+      if (n) bar.appendChild(button(k + " " + n, k === kind, function () { kind = k; limit = PAGE; show(); }));
     });
+    var list = found.filter(function (e) { return kind === "전체" || e.kind === kind; });
+    list.slice(0, limit).forEach(function (e) {
+      var a = document.createElement("a"); a.href = e.href; a.textContent = e.title;
+      a.style.cssText = "display:block;padding:12px 0;border-bottom:1px solid #ddd;text-decoration:none"; box.appendChild(a);
+    });
+    if (list.length > limit) { var p = document.createElement("p"); p.appendChild(button("더 보기", false, function () { limit += PAGE; show(); })); box.appendChild(p); }
   }
   function load(start) {
     fetch("/feeds/posts/summary?alt=json&max-results=150&start-index=" + start).then(function (r) { return r.json(); }).then(function (d) {
       var es = d.feed.entry || [];
-      es.forEach(function (e) { if (e.title.$t.indexOf("롤체 스냅샷") === 0) found.push(e); });
-      if (es.length && start < 1500) load(start + es.length); else show();
+      es.forEach(function (e) {
+        var t = e.title.$t.trim(), link = e.link.filter(function (l) { return l.rel === "alternate"; })[0];
+        var tagged = (e.category || []).some(function (c) { return c.term === "롤체"; });
+        if (link && (tagged || t.indexOf("롤체") === 0)) found.push({ title: t, href: link.href, kind: kindOf(t) });
+      });
+      if (es.length && start < 3000) load(start + es.length); else show();
     }).catch(function () { if (found.length) show(); else box.textContent = "목록을 불러오지 못했습니다. 잠시 뒤 다시 열어 주세요."; });
   }
   load(1);
