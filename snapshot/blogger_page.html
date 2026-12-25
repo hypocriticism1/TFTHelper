@@ -2,9 +2,10 @@
 <div id="tft-kinds" style="display:flex;flex-wrap:wrap;gap:8px;margin:12px 0"></div>
 <div id="tft-posts">불러오는 중입니다.</div>
 <script>
-/* 제목이 "롤체"로 시작하거나 "롤체" 라벨이 달린 글을 모은다. 새 연재는 KINDS에 [버튼 이름, 제목 앞부분]을 더한다. */
+/* 제목이 "롤체"로 시작하거나 "롤체" 라벨이 달린 글을 모은다. 새 연재는 KINDS에 [버튼 이름, 제목 앞부분]을 더한다.
+   Blogger가 script 안의 가운뎃점을 엔티티로 바꾸므로 \u00b7로 적는다. */
 (function () {
-  var KINDS = [["스냅샷", "롤체 스냅샷"], ["상징 덱", "롤체 상징 덱"], ["별난 1등", "롤체 별난 1등"]], ETC = "공략·기타", PAGE = 30;
+  var KINDS = [["스냅샷", "롤체 스냅샷"], ["상징 덱", "롤체 상징 덱"], ["별난 1등", "롤체 별난 1등"]], ETC = "공략\u00b7기타", PAGE = 30;
   var box = document.getElementById("tft-posts"), bar = document.getElementById("tft-kinds"), found = [], kind = "전체", limit = PAGE;
   function kindOf(t) { var k = KINDS.filter(function (x) { return t.indexOf(x[1]) === 0; })[0]; return k ? k[0] : ETC; }
   function button(text, on, act) {
