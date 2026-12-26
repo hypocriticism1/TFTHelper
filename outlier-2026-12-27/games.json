@@ -1,0 +1,112 @@
+[
+ {
+  "title": "펜타킬 아칼리 모데",
+  "color": "#8fc4ff",
+  "note": "아칼리에게 펜타킬 상징, 모데카이저에게 K/DA, 무법자 상징을 끼웠습니다. 아칼리와 모데카이저가 함께 나온 보드는 5개뿐입니다.",
+  "match_id": "VN2_1683508916",
+  "rank": "DIAMOND",
+  "server": "VN2",
+  "level": "9",
+  "traits": [
+   "DA_Bodyguard19_1",
+   "DA_Juggernaut19_1",
+   "DA_KDA19_4",
+   "DA_Pentakill19_2",
+   "DA_Renegade19_1"
+  ],
+  "unit_tier_numitems": [
+   "DA_AkaliKDA19_2_3",
+   "DA_Evelynn19_2_0",
+   "DA_Gragas19_2_0",
+   "DA_Kayle19_2_1",
+   "DA_Leona19_2_3",
+   "DA_Lillia19_2_0",
+   "DA_Mordekaiser19_2_3",
+   "DA_Viego19_2_0",
+   "DA_Yorick19_2_3"
+  ],
+  "unit_buildNames": [
+   "DA_AkaliKDA19&DA_Bloodthirster|DA_InfinityEdge|DA_Pentakill19_Emblem",
+   "DA_Kayle19&DA_RedBuff",
+   "DA_Leona19&DA_GargoyleStoneplate|DA_IonicSpark|DA_SteadfastHeart",
+   "DA_Mordekaiser19&DA_GuinsoosRageblade|DA_KDA19_Emblem|DA_Renegade19_Emblem",
+   "DA_Yorick19&DA_Crownguard|DA_ProtectorsVow|DA_ProtectorsVow"
+  ]
+ },
+ {
+  "title": "바드 루시안",
+  "color": "#ff9f6b",
+  "note": "3성은 바드, 갈리오, 루시안입니다. 5코스트 이상 기물 없이 이겼습니다.",
+  "match_id": "VN2_1683005394",
+  "rank": "DIAMOND",
+  "server": "VN2",
+  "level": "8",
+  "traits": [
+   "DA_Arcanist19_1",
+   "DA_Collab19_1",
+   "DA_Encore19_1",
+   "DA_Frontman19_1",
+   "DA_GlitterBomb19_1",
+   "DA_Heartsteel19_1",
+   "DA_Hitmaker19_1",
+   "DA_Jazz19_2",
+   "DA_Malzahar19_UniqueTrait_1",
+   "DA_Prodigy19_1",
+   "DA_Swiftstriker19_1"
+  ],
+  "unit_tier_numitems": [
+   "DA_Bard19_3_3",
+   "DA_Galio19_3_3",
+   "DA_Karthus19_2_0",
+   "DA_Lucian19_3_3",
+   "DA_Malzahar19_2_1",
+   "DA_Neeko19_2_0",
+   "DA_Sett19_2_1",
+   "DA_Tristana19_2_1",
+   "DA_Ziggs19_2_0"
+  ],
+  "unit_buildNames": [
+   "DA_Bard19&DA_HextechGunblade|DA_JeweledGauntlet|DA_NashorsTooth",
+   "DA_Galio19&DA_Crownguard|DA_GargoyleStoneplate|DA_GargoyleStoneplate",
+   "DA_Lucian19&DA_Deathblade|DA_InfinityEdge|DA_SpearOfShojin",
+   "DA_Malzahar19&DA_RedBuff",
+   "DA_Sett19&DA_Component_NeedlesslyLargeRod",
+   "DA_Tristana19&DA_TacticiansCrown"
+  ]
+ },
+ {
+  "title": "전쟁기계 일라오이 브라움",
+  "color": "#c9b8ff",
+  "note": "일라오이에게 전쟁기계, True Damage 상징을 끼웠습니다. 3성은 브라움, 드레이븐, 카이사입니다. 5코스트 이상 기물 없이 이겼습니다.",
+  "match_id": "VN2_1682833743",
+  "rank": "DIAMOND",
+  "server": "VN2",
+  "level": "8",
+  "traits": [
+   "DA_Bodyguard19_1",
+   "DA_Collab19_1",
+   "DA_Frontman19_1",
+   "DA_Heartsteel19_1",
+   "DA_Illbeats19_2",
+   "DA_Juggernaut19_1",
+   "DA_KDA19_2",
+   "DA_Trickshot19_2"
+  ],
+  "unit_tier_numitems": [
+   "DA_Braum19_3_3",
+   "DA_Draven19_3_3",
+   "DA_Illaoi19_2_3",
+   "DA_KSante19_2_0",
+   "DA_Kaisa19_3_3",
+   "DA_Lillia19_2_0",
+   "DA_Sett19_2_0",
+   "DA_Vayne19_1_0"
+  ],
+  "unit_buildNames": [
+   "DA_Braum19&DA_AdaptiveHelm|DA_ProtectorsVow|DA_SunfireCape",
+   "DA_Draven19&DA_Deathblade|DA_InfinityEdge|DA_SpearOfShojin",
+   "DA_Illaoi19&DA_Juggernaut19_Emblem|DA_TitansResolve|DA_TrueDamage19_Emblem",
+   "DA_Kaisa19&DA_GuinsoosRageblade|DA_KrakensFury|DA_LastWhisper"
+  ]
+ }
+]
