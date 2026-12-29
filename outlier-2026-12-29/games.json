@@ -1,0 +1,116 @@
+[
+ {
+  "title": "무법자 아리 그브",
+  "color": "#ffc940",
+  "note": "아리에게 무법자 상징을 끼웠습니다. 아리와 그레이브즈가 함께 나온 보드는 12,491개뿐입니다. 3성은 가렌입니다. 5코스트 이상 기물 없이 이겼습니다.",
+  "match_id": "VN2_1684507896",
+  "rank": "DIAMOND",
+  "server": "VN2",
+  "level": "8",
+  "traits": [
+   "DA_Choreographer19_1",
+   "DA_Frontman19_1",
+   "DA_Garen19_UniqueTrait_1",
+   "DA_IonicSpark19_1",
+   "DA_Juggernaut19_1",
+   "DA_OceanSong19_1",
+   "DA_Renegade19_2"
+  ],
+  "unit_tier_numitems": [
+   "DA_19_Ahri_2_3",
+   "DA_Aurora19_2_2",
+   "DA_Elise19_1_0",
+   "DA_Garen19_3_3",
+   "DA_Graves19_2_3",
+   "DA_Shyvana19_2_0",
+   "DA_Taric19_2_0",
+   "DA_Zac19_2_0"
+  ],
+  "unit_buildNames": [
+   "DA_19_Ahri&DA_Renegade19_Emblem|DA_SpearOfShojin|DA_StrikersFlail",
+   "DA_Aurora19&DA_BlueBuff|DA_RedBuff",
+   "DA_Garen19&DA_Crownguard|DA_GargoyleStoneplate|DA_SteraksGage",
+   "DA_Graves19&DA_HandOfJustice|DA_InfinityEdge|DA_LastWhisper"
+  ]
+ },
+ {
+  "title": "클래식 스웨인 아칼리",
+  "color": "#8fc4ff",
+  "note": "세나에게 무법자 상징, 스웨인에게 클래식 상징을 끼웠습니다. 아칼리와 스웨인이 함께 나온 보드는 1,672개뿐입니다. 3성은 키아나, 세나, 스웨인입니다.",
+  "match_id": "NA1_5707333636",
+  "rank": "DIAMOND",
+  "server": "NA1",
+  "level": "9",
+  "traits": [
+   "DA_Akali_TrueDamage19_UniqueTrait_1",
+   "DA_Arcanist19_1",
+   "DA_Encore19_1",
+   "DA_Frontman19_1",
+   "DA_Hitmaker19_1",
+   "DA_Jazz19_2",
+   "DA_Renegade19_1",
+   "DA_TrueDamage19_1",
+   "DA_Virtuosos19_1"
+  ],
+  "unit_tier_numitems": [
+   "DA_Akali_TrueDamage19_2_3",
+   "DA_Galio19_2_1",
+   "DA_Lucian19_2_1",
+   "DA_Nasus19_2_0",
+   "DA_Qiyana19_3_3",
+   "DA_Senna19_3_3",
+   "DA_Smeech19_1_0",
+   "DA_Swain19_3_3",
+   "DA_Yuumi19_1_1"
+  ],
+  "unit_buildNames": [
+   "DA_Akali_TrueDamage19&DA_Bloodthirster|DA_EdgeOfNight|DA_JeweledGauntlet",
+   "DA_Galio19&DA_Arcanist19_Emblem",
+   "DA_Lucian19&DA_Morellonomicon",
+   "DA_Qiyana19&DA_EdgeOfNight|DA_HandOfJustice|DA_LastWhisper",
+   "DA_Senna19&DA_Artifact_GoldCollector|DA_Renegade19_Emblem|DA_SpearOfShojin",
+   "DA_Swain19&DA_IonicSpark|DA_SpiritVisage|DA_Virtuosos19_Emblem",
+   "DA_Yuumi19&DA_Morellonomicon"
+  ]
+ },
+ {
+  "title": "True Damage 루시안 갈리오",
+  "color": "#ff9f6b",
+  "note": "루시안에게 True Damage 상징을 끼웠습니다. 3성은 브라움, 갈리오, 일라오이, 루시안, 세나입니다.",
+  "match_id": "KR_8525489097",
+  "rank": "MASTER",
+  "server": "KR",
+  "level": "8",
+  "traits": [
+   "DA_Collab19_1",
+   "DA_Encore19_1",
+   "DA_Frontman19_1",
+   "DA_Heartsteel19_1",
+   "DA_Hitmaker19_1",
+   "DA_Illbeats19_1",
+   "DA_Jazz19_2",
+   "DA_Juggernaut19_1",
+   "DA_TrueDamage19_1",
+   "DA_TwistedFate19_UniqueTrait_1"
+  ],
+  "unit_tier_numitems": [
+   "DA_Braum19_3_3",
+   "DA_Ekko19_2_0",
+   "DA_Ezreal19_2_1",
+   "DA_Galio19_3_3",
+   "DA_Illaoi19_3_2",
+   "DA_Lucian19_3_3",
+   "DA_Senna19_3_3",
+   "DA_TwistedFate19_1_1"
+  ],
+  "unit_buildNames": [
+   "DA_Braum19&DA_Crownguard|DA_GargoyleStoneplate|DA_WarmogsArmor",
+   "DA_Ezreal19&DA_ThiefsGloves",
+   "DA_Galio19&DA_Crownguard|DA_Evenshroud|DA_ProtectorsVow",
+   "DA_Illaoi19&DA_Component_NegatronCloak|DA_SpiritVisage",
+   "DA_Lucian19&DA_InfinityEdge|DA_SpearOfShojin|DA_TrueDamage19_Emblem",
+   "DA_Senna19&DA_InfinityEdge|DA_SpearOfShojin|DA_SpearOfShojin",
+   "DA_TwistedFate19&DA_Jazz19_Emblem"
+  ]
+ }
+]
