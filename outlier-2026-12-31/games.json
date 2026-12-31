@@ -1,0 +1,110 @@
+[
+ {
+  "title": "K/DA 드레이븐 그라가스",
+  "color": "#b9d86a",
+  "note": "드레이븐에게 K/DA 상징을 끼웠습니다. 3성은 브라움, 드레이븐, 그라가스, 카이사입니다.",
+  "match_id": "EUW1_8092383631",
+  "rank": "MASTER",
+  "server": "EUW1",
+  "level": "9",
+  "traits": [
+   "DA_Arcanist19_1",
+   "DA_Encore19_1",
+   "DA_Illbeats19_3",
+   "DA_Juggernaut19_1",
+   "DA_KDA19_5",
+   "DA_RnB19_1",
+   "DA_Trickshot19_1",
+   "DA_Virtuosos19_1"
+  ],
+  "unit_tier_numitems": [
+   "DA_AkaliKDA19_1_1",
+   "DA_Braum19_3_2",
+   "DA_Draven19_3_3",
+   "DA_Gragas19_3_3",
+   "DA_Jhin19_1_1",
+   "DA_Kaisa19_3_3",
+   "DA_Mel19_2_0",
+   "DA_Vladimir19_2_1",
+   "DA_Yuumi19_1_0"
+  ],
+  "unit_buildNames": [
+   "DA_AkaliKDA19&DA_RedBuff",
+   "DA_Braum19&DA_Bodyguard19_Emblem|DA_KDA19_Emblem",
+   "DA_Draven19&DA_GiantSlayer|DA_InfinityEdge|DA_KDA19_Emblem",
+   "DA_Gragas19&DA_Evenshroud|DA_ProtectorsVow|DA_ProtectorsVow",
+   "DA_Jhin19&DA_IllBeats19_Emblem",
+   "DA_Kaisa19&DA_Artifact_GamblersBlade|DA_InfinityEdge|DA_KrakensFury",
+   "DA_Vladimir19&DA_ThiefsGloves"
+  ]
+ },
+ {
+  "title": "크산테 카서스",
+  "color": "#ffc940",
+  "note": "크산테와 카서스가 함께 나온 보드는 14,035개뿐입니다. 3성은 크산테, 카서스, 신드라, 비에고입니다. 5코스트 이상 기물 없이 이겼습니다.",
+  "match_id": "VN2_1687813602",
+  "rank": "MASTER",
+  "server": "VN2",
+  "level": "8",
+  "traits": [
+   "DA_Arcanist19_1",
+   "DA_Bodyguard19_1",
+   "DA_Choreographer19_1",
+   "DA_Collab19_1",
+   "DA_Heartsteel19_1",
+   "DA_Juggernaut19_1",
+   "DA_Mosher19_1",
+   "DA_Pentakill19_1"
+  ],
+  "unit_tier_numitems": [
+   "DA_Annie19_1_0",
+   "DA_KSante19_3_3",
+   "DA_Karthus19_3_3",
+   "DA_Lillia19_2_0",
+   "DA_Olaf19_2_0",
+   "DA_Syndra19_3_3",
+   "DA_Viego19_3_3",
+   "DA_Yone19_1_2"
+  ],
+  "unit_buildNames": [
+   "DA_KSante19&DA_BrambleVest|DA_GargoyleStoneplate|DA_SunfireCape",
+   "DA_Karthus19&DA_GiantSlayer|DA_JeweledGauntlet|DA_SpearOfShojin",
+   "DA_Syndra19&DA_Artifact_LichBane|DA_BlueBuff|DA_JeweledGauntlet",
+   "DA_Viego19&DA_GiantSlayer|DA_HandOfJustice|DA_InfinityEdge",
+   "DA_Yone19&DA_AdaptiveHelm|DA_LastWhisper"
+  ]
+ },
+ {
+  "title": "프론트맨 브라움 세라핀",
+  "color": "#8fc4ff",
+  "note": "브라움에게 프론트맨 상징을 끼웠습니다. 브라움과 세라핀이 함께 나온 보드는 18,638개뿐입니다. 3성은 엘리스, 레넥톤, 세라핀, 세트입니다. 5코스트 이상 기물 없이 이겼습니다.",
+  "match_id": "VN2_1686990707",
+  "rank": "DIAMOND",
+  "server": "VN2",
+  "level": "8",
+  "traits": [
+   "DA_Arcanist19_1",
+   "DA_Frontman19_3",
+   "DA_Heartsteel19_1",
+   "DA_Illbeats19_1",
+   "DA_RnB19_1",
+   "DA_Seraphine19_SuperstarTrait_1"
+  ],
+  "unit_tier_numitems": [
+   "DA_Braum19_2_3",
+   "DA_Elise19_3_1",
+   "DA_Illaoi19_2_0",
+   "DA_Mel19_1_0",
+   "DA_Renekton19_3_3",
+   "DA_Seraphine19_Indie_3_3",
+   "DA_Sett19_3_0",
+   "DA_Swain19_2_0"
+  ],
+  "unit_buildNames": [
+   "DA_Braum19&DA_Frontman19_Emblem|DA_ProtectorsVow|DA_RedBuff",
+   "DA_Elise19&DA_ThiefsGloves",
+   "DA_Renekton19&DA_AdaptiveHelm|DA_AdaptiveHelm|DA_HandOfJustice",
+   "DA_Seraphine19_Indie&DA_Morellonomicon|DA_RabadonsDeathcap|DA_SpearOfShojin"
+  ]
+ }
+]
