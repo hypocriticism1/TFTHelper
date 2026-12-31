@@ -15,7 +15,7 @@ ap = argparse.ArgumentParser(); ap.add_argument("day", nargs="?"); ap.add_argume
 day = datetime.date.fromisoformat(opt.day) if opt.day else datetime.datetime.now(KST).date()
 label = f"{day.month}월 {day.day}일"; cfg = load(os.path.join(ROOT, "emblem.json")); out = os.path.join(ROOT, "out", f"emblem-{day}")
 
-titles = [e["title"]["$t"].strip() for e in (load(opt.feed) if opt.feed else get(f"{FEED}&x={int(time.time())}"))["feed"].get("entry", [])]
+titles = [" ".join(e["title"]["$t"].split()) for e in (load(opt.feed) if opt.feed else get(f"{FEED}&x={int(time.time())}"))["feed"].get("entry", [])]
 titles = [t for t in titles if t.startswith(PREFIX)]
 if any(t.startswith(f"{PREFIX} {day.year}년 {label}:") for t in titles): print("오늘 글이 이미 있어서 만들지 않아요."); sys.exit()
 past = [m.groups() for t in titles if (m := re.search(r": (.+?) 상징 (.+)$", t))]

@@ -5,7 +5,9 @@
 환경 변수: GMAIL_USER, GMAIL_APP_PASSWORD, BLOGGER_EMAIL (GitHub 저장소의 Actions secrets)
 """
 import json, os, smtplib, sys, time, urllib.request
-from email.message import EmailMessage
+from email.header import Header
+from email.mime.multipart import MIMEMultipart
+from email.mime.text import MIMEText
 from email.utils import make_msgid
 
 out, base = sys.argv[1], sys.argv[2].rstrip("/"); dry = "--dry-run" in sys.argv
@@ -27,16 +29,20 @@ for name in post["images"]:
         if not dry: time.sleep(10)
     else:
         if not dry: sys.exit(f"이미지가 아직 열리지 않아요: {url} ({size})")
-msg = EmailMessage()
-msg["Subject"], msg["From"], msg["To"] = post["subject"], user or "test@example.com", to or "test@example.com"
-msg.set_content(post["subject"]); msg.add_alternative(body, subtype="html")
+msg = MIMEMultipart("alternative")
+# 제목은 통째로 인코딩한다. 한글과 영문을 나눠 인코딩하면 "K/DA  드레이븐"처럼 빈칸이 하나 늘어난다 (2026-12-31 확인).
+msg["Subject"], msg["From"], msg["To"] = Header(post["subject"], "utf-8"), user or "test@example.com", to or "test@example.com"
+msg.attach(MIMEText(post["subject"], "plain", "utf-8")); msg.attach(MIMEText(body, "html", "utf-8"))
 if dry: print("보내지 않음", post["subject"], len(post["images"]), "장"); sys.exit()
 FEED = "https://gomulgames.blogspot.com/feeds/posts/default?alt=json&max-results=25"
+def key(title):
+    """제목에서 ":" 앞(시리즈와 날짜)만 빈칸 없이. 뒤쪽 글자가 조금 달라져도 같은 글로 알아보고 두 번 올리지 않는다."""
+    return "".join(title.partition(":")[0].split())
 def published():
-    """같은 제목의 글이 블로그에 올라와 있는지. 확인하지 못하면 None."""
+    """같은 시리즈, 같은 날짜의 글이 블로그에 올라와 있는지. 확인하지 못하면 None."""
     try: feed = json.load(urllib.request.urlopen(f"{FEED}&x={int(time.time())}", timeout=30))["feed"]
     except (OSError, ValueError, KeyError) as e: print("블로그 확인 실패", e); return None
-    return any(e["title"]["$t"].strip() == post["subject"] for e in feed.get("entry", []))
+    return any(key(e["title"]["$t"]) == key(post["subject"]) for e in feed.get("entry", []))
 # Blogger가 같은 메일도 가끔 스팸처럼 거부한다(2026-12-24 확인). 글이 올라왔는지 보고, 아니면 다시 보낸다.
 if published(): print("이미 올라온 글이라 보내지 않아요."); sys.exit()
 for n in range(1, 5):
