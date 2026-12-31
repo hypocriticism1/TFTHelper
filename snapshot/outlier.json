@@ -1,5 +1,5 @@
 {
  "tft_set": "TFTSet19",
- "comment": "per_post: 한 글에 담을 덱 수. max_boards: 이 기물 구성이 최근 3일 최종 보드 약 800만 개 중 이보다 많이 나왔으면 뺀다. max_lift: 기물끼리 평소보다 얼마나 자주 함께 쓰이는지(로그)의 평균 상한. 보통 1등 판은 0.75쯤이고 낮을수록 드문 조합이다. max_near: 흔한 덱과 겹쳐도 되는 기물 수의 상한. rest: 최근 몇 개 덱과 비교해 비슷한 구성을 쉴지. few: 글마다 한두 번보다 많이 나온 구성을 몇 개 넣을지. few_boards번 이상 나오고 1등 비율이 few_win 이상이어야 한다. same: 기물이 이만큼 겹치면 비슷한 구성으로 본다.",
- "per_post": 3, "max_boards": 800, "max_lift": 0.6, "max_near": 5, "few": 1, "few_boards": 5, "few_win": 0.33, "rest": 60, "same": 5
+ "comment": "per_post: 한 글에 담을 덱 수. min_boards~max_boards: 최근 3일에 나온 횟수의 범위. 사용자가 '한 100번 정도'를 원했다(2026-12-31). min_before: 그 앞 4일에 나온 횟수의 하한. min_win: 두 기간 모두 넘어야 하는 1등 비율. min_lift: 1등 비율의 보수적인 값이 같은 레벨 평균의 몇 배 이상이어야 하는지. max_family: 기물이 두 개 이하로 다른 덱까지 합친 1등 횟수가 전체 1등의 이 비율을 넘으면 알려진 덱으로 보고 뺀다. max_core: 3성 기물 셋이 함께 나온 보드가 전체의 이 비율을 넘으면 유명한 덱의 변형으로 보고 뺀다. rest: 최근 몇 개 덱과 비슷하면 쉴지. same: 기물이 이만큼 겹치면 비슷한 덱으로 본다.",
+ "per_post": 3, "min_boards": 50, "max_boards": 200, "min_before": 40, "min_win": 0.25, "min_lift": 2, "max_family": 0.006, "max_core": 0.015, "rest": 9, "same": 5
 }
