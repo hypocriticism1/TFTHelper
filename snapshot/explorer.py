@@ -35,7 +35,9 @@ def explore(endpoint, *filters):
     """전적 탐색기 조회. filters 예: "unit=DA_Ziggs19", "item=…", "trait=…", "level=9". 같은 조회는 한 번만 받는다."""
     k = (endpoint, *filters)
     if k not in _cache:
-        query = re.sub(r"rank=[A-Z,]+&", "", QUERY) if any(f.startswith("rank=") for f in filters) else QUERY  # 티어를 직접 주면 기본 티어를 뺀다
+        query = QUERY  # 티어나 기간을 직접 주면 기본값을 뺀다
+        for part in ("rank", "days"):
+            if any(f.startswith(part + "=") for f in filters): query = re.sub(part + r"=[A-Z0-9,]+&", "", query)
         _cache[k] = get(f"{API}tft-explorer-api/{endpoint}?{query}" + "".join("&" + f for f in filters))
     return _cache[k]["data"]
 def explore_all(jobs):
