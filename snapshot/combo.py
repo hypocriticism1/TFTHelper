@@ -1,5 +1,5 @@
 """기물 꿀조합 글 만들기 (매주 일요일 저녁 자동 실행).  python3 -I combo.py [YYYY-MM-DD] [--past 폴더] [--feed 파일]
-기물마다 "상징 하나" 또는 "아이템 세 개 조합"을 낀 판과 그 기물이 나온 모든 판의 평균 등수를 비교해, 가장 많이 좋아지는 조합을
+기물마다 "상징 하나" 또는 "아이템 세 개 조합"을 낀 판과, 같은 기물에 아이템 세 개를 낀 모든 판의 평균 등수를 비교해, 가장 많이 좋아지는 조합을
 combo.json의 per_post개 고르고, 그 조합을 낀 판의 성적이 가장 좋은 덱을 붙인다.
 --past는 blog-images 브랜치를 받은 폴더다. 지난 글의 combo-<날짜>/picks.json을 읽어 최근에 다룬 기물을 쉰다.
 오늘 글이 이미 있거나 조건에 맞는 조합이 없으면 아무것도 만들지 않는다. out/combo-<날짜>/post/ 에 이미지, picks.json, email.html, send.json을 만든다.
@@ -58,11 +58,14 @@ def mine(u, rows):
             v, i = x["unit_builds"].split("&")
             if v == u: yield [k for k in i.split("|") if k], x["placement_count"]
 def combos(u, rows):
-    """기물 u의 조합별 등수. 상징은 그 상징이 든 모든 빌드를 합치고, 아이템은 상징 없는 세 개 조합만 센다."""
+    """기물 u의 조합별 등수. 상징은 그 상징이 든 세 개 빌드를 합치고, 아이템은 상징 없는 세 개 조합만 센다.
+    ("base", None)은 아이템 세 개를 낀 모든 판이다. 아이템이 적은 판은 일찍 끝난 판이 많아서, 모든 판과 비교하면 어떤 세 개 조합이든 좋아 보인다."""
     got = {}
     for its, p in mine(u, rows):
+        if len(its) != 3: continue
+        got[("base", None)] = add(got.get(("base", None), [0] * 8), p)
         for e in set(its) & emblems.keys(): got[("emblem", e)] = add(got.get(("emblem", e), [0] * 8), p)
-        if len(its) == 3 and all(k in items for k in its): k = ("build", tuple(sorted(its))); got[k] = add(got.get(k, [0] * 8), p)
+        if all(k in items for k in its): k = ("build", tuple(sorted(its))); got[k] = add(got.get(k, [0] * 8), p)
     return got
 def combo_name(kind, key):
     if kind == "emblem": return f"{emblems[key]} 상징"
@@ -79,9 +82,9 @@ pool = [u for u, n in used.items() if n >= cfg["min_unit"] and names.get(u, {}).
 explore_all([(e, "unit=" + u) for u in pool for e in ("unit_builds", "total")])
 cand = []
 for u in pool:
-    base = stat(total("unit=" + u))
+    got = combos(u, explore("unit_builds", "unit=" + u)); base = stat(got.pop(("base", None), [0] * 8))
     if not base["n"]: continue
-    for (kind, key), p in combos(u, explore("unit_builds", "unit=" + u)).items():
+    for (kind, key), p in got.items():
         s = stat(p)
         if s["n"] < cfg["min_" + kind] or s["n"] / base["n"] < cfg["min_share"]: continue
         gain = base["avg"] - s["avg"]; sure = gain - 1.64 * spread(p) / s["n"] ** .5
@@ -97,7 +100,7 @@ def deck_for(x):
         if x["unit"] not in d["units"]: continue
         f = tuple("unit=" + u for u in sorted({*d["core"], x["unit"]})); p = [0] * 8; rows = explore("unit_builds", *f)
         for its, q in mine(x["unit"], rows):
-            if has(x["kind"], x["key"], its): p = add(p, q)
+            if len(its) == 3 and has(x["kind"], x["key"], its): p = add(p, q)
         s = stat(p)
         if s["n"] >= cfg["min_in_deck"] and (not best or s["avg"] < best["s"]["avg"]): best = {**d, "filter": f, "s": s, "all": stat(total(*f)), "rows": rows}
     return best
@@ -144,22 +147,22 @@ for k, p in enumerate(picks, 1):
         if x: notes.append(f"{name(v)} 해금: {x.replace(' / ', ' 또는 ')}")
     board_html = f'<div class="board"><p>{E_(d["name"])}에서 이 조합을 쓴 판에 가장 많이 나온 {len(board)}레벨 보드</p><ul>{"".join(pg.unit(v) for v in sorted(board, key=lambda v: (v != u, names[v]["cost"], v)))}</ul></div>' if board else ""
     cards.append(f'''<article class="duo" style="--deck:{COLORS[(day.toordinal() + k) % len(COLORS)]}"><header><h2>{E_(title)}</h2><p>넣기 좋은 덱: {E_(d["name"])}<time>{day:%Y.%m.%d} 기준</time></p></header>
-<div class="rare"><p>평균 등수<strong>{p["s"]["avg"]:.2f}등</strong><small>{E_(short(u))} 전체 {p["base"]["avg"]:.2f}등</small></p><p>4등 안<strong>{pct(p["s"]["top4"])}</strong><small>{E_(short(u))} 전체 {pct(p["base"]["top4"])}</small></p><p>조합을 쓴 판<strong>{p["s"]["n"]:,}</strong><small>{E_(short(u))}의 {pct(p["s"]["n"] / p["base"]["n"])}</small></p></div>
-<div class="emb"><div class="chip"><b>{p["gain"]:.2f}</b><small>등 좋아짐</small></div><div class="bars"><p>{E_(josa(short(u), "이", "가"))} 나온 판에서 1등 확률</p>{bar("on", "조합", p["s"]["win"])}{bar("off", "전체", p["base"]["win"])}</div><div class="wear">{wear}</div></div>
+<div class="rare"><p>평균 등수<strong>{p["s"]["avg"]:.2f}등</strong><small>3개 낀 {E_(short(u))} {p["base"]["avg"]:.2f}등</small></p><p>4등 안<strong>{pct(p["s"]["top4"])}</strong><small>3개 낀 {E_(short(u))} {pct(p["base"]["top4"])}</small></p><p>조합을 쓴 판<strong>{p["s"]["n"]:,}</strong><small>3개 낀 판의 {pct(p["s"]["n"] / p["base"]["n"])}</small></p></div>
+<div class="emb"><div class="chip"><b>{p["gain"]:.2f}</b><small>등 좋아짐</small></div><div class="bars"><p>아이템 3개를 낀 {E_(short(u))}의 1등 확률</p>{bar("on", "조합", p["s"]["win"])}{bar("off", "보통", p["base"]["win"])}</div><div class="wear">{wear}</div></div>
 <div class="heroes">{heroes}</div>{board_html}{cond("알아 둘 점", notes)}</article>''')
     im, pic = picture(k, f"{title} 조합과 {d['name']} 보드"); imgs += im
     body += [f"<h2>{k}. {E_(title)}</h2>", pic,
-             f"<p>{E_(name(u))}에게 {E_(josa(cn, '을', '를'))} 낀 판은 평균 {p['s']['avg']:.2f}등으로, {E_(josa(name(u), '이', '가'))} 나온 모든 판의 평균 {p['base']['avg']:.2f}등보다 {p['gain']:.2f}등 좋았습니다({p['s']['n']:,}판). "
+             f"<p>{E_(name(u))}에게 {E_(josa(cn, '을', '를'))} 낀 판은 평균 {p['s']['avg']:.2f}등으로, 아이템 세 개를 낀 {E_(name(u))}의 평균 {p['base']['avg']:.2f}등보다 {p['gain']:.2f}등 좋았습니다({p['s']['n']:,}판). "
              f"넣기 좋은 덱은 <b>{E_(d['name'])}</b>{josa(d['name'], '이고', '고')[len(d['name']):]}, 이 덱에서는 {d['s']['n']:,}판 평균 {d['s']['avg']:.2f}등이었습니다.</p>"]
 pg.write(PREFIX, cards); subprocess.run(["node", os.path.join(ROOT, "shots.js"), out], check=True)
 first = picks[0]
-body.insert(0, f"<p>이번 주 {patch()} 패치에서 기물 평균보다 등수가 가장 많이 좋아진 조합은 <b>{E_(name(first['unit']))} + {E_(combo_name(first['kind'], first['key']))}</b>입니다. "
-               "기물 하나에 상징이나 아이템 세 개를 끼웠을 때 성적이 크게 오르는 조합과, 그 조합을 넣기 좋은 덱을 골랐습니다.</p>")
+body.insert(0, f"<p>이번 주 {patch()} 패치에서 같은 기물의 보통 빌드보다 등수가 가장 많이 좋아진 조합은 <b>{E_(name(first['unit']))} + {E_(combo_name(first['kind'], first['key']))}</b>입니다. "
+               "같은 기물에 아이템 세 개를 낀 판 가운데, 어떤 상징이나 아이템 조합일 때 성적이 크게 오르는지와, 그 조합을 넣기 좋은 덱을 골랐습니다.</p>")
 others = [[name(x["unit"]), combo_name(x["kind"], x["key"]), f"{x['s']['n']:,}", f"{x['s']['avg']:.2f}", f"{x['base']['avg']:.2f}"]
           for x in cand if all(x["unit"] != p["unit"] or x["key"] != p["key"] for p in picks)][:8]
-if others: body += ["<h2>다른 꿀조합</h2><p>기물 전체 평균보다 등수가 많이 좋아진 다른 조합입니다.</p>", table(["기물", "조합", "판 수", "조합 평균", "기물 평균"], others)]
+if others: body += ["<h2>다른 꿀조합</h2><p>같은 기물의 보통 빌드보다 등수가 많이 좋아진 다른 조합입니다.</p>", table(["기물", "조합", "판 수", "조합 평균", "보통 빌드 평균"], others)]
 body.append("<h2>표 보는 법</h2><ul>" + "".join(f"<li>{x}</li>" for x in [
-    "같은 기물이 나온 판을 그 조합을 낀 판과 모든 판으로 나눠 평균 등수를 비교했습니다. 판이 적은 조합은 그만큼 깎아서 순서를 정했습니다.",
+    "같은 기물에 아이템 세 개를 낀 판만 모아, 그 조합을 낀 판과 평균 등수를 비교했습니다. 아이템이 적은 판은 일찍 끝난 판이 많아서 뺐습니다. 판이 적은 조합은 그만큼 깎아서 순서를 정했습니다.",
     "상징은 증강이나 보상으로 얻는 경우가 많아 잘 풀린 판에 더 자주 나옵니다. 차이가 모두 조합 덕분이라고 볼 수는 없습니다.",
     "넣기 좋은 덱은 그 기물이 들어가는 덱 가운데, 이 조합을 낀 판의 평균 등수가 가장 좋은 덱입니다.",
     "증강은 기물별 통계를 받을 수 없어서 넣지 않았습니다. 테두리 색은 기물 코스트입니다."]) + "</ul>")
