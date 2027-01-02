@@ -1,0 +1,6 @@
+{
+ "tft_set": "TFTSet19",
+ "comment": "min_unit: 후보 기물이 최근 3일에 나온 최소 판 수. min_emblem·min_build: 상징 하나, 아이템 세 개 조합을 낀 판의 최소 수. min_share: 그 기물이 나온 판 중 조합을 낀 비율의 하한(너무 드문 조합을 뺀다). min_gain: 기물 전체 평균보다 등수가 얼마나 좋아져야 하는지(판이 적은 만큼 깎은 값). per_post: 한 글에 담을 조합 수. min_deck: 덱 후보의 최소 판 수. min_in_deck: 넣기 좋은 덱으로 고르려면 그 덱에서 조합을 낀 최소 판 수. rest: 최근 몇 개 글에서 다룬 기물을 쉴지. 해금 조건은 emblem.json의 unlock을 같이 쓴다.",
+ "min_unit": 20000, "min_emblem": 400, "min_build": 1500, "min_share": 0.02, "min_gain": 0.2,
+ "per_post": 4, "min_deck": 15000, "min_in_deck": 150, "rest": 2
+}

@@ -2,7 +2,7 @@
 이미지는 첨부하지 않고 주소로 넣는다. Blogger는 본문 삽입(cid) 이미지가 든 메일을 버리거나 본문을 잃고,
 일반 첨부는 모두 글 맨 끝에 붙인다 (2026-12-24 시험).
 메일은 한 번만 보낸다. 보낸 뒤 블로그를 다시 확인하거나 다시 보내지 않는다 (확인이 틀려 같은 글이 네 번 올라갔다, 2026-12-31).
-같은 날 두 번 올리지 않는 것은 글을 만드는 스크립트(outlier.py, emblem.py)가 블로그 글 목록을 보고 막는다.
+같은 날 두 번 올리지 않는 것은 글을 만드는 스크립트(outlier.py, emblem.py, combo.py)가 블로그 글 목록을 보고 막는다.
 환경 변수: GMAIL_USER, GMAIL_APP_PASSWORD, BLOGGER_EMAIL (GitHub 저장소의 Actions secrets)
 """
 import json, os, smtplib, sys, time, urllib.request
